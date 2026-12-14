@@ -1,0 +1,133 @@
+<!doctype html>
+<html lang="es">
+  <head>
+    <meta charset="UTF-8" />
+    <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+    <title>Dropanas - Comparte archivos al instante</title>
+    <meta name="description" content="Sube y comparte archivos grandes de forma rapida y segura." />
+    <link rel="stylesheet" href="styles.css" />
+  </head>
+  <body>
+    <header class="nav-wrap">
+      <nav class="nav container" aria-label="Navegacion principal">
+        <a class="brand" href="#" aria-label="Dropanas inicio">
+          <span class="brand-mark">
+            <svg viewBox="0 0 32 32" aria-hidden="true">
+              <path d="M16 3 27 9.5v13L16 29 5 22.5v-13L16 3Z" fill="currentColor"/>
+              <path d="m16 8.5 6.8 4v7L16 23.5l-6.8-4v-7l6.8-4Z" fill="#10110f"/>
+              <path d="m16 12.5 3.8 2.2v4.6L16 21.5l-3.8-2.2v-4.6l3.8-2.2Z" fill="#dfff62"/>
+            </svg>
+          </span>
+          <span>dropanas</span>
+        </a>
+
+        <div class="nav-links">
+          <a href="#como-funciona">Como funciona</a>
+          <a href="#planes">Planes</a>
+          <a href="#seguridad">Seguridad</a>
+        </div>
+
+        <div class="nav-actions">
+          <button class="text-button" type="button">Iniciar sesion</button>
+          <button class="primary-button small" type="button">Crear cuenta</button>
+        </div>
+      </nav>
+    </header>
+
+    <main>
+      <section class="hero">
+        <div class="hero-glow hero-glow-left"></div>
+        <div class="hero-glow hero-glow-right"></div>
+        <div class="container hero-grid">
+          <div class="hero-copy">
+            <div class="eyebrow"><span></span> Compartir archivos, sin complicaciones</div>
+            <h1>Archivos grandes.<br /><em>Envios faciles.</em></h1>
+            <p class="hero-subtitle">
+              Envía archivos pesados a quien quieras, al instante y con total seguridad.
+              Sin registros, sin esperas.
+            </p>
+            <div class="hero-proof">
+              <div class="avatars" aria-label="Usuarios satisfechos">
+                <span class="avatar avatar-1">M</span>
+                <span class="avatar avatar-2">A</span>
+                <span class="avatar avatar-3">J</span>
+                <span class="avatar avatar-4">S</span>
+              </div>
+              <div>
+                <div class="stars">★★★★★</div>
+                <span>Mas de 12.000 envios</span>
+              </div>
+            </div>
+          </div>
+
+          <div class="upload-panel" id="uploadPanel">
+            <div class="upload-heading">
+              <div>
+                <span class="status-dot"></span>
+                <strong>Subir archivo</strong>
+              </div>
+              <button class="more-button" type="button" aria-label="Mas opciones">•••</button>
+            </div>
+
+            <label class="drop-zone" id="dropZone" for="fileInput">
+              <input type="file" id="fileInput" multiple />
+              <div class="upload-icon">
+                <svg viewBox="0 0 24 24" aria-hidden="true">
+                  <path d="M12 16V4m0 0L7.5 8.5M12 4l4.5 4.5M5 14.5v3A2.5 2.5 0 0 0 7.5 20h9a2.5 2.5 0 0 0 2.5-2.5v-3" />
+                </svg>
+              </div>
+              <strong id="dropTitle">Arrastra tus archivos aquí</strong>
+              <span id="dropText">o haz clic para seleccionar</span>
+              <small>Hasta 5 GB por archivo</small>
+            </label>
+
+            <div class="file-list" id="fileList" hidden></div>
+
+            <div class="upload-options">
+              <button class="option active" type="button" id="linkOption">
+                <svg viewBox="0 0 24 24" aria-hidden="true"><path d="M10.5 13.5a4 4 0 0 0 5.657 0l3-3a4 4 0 0 0-5.657-5.657l-1.714 1.714M13.5 10.5a4 4 0 0 0-5.657 0l-3 3a4 4 0 0 0 5.657 5.657l1.714-1.714"/></svg>
+                Enlace
+              </button>
+              <button class="option" type="button" id="emailOption">
+                <svg viewBox="0 0 24 24" aria-hidden="true"><path d="M3 6h18v12H3V6Zm0 1 9 6 9-6"/></svg>
+                Email
+              </button>
+            </div>
+
+            <button class="share-button" type="button" id="shareButton">
+              <span>Crear enlace de descarga</span>
+              <svg viewBox="0 0 24 24" aria-hidden="true"><path d="M5 12h14m-5-5 5 5-5 5"/></svg>
+            </button>
+          </div>
+        </div>
+      </section>
+
+      <section class="benefits" id="como-funciona">
+        <div class="container benefit-grid">
+          <article>
+            <span class="benefit-number">01</span>
+            <h3>Sube tus archivos</h3>
+            <p>Selecciona uno o varios archivos desde tu dispositivo.</p>
+          </article>
+          <article>
+            <span class="benefit-number">02</span>
+            <h3>Genera el enlace</h3>
+            <p>Recibe un enlace seguro listo para compartir.</p>
+          </article>
+          <article>
+            <span class="benefit-number">03</span>
+            <h3>Comparte al instante</h3>
+            <p>Envía por email o mensajería sin límites.</p>
+          </article>
+        </div>
+      </section>
+    </main>
+
+    <div class="toast" id="toast" role="status">
+      <span>✓</span>
+      <p><strong>Enlace creado</strong><small>Listo para compartir</small></p>
+    </div>
+
+    <script src="script.js"></script>
+  </body>
+</html>
