@@ -15,9 +15,7 @@
   const emptyState = document.getElementById("emptyState");
   const productCount = document.getElementById("productCount");
   const inventoryTotalUsd = document.getElementById("inventoryTotalUsd");
-  const inventoryTotalBs = document.getElementById("inventoryTotalBs");
   const inventoryMarginUsd = document.getElementById("inventoryMarginUsd");
-  const inventoryMarginBs = document.getElementById("inventoryMarginBs");
   const refreshButton = document.getElementById("refreshButton");
   const refreshRateButton = document.getElementById("refreshRateButton");
   const rateStatus = document.getElementById("rateStatus");
@@ -34,6 +32,7 @@
   const imageBucket = "product-images";
   const maxImageBytes = 5 * 1024 * 1024;
   const bcvRateUrl = "https://ve.dolarapi.com/v1/dolares/oficial";
+  const bcvOfficialUrl = "https://www.bcv.org.ve/";
   const categoryLabels = {
     resale: "Productos para reventa",
     professional_services: "Servicios profesionales",
@@ -48,6 +47,8 @@
   let objectUrl = null;
   let bcvRate = null;
   let bcvUpdatedAt = null;
+  let bcvRefreshTimer = null;
+  let bcvLastRefreshDate = null;
 
   function setMessage(element, message, kind = "") {
     element.textContent = message;
@@ -70,6 +71,28 @@
     return Math.round((value + Number.EPSILON) * 100) / 100;
   }
 
+  function appendBcvUnavailableLink(container, prefix = "Tasa BCV no disponible") {
+    container.replaceChildren();
+    container.append(`${prefix} · `);
+    const link = document.createElement("a");
+    link.href = bcvOfficialUrl;
+    link.target = "_blank";
+    link.rel = "noopener noreferrer";
+    link.textContent = "Ver tasa del día";
+    container.append(link);
+  }
+
+  function getCaracasDateKey(date = new Date()) {
+    const parts = new Intl.DateTimeFormat("en-CA", {
+      timeZone: "America/Caracas",
+      year: "numeric",
+      month: "2-digit",
+      day: "2-digit"
+    }).formatToParts(date);
+    const values = Object.fromEntries(parts.filter((part) => part.type !== "literal").map((part) => [part.type, part.value]));
+    return `${values.year}-${values.month}-${values.day}`;
+  }
+
   function displayLogin() {
     loginPanel.hidden = false;
     dashboard.hidden = true;
@@ -89,7 +112,11 @@
     usd.textContent = formatUsd(usdValue);
     const bs = document.createElement("small");
     bs.className = "amount-in-bs";
-    bs.textContent = bcvRate ? formatBs(usdValue * bcvRate) : "Bs: tasa BCV no disponible";
+    if (bcvRate) {
+      bs.textContent = formatBs(usdValue * bcvRate);
+    } else {
+      appendBcvUnavailableLink(bs, "Bs: tasa BCV no disponible");
+    }
     element.append(usd, bs);
   }
 
@@ -99,7 +126,11 @@
     usd.textContent = formatUsd(usdValue);
     const bs = document.createElement("small");
     bs.className = "amount-in-bs";
-    bs.textContent = bcvRate ? formatBs(usdValue * bcvRate) : "Tasa BCV no disponible";
+    if (bcvRate) {
+      bs.textContent = formatBs(usdValue * bcvRate);
+    } else {
+      appendBcvUnavailableLink(bs);
+    }
     element.append(usd, bs);
   }
 
@@ -248,6 +279,7 @@
       if (Number.isNaN(parsedDate.getTime())) throw new Error("la fecha de actualización recibida no es válida");
       bcvRate = rate;
       bcvUpdatedAt = parsedDate;
+      bcvLastRefreshDate = getCaracasDateKey();
       const formattedDate = new Intl.DateTimeFormat("es-VE", {
         dateStyle: "medium",
         timeStyle: "short",
@@ -257,12 +289,29 @@
       renderProducts();
     } catch (error) {
       rateStatus.classList.add("error");
-      rateStatus.textContent = bcvRate
-        ? `No se pudo actualizar la tasa BCV; se conserva el último dato (${formatBs(bcvRate)}). ${error.message}`
-        : `No se pudo consultar la tasa BCV. Los valores USD siguen disponibles; conversión a Bs desactivada. ${error.message}`;
+      if (bcvRate) {
+        rateStatus.textContent = `No se pudo actualizar la tasa BCV; se conserva el último dato (${formatBs(bcvRate)}). ${error.message}`;
+      } else {
+        appendBcvUnavailableLink(rateStatus, "No se pudo consultar la tasa BCV. Conversión a Bs desactivada");
+      }
     } finally {
       refreshRateButton.disabled = false;
     }
+  }
+
+  function scheduleDailyBcvRefresh() {
+    if (bcvRefreshTimer) window.clearTimeout(bcvRefreshTimer);
+
+    const now = new Date();
+    const todayKey = getCaracasDateKey(now);
+    const [year, month, day] = todayKey.split("-").map(Number);
+    const nextMidnightUtc = Date.UTC(year, month - 1, day + 1, 4, 0, 0);
+    const delay = Math.max(1000, nextMidnightUtc - now.getTime());
+
+    bcvRefreshTimer = window.setTimeout(async () => {
+      await refreshBcvRate();
+      scheduleDailyBcvRefresh();
+    }, delay);
   }
 
   function beginEdit(product) {
@@ -326,6 +375,7 @@
     displayDashboard();
     setMessage(loginMessage, "");
     await Promise.all([loadProducts(), refreshBcvRate()]);
+    scheduleDailyBcvRefresh();
   }
 
   loginForm.addEventListener("submit", async (event) => {
@@ -501,6 +551,11 @@
   });
   refreshButton.addEventListener("click", loadProducts);
   refreshRateButton.addEventListener("click", refreshBcvRate);
+  document.addEventListener("visibilitychange", () => {
+    if (!document.hidden && bcvLastRefreshDate !== getCaracasDateKey()) {
+      refreshBcvRate();
+    }
+  });
 
   async function deleteProduct(product) {
     if (!window.confirm(`¿Eliminar “${product.name}”? Esta acción no se puede deshacer.`)) return;

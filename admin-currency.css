@@ -4,6 +4,9 @@
 .amount-in-usd { display: block; font-weight: 750; white-space: nowrap; }
 .amount-in-bs { display: block; margin-top: 4px; color: var(--muted); font-size: 11px; white-space: nowrap; }
 .summary-card small { color: var(--muted); font-size: 12px; }
+.amount-in-bs a,
+.summary-card small a,
+.rate-status a { color: inherit; font-weight: 700; text-decoration: underline; text-underline-offset: 2px; }
 @media (max-width: 560px) {
   .exchange-rate { align-items: flex-start; flex-direction: column; }
   .exchange-rate .button { width: 100%; }
