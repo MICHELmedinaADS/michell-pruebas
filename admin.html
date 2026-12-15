@@ -41,9 +41,10 @@
 
         <p id="dashboardMessage" class="message" role="status" aria-live="polite"></p>
 
-        <div class="summary-grid" aria-label="Resumen del inventario">
+        <div class="summary-grid" style="grid-template-columns: repeat(auto-fit, minmax(200px, 1fr))" aria-label="Resumen del inventario">
           <article class="summary-card"><span>Productos</span><strong id="productCount">0</strong></article>
           <article class="summary-card"><span>Valor del inventario al costo</span><strong id="inventoryTotal">0.00</strong></article>
+          <article class="summary-card"><span>Margen potencial total</span><strong id="inventoryMarginTotal">0.00</strong></article>
         </div>
 
         <div class="content-grid">
@@ -52,10 +53,8 @@
             <form id="productForm" class="form-stack">
               <label for="productName">Nombre</label>
               <input id="productName" name="name" type="text" maxlength="120" required />
-
               <label for="productDescription">Descripción</label>
               <textarea id="productDescription" name="description" rows="3" maxlength="2000"></textarea>
-
               <label for="productCategory">Categoría</label>
               <select id="productCategory" name="category" required>
                 <option value="resale">Productos para reventa</option>
@@ -68,7 +67,6 @@
                 <label for="productCategoryOther">Especifica la categoría</label>
                 <input id="productCategoryOther" name="category_other" type="text" maxlength="80" />
               </div>
-
               <div class="form-row">
                 <div>
                   <label for="productCost">Costo unitario</label>
@@ -80,10 +78,8 @@
                 </div>
               </div>
               <p class="field-hint">El precio debe ser igual o mayor al costo.</p>
-
               <label for="productStock">Cantidad en inventario</label>
               <input id="productStock" name="stock" type="number" min="0" step="1" inputmode="numeric" value="0" required />
-
               <label for="productImage">Imagen del producto</label>
               <input id="productImage" name="image" type="file" accept="image/jpeg,image/png,image/webp" />
               <p class="field-hint">JPG, PNG o WebP; máximo 5 MB.</p>
@@ -94,7 +90,6 @@
               <label id="removeImageLabel" class="checkbox-label" for="removeProductImage" hidden>
                 <input id="removeProductImage" type="checkbox" /> Quitar imagen actual
               </label>
-
               <div class="form-actions">
                 <button id="saveProductButton" class="button button-primary" type="submit">Guardar producto</button>
                 <button id="cancelEditButton" class="button button-secondary" type="button" hidden>Cancelar</button>
@@ -110,7 +105,7 @@
             <div id="emptyState" class="empty-state" hidden>No hay productos todavía. Agrega el primero desde el formulario.</div>
             <div class="table-wrap">
               <table>
-                <thead><tr><th>Producto</th><th>Categoría</th><th>Costo</th><th>Precio</th><th>Stock</th><th>Costo total</th><th><span class="visually-hidden">Acciones</span></th></tr></thead>
+                <thead><tr><th>Producto</th><th>Categoría</th><th>Costo</th><th>Precio</th><th>Stock</th><th>Costo total</th><th>Margen total</th><th><span class="visually-hidden">Acciones</span></th></tr></thead>
                 <tbody id="productsTable"></tbody>
               </table>
             </div>

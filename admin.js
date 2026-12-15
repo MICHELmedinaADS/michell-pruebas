@@ -15,6 +15,7 @@
   const emptyState = document.getElementById("emptyState");
   const productCount = document.getElementById("productCount");
   const inventoryTotal = document.getElementById("inventoryTotal");
+  const inventoryMarginTotal = document.getElementById("inventoryMarginTotal");
   const refreshButton = document.getElementById("refreshButton");
   const categorySelect = document.getElementById("productCategory");
   const otherCategoryField = document.getElementById("otherCategoryField");
@@ -120,6 +121,7 @@
     emptyState.hidden = products.length > 0;
     productCount.textContent = String(products.length);
     inventoryTotal.textContent = formatAmount(products.reduce((total, product) => total + Number(product.cost) * product.stock, 0));
+    inventoryMarginTotal.textContent = formatAmount(products.reduce((total, product) => total + (Number(product.price) - Number(product.cost)) * product.stock, 0));
 
     for (const product of products) {
       const row = document.createElement("tr");
@@ -164,6 +166,8 @@
       stockCell.textContent = String(product.stock);
       const totalCell = document.createElement("td");
       totalCell.textContent = formatAmount(Number(product.cost) * product.stock);
+      const marginCell = document.createElement("td");
+      marginCell.textContent = formatAmount((Number(product.price) - Number(product.cost)) * product.stock);
       const actionsCell = document.createElement("td");
       const actions = document.createElement("div");
       actions.className = "row-actions";
@@ -178,7 +182,7 @@
       deleteButton.addEventListener("click", () => deleteProduct(product));
       actions.append(editButton, deleteButton);
       actionsCell.append(actions);
-      row.append(detailsCell, categoryCell, costCell, priceCell, stockCell, totalCell, actionsCell);
+      row.append(detailsCell, categoryCell, costCell, priceCell, stockCell, totalCell, marginCell, actionsCell);
       productsTable.append(row);
     }
   }
