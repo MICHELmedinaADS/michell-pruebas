@@ -1,0 +1,11 @@
+.exchange-rate { display: flex; align-items: center; justify-content: space-between; gap: 16px; margin: 14px 0 4px; padding: 13px 16px; border: 1px solid var(--line); border-radius: 11px; background: #fff; }
+.rate-status { margin: 0; color: var(--muted); font-size: 13px; font-weight: 650; line-height: 1.5; }
+.rate-status.error { color: var(--danger); }
+.amount-in-usd { display: block; font-weight: 750; white-space: nowrap; }
+.amount-in-bs { display: block; margin-top: 4px; color: var(--muted); font-size: 11px; white-space: nowrap; }
+.summary-card small { color: var(--muted); font-size: 12px; }
+@media (max-width: 560px) {
+  .exchange-rate { align-items: flex-start; flex-direction: column; }
+  .exchange-rate .button { width: 100%; }
+  .amount-in-bs { font-size: 10px; }
+}

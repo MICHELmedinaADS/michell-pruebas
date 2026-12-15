@@ -6,6 +6,7 @@
     <meta name="robots" content="noindex, nofollow" />
     <title>Administración | CCTVComShop</title>
     <link rel="stylesheet" href="admin.css" />
+    <link rel="stylesheet" href="admin-currency.css" />
     <script src="https://cdn.jsdelivr.net/npm/@supabase/supabase-js@2"></script>
     <script src="supabase-config.js"></script>
     <script src="admin.js" defer></script>
@@ -39,12 +40,16 @@
           </div>
         </div>
 
+        <div class="exchange-rate" aria-live="polite">
+          <p id="rateStatus" class="rate-status">Consultando tasa BCV…</p>
+          <button id="refreshRateButton" class="button button-secondary" type="button">Actualizar tasa</button>
+        </div>
         <p id="dashboardMessage" class="message" role="status" aria-live="polite"></p>
 
-        <div class="summary-grid" style="grid-template-columns: repeat(auto-fit, minmax(200px, 1fr))" aria-label="Resumen del inventario">
+        <div class="summary-grid" aria-label="Resumen del inventario">
           <article class="summary-card"><span>Productos</span><strong id="productCount">0</strong></article>
-          <article class="summary-card"><span>Valor del inventario al costo</span><strong id="inventoryTotal">0.00</strong></article>
-          <article class="summary-card"><span>Margen potencial total</span><strong id="inventoryMarginTotal">0.00</strong></article>
+          <article class="summary-card"><span>Valor del inventario al costo</span><strong id="inventoryTotalUsd">$0.00</strong><small id="inventoryTotalBs">Tasa BCV no disponible</small></article>
+          <article class="summary-card"><span>Margen potencial total</span><strong id="inventoryMarginUsd">$0.00</strong><small id="inventoryMarginBs">Tasa BCV no disponible</small></article>
         </div>
 
         <div class="content-grid">
@@ -67,6 +72,11 @@
                 <label for="productCategoryOther">Especifica la categoría</label>
                 <input id="productCategoryOther" name="category_other" type="text" maxlength="80" />
               </div>
+              <label for="currencyMode">Moneda para ingresar costo y precio</label>
+              <select id="currencyMode" name="currency_mode">
+                <option value="USD">USD — dólares</option>
+                <option value="VES">Bs — bolívares</option>
+              </select>
               <div class="form-row">
                 <div>
                   <label for="productCost">Costo unitario</label>
@@ -77,7 +87,7 @@
                   <input id="productPrice" name="price" type="number" min="0" step="0.01" inputmode="decimal" required />
                 </div>
               </div>
-              <p class="field-hint">El precio debe ser igual o mayor al costo.</p>
+              <p class="field-hint">El precio debe ser igual o mayor al costo. Se guardará en USD y se mostrará también en Bs con la tasa BCV.</p>
               <label for="productStock">Cantidad en inventario</label>
               <input id="productStock" name="stock" type="number" min="0" step="1" inputmode="numeric" value="0" required />
               <label for="productImage">Imagen del producto</label>
@@ -105,7 +115,7 @@
             <div id="emptyState" class="empty-state" hidden>No hay productos todavía. Agrega el primero desde el formulario.</div>
             <div class="table-wrap">
               <table>
-                <thead><tr><th>Producto</th><th>Categoría</th><th>Costo</th><th>Precio</th><th>Stock</th><th>Costo total</th><th>Margen total</th><th><span class="visually-hidden">Acciones</span></th></tr></thead>
+                <thead><tr><th>Producto</th><th>Categoría</th><th>Costo unitario</th><th>Precio unitario</th><th>Stock</th><th>Costo total</th><th>Margen potencial</th><th><span class="visually-hidden">Acciones</span></th></tr></thead>
                 <tbody id="productsTable"></tbody>
               </table>
             </div>

@@ -14,9 +14,14 @@
   const productsTable = document.getElementById("productsTable");
   const emptyState = document.getElementById("emptyState");
   const productCount = document.getElementById("productCount");
-  const inventoryTotal = document.getElementById("inventoryTotal");
-  const inventoryMarginTotal = document.getElementById("inventoryMarginTotal");
+  const inventoryTotalUsd = document.getElementById("inventoryTotalUsd");
+  const inventoryTotalBs = document.getElementById("inventoryTotalBs");
+  const inventoryMarginUsd = document.getElementById("inventoryMarginUsd");
+  const inventoryMarginBs = document.getElementById("inventoryMarginBs");
   const refreshButton = document.getElementById("refreshButton");
+  const refreshRateButton = document.getElementById("refreshRateButton");
+  const rateStatus = document.getElementById("rateStatus");
+  const currencyMode = document.getElementById("currencyMode");
   const categorySelect = document.getElementById("productCategory");
   const otherCategoryField = document.getElementById("otherCategoryField");
   const otherCategoryInput = document.getElementById("productCategoryOther");
@@ -28,6 +33,7 @@
   const removeImageInput = document.getElementById("removeProductImage");
   const imageBucket = "product-images";
   const maxImageBytes = 5 * 1024 * 1024;
+  const bcvRateUrl = "https://ve.dolarapi.com/v1/dolares/oficial";
   const categoryLabels = {
     resale: "Productos para reventa",
     professional_services: "Servicios profesionales",
@@ -40,6 +46,8 @@
   let editingProductId = null;
   let products = [];
   let objectUrl = null;
+  let bcvRate = null;
+  let bcvUpdatedAt = null;
 
   function setMessage(element, message, kind = "") {
     element.textContent = message;
@@ -47,7 +55,19 @@
   }
 
   function formatAmount(value) {
-    return new Intl.NumberFormat("es", { minimumFractionDigits: 2, maximumFractionDigits: 2 }).format(value);
+    return new Intl.NumberFormat("es-VE", { minimumFractionDigits: 2, maximumFractionDigits: 2 }).format(value);
+  }
+
+  function formatUsd(value) {
+    return new Intl.NumberFormat("en-US", { style: "currency", currency: "USD" }).format(value);
+  }
+
+  function formatBs(value) {
+    return `${formatAmount(value)} Bs`;
+  }
+
+  function roundCurrency(value) {
+    return Math.round((value + Number.EPSILON) * 100) / 100;
   }
 
   function displayLogin() {
@@ -60,6 +80,27 @@
     loginPanel.hidden = true;
     dashboard.hidden = false;
     logoutButton.hidden = false;
+  }
+
+  function setDualAmount(element, usdValue) {
+    element.replaceChildren();
+    const usd = document.createElement("span");
+    usd.className = "amount-in-usd";
+    usd.textContent = formatUsd(usdValue);
+    const bs = document.createElement("small");
+    bs.className = "amount-in-bs";
+    bs.textContent = bcvRate ? formatBs(usdValue * bcvRate) : "Bs: tasa BCV no disponible";
+    element.append(usd, bs);
+  }
+
+  function setDualCell(element, usdValue) {
+    const usd = document.createElement("span");
+    usd.className = "amount-in-usd";
+    usd.textContent = formatUsd(usdValue);
+    const bs = document.createElement("small");
+    bs.className = "amount-in-bs";
+    bs.textContent = bcvRate ? formatBs(usdValue * bcvRate) : "Tasa BCV no disponible";
+    element.append(usd, bs);
   }
 
   function revokeObjectUrl() {
@@ -98,6 +139,7 @@
     editingProductId = null;
     productForm.reset();
     document.getElementById("productStock").value = "0";
+    currencyMode.value = "USD";
     categorySelect.value = "resale";
     otherCategoryField.hidden = true;
     otherCategoryInput.required = false;
@@ -120,8 +162,10 @@
     productsTable.replaceChildren();
     emptyState.hidden = products.length > 0;
     productCount.textContent = String(products.length);
-    inventoryTotal.textContent = formatAmount(products.reduce((total, product) => total + Number(product.cost) * product.stock, 0));
-    inventoryMarginTotal.textContent = formatAmount(products.reduce((total, product) => total + (Number(product.price) - Number(product.cost)) * product.stock, 0));
+    const inventoryCost = products.reduce((total, product) => total + Number(product.cost) * product.stock, 0);
+    const inventoryMargin = products.reduce((total, product) => total + (Number(product.price) - Number(product.cost)) * product.stock, 0);
+    setDualAmount(inventoryTotalUsd, inventoryCost);
+    setDualAmount(inventoryMarginUsd, inventoryMargin);
 
     for (const product of products) {
       const row = document.createElement("tr");
@@ -159,15 +203,15 @@
       const categoryCell = document.createElement("td");
       categoryCell.textContent = getCategoryName(product);
       const costCell = document.createElement("td");
-      costCell.textContent = formatAmount(Number(product.cost));
+      setDualCell(costCell, Number(product.cost));
       const priceCell = document.createElement("td");
-      priceCell.textContent = formatAmount(Number(product.price));
+      setDualCell(priceCell, Number(product.price));
       const stockCell = document.createElement("td");
       stockCell.textContent = String(product.stock);
       const totalCell = document.createElement("td");
-      totalCell.textContent = formatAmount(Number(product.cost) * product.stock);
+      setDualCell(totalCell, Number(product.cost) * product.stock);
       const marginCell = document.createElement("td");
-      marginCell.textContent = formatAmount((Number(product.price) - Number(product.cost)) * product.stock);
+      setDualCell(marginCell, (Number(product.price) - Number(product.cost)) * product.stock);
       const actionsCell = document.createElement("td");
       const actions = document.createElement("div");
       actions.className = "row-actions";
@@ -187,6 +231,40 @@
     }
   }
 
+  async function refreshBcvRate() {
+    refreshRateButton.disabled = true;
+    rateStatus.classList.remove("error");
+    rateStatus.textContent = "Consultando tasa BCV…";
+    try {
+      const response = await fetch(bcvRateUrl, { headers: { Accept: "application/json" }, cache: "no-store" });
+      if (!response.ok) throw new Error(`el servicio respondió ${response.status}`);
+      const data = await response.json();
+      const source = `${data.fuente || ""} ${data.nombre || ""}`.trim();
+      if (source && !/bcv|oficial/i.test(source)) throw new Error("la fuente no confirmó que sea la tasa oficial BCV");
+      const rate = Number(data.venta ?? data.promedio);
+      if (!Number.isFinite(rate) || rate <= 0) throw new Error("la tasa recibida no es válida");
+      const dateValue = data.fechaActualizacion || data.fecha || null;
+      const parsedDate = dateValue ? new Date(dateValue) : new Date();
+      if (Number.isNaN(parsedDate.getTime())) throw new Error("la fecha de actualización recibida no es válida");
+      bcvRate = rate;
+      bcvUpdatedAt = parsedDate;
+      const formattedDate = new Intl.DateTimeFormat("es-VE", {
+        dateStyle: "medium",
+        timeStyle: "short",
+        timeZone: "America/Caracas"
+      }).format(bcvUpdatedAt);
+      rateStatus.textContent = `Tasa BCV reportada: 1 USD = ${formatBs(bcvRate)} · Actualizada ${formattedDate}`;
+      renderProducts();
+    } catch (error) {
+      rateStatus.classList.add("error");
+      rateStatus.textContent = bcvRate
+        ? `No se pudo actualizar la tasa BCV; se conserva el último dato (${formatBs(bcvRate)}). ${error.message}`
+        : `No se pudo consultar la tasa BCV. Los valores USD siguen disponibles; conversión a Bs desactivada. ${error.message}`;
+    } finally {
+      refreshRateButton.disabled = false;
+    }
+  }
+
   function beginEdit(product) {
     revokeObjectUrl();
     editingProductId = product.id;
@@ -196,6 +274,7 @@
     otherCategoryField.hidden = categorySelect.value !== "other";
     otherCategoryInput.required = categorySelect.value === "other";
     otherCategoryInput.value = product.category_other || "";
+    currencyMode.value = "USD";
     document.getElementById("productCost").value = String(product.cost);
     document.getElementById("productPrice").value = String(product.price);
     document.getElementById("productStock").value = String(product.stock);
@@ -246,7 +325,7 @@
     }
     displayDashboard();
     setMessage(loginMessage, "");
-    await loadProducts();
+    await Promise.all([loadProducts(), refreshBcvRate()]);
   }
 
   loginForm.addEventListener("submit", async (event) => {
@@ -284,6 +363,25 @@
     otherCategoryField.hidden = !isOther;
     otherCategoryInput.required = isOther;
     if (!isOther) otherCategoryInput.value = "";
+  });
+
+  currencyMode.addEventListener("change", () => {
+    const costInput = document.getElementById("productCost");
+    const priceInput = document.getElementById("productPrice");
+    if (!bcvRate && currencyMode.value === "VES") {
+      currencyMode.value = "USD";
+      setMessage(dashboardMessage, "No se puede ingresar en Bs hasta obtener la tasa BCV. Actualiza la tasa e inténtalo de nuevo.", "error");
+      return;
+    }
+    const rate = bcvRate;
+    if (currencyMode.value === "VES" && rate) {
+      if (costInput.value !== "") costInput.value = String(roundCurrency(Number(costInput.value) * rate));
+      if (priceInput.value !== "") priceInput.value = String(roundCurrency(Number(priceInput.value) * rate));
+    } else if (currencyMode.value === "USD" && rate) {
+      if (costInput.value !== "") costInput.value = String(roundCurrency(Number(costInput.value) / rate));
+      if (priceInput.value !== "") priceInput.value = String(roundCurrency(Number(priceInput.value) / rate));
+    }
+    setMessage(dashboardMessage, "");
   });
 
   imageInput.addEventListener("change", () => {
@@ -329,12 +427,20 @@
     saveProductButton.disabled = true;
     setMessage(dashboardMessage, editingProductId ? "Guardando cambios…" : "Guardando producto…");
     const formData = new FormData(productForm);
-    const cost = Number(formData.get("cost"));
-    const price = Number(formData.get("price"));
+    const enteredCost = Number(formData.get("cost"));
+    const enteredPrice = Number(formData.get("price"));
+    const currency = String(formData.get("currency_mode"));
     const stock = Number(formData.get("stock"));
     const category = String(formData.get("category"));
     const categoryOther = String(formData.get("category_other")).trim();
     const selectedImage = imageInput.files[0];
+    if (currency === "VES" && !bcvRate) {
+      saveProductButton.disabled = false;
+      setMessage(dashboardMessage, "No se puede guardar en Bs sin una tasa BCV disponible. Actualiza la tasa e inténtalo de nuevo.", "error");
+      return;
+    }
+    const cost = roundCurrency(currency === "VES" ? enteredCost / bcvRate : enteredCost);
+    const price = roundCurrency(currency === "VES" ? enteredPrice / bcvRate : enteredPrice);
     if (!Number.isFinite(cost) || !Number.isFinite(price) || cost < 0 || price < cost || !Number.isInteger(stock) || stock < 0) {
       saveProductButton.disabled = false;
       setMessage(dashboardMessage, "Revisa los valores: costo y stock no pueden ser negativos, y el precio debe ser igual o mayor al costo.", "error");
@@ -394,6 +500,7 @@
     setMessage(dashboardMessage, "");
   });
   refreshButton.addEventListener("click", loadProducts);
+  refreshRateButton.addEventListener("click", refreshBcvRate);
 
   async function deleteProduct(product) {
     if (!window.confirm(`¿Eliminar “${product.name}”? Esta acción no se puede deshacer.`)) return;
