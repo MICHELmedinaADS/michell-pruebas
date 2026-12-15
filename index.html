@@ -3,131 +3,197 @@
   <head>
     <meta charset="UTF-8" />
     <meta name="viewport" content="width=device-width, initial-scale=1.0" />
-    <title>CCTVComShop - Comparte archivos al instante</title>
-    <meta name="description" content="Sube y comparte archivos grandes de forma rapida y segura." />
+    <meta name="description" content="Catálogo para emprendedores, comisiones por venta, servicios profesionales de seguridad y mentoría de e-commerce." />
+    <meta name="theme-color" content="#f7f8f2" />
+    <title>CCTVComShop | Emprende con e-commerce y seguridad</title>
     <link rel="stylesheet" href="styles.css" />
   </head>
   <body>
-    <header class="nav-wrap">
-      <nav class="nav container" aria-label="Navegacion principal">
-        <a class="brand" href="#" aria-label="CCTVComShop inicio">
-          <span class="brand-mark">
-            <svg viewBox="0 0 32 32" aria-hidden="true">
-              <path d="M16 3 27 9.5v13L16 29 5 22.5v-13L16 3Z" fill="currentColor"/>
-              <path d="m16 8.5 6.8 4v7L16 23.5l-6.8-4v-7l6.8-4Z" fill="#10110f"/>
-              <path d="m16 12.5 3.8 2.2v4.6L16 21.5l-3.8-2.2v-4.6l3.8-2.2Z" fill="#dfff62"/>
+    <header class="site-header">
+      <nav class="nav container" aria-label="Navegación principal">
+        <a class="brand" href="#inicio" aria-label="CCTVComShop, inicio">
+          <span class="brand-mark" aria-hidden="true">
+            <svg viewBox="0 0 32 32">
+              <path d="M16 3 27 9.5v13L16 29 5 22.5v-13L16 3Z" fill="currentColor" />
+              <path d="m16 8.5 6.8 4v7L16 23.5l-6.8-4v-7l6.8-4Z" fill="#171813" />
+              <path d="m16 12.5 3.8 2.2v4.6L16 21.5l-3.8-2.2v-4.6l3.8-2.2Z" fill="#dfff62" />
             </svg>
           </span>
           <span>CCTVComShop</span>
         </a>
 
         <div class="nav-links">
-          <a href="#como-funciona">Como funciona</a>
-          <a href="#planes">Planes</a>
-          <a href="#seguridad">Seguridad</a>
+          <a href="#catalogo">Catálogo</a>
+          <a href="#como-funciona">Cómo funciona</a>
+          <a href="#servicios">Servicios</a>
+          <a href="#opiniones">Opiniones</a>
         </div>
 
-        <div class="nav-actions">
-          <button class="text-button" type="button">Iniciar sesion</button>
-          <button class="primary-button small" type="button">Crear cuenta</button>
-        </div>
+        <a class="button button-dark nav-cta" href="https://wa.me/message/BCNJFQWW57TFE1" target="_blank" rel="noopener noreferrer">Hablemos <span aria-hidden="true">↗</span></a>
       </nav>
     </header>
 
-    <main>
+    <main id="inicio">
       <section class="hero">
-        <div class="hero-glow hero-glow-left"></div>
-        <div class="hero-glow hero-glow-right"></div>
+        <div class="hero-orb hero-orb-one" aria-hidden="true"></div>
+        <div class="hero-orb hero-orb-two" aria-hidden="true"></div>
         <div class="container hero-grid">
           <div class="hero-copy">
-            <div class="eyebrow"><span></span> Compartir archivos, sin complicaciones</div>
-            <h1>Archivos grandes.<br /><em>Envios faciles.</em></h1>
-            <p class="hero-subtitle">
-              Envía archivos pesados a quien quieras, al instante y con total seguridad.
-              Sin registros, sin esperas.
-            </p>
-            <div class="hero-proof">
-              <div class="avatars" aria-label="Usuarios satisfechos">
-                <span class="avatar avatar-1">M</span>
-                <span class="avatar avatar-2">A</span>
-                <span class="avatar avatar-3">J</span>
-                <span class="avatar avatar-4">S</span>
-              </div>
-              <div>
-                <div class="stars">★★★★★</div>
-                <span>Mas de 12.000 envios</span>
-              </div>
+            <p class="eyebrow"><span class="eyebrow-dot"></span> Ideas para emprender. Soluciones para crecer.</p>
+            <h1>Haz crecer tu negocio, <em>a tu manera.</em></h1>
+            <p class="hero-description">Encuentra productos para vender por comisión, fortalece tu negocio con servicios profesionales y recibe mentoría práctica de e-commerce.</p>
+            <div class="hero-actions">
+              <a class="button button-dark" href="#catalogo">Explorar catálogo <span aria-hidden="true">→</span></a>
+              <a class="button button-light" href="https://wa.me/message/BCNJFQWW57TFE1" target="_blank" rel="noopener noreferrer">Agendar mentoría 1 a 1</a>
             </div>
+            <div class="hero-note"><span class="note-check" aria-hidden="true">✓</span> Acompañamiento claro, desde la primera idea hasta el siguiente paso.</div>
           </div>
 
-          <div class="upload-panel" id="uploadPanel">
-            <div class="upload-heading">
-              <div>
-                <span class="status-dot"></span>
-                <strong>Subir archivo</strong>
-              </div>
-              <button class="more-button" type="button" aria-label="Mas opciones">•••</button>
-            </div>
-
-            <label class="drop-zone" id="dropZone" for="fileInput">
-              <input type="file" id="fileInput" multiple />
-              <div class="upload-icon">
-                <svg viewBox="0 0 24 24" aria-hidden="true">
-                  <path d="M12 16V4m0 0L7.5 8.5M12 4l4.5 4.5M5 14.5v3A2.5 2.5 0 0 0 7.5 20h9a2.5 2.5 0 0 0 2.5-2.5v-3" />
+          <div class="hero-visual" aria-label="Productos, e-commerce y soluciones de seguridad">
+            <div class="visual-topline"><span class="live-dot"></span> TU PRÓXIMO PASO EMPIEZA AQUÍ</div>
+            <div class="visual-art" aria-hidden="true">
+              <div class="art-ring art-ring-one"></div>
+              <div class="art-ring art-ring-two"></div>
+              <div class="package-card">
+                <div class="package-brand"><span class="mini-mark">C</span> CCTVComShop</div>
+                <svg class="package-camera" viewBox="0 0 180 130">
+                  <path d="M24 39h87a12 12 0 0 1 12 12v41a12 12 0 0 1-12 12H24a12 12 0 0 1-12-12V51a12 12 0 0 1 12-12Z" fill="#24271d" />
+                  <path d="m122 52 43-21a7 7 0 0 1 10 6v69a7 7 0 0 1-10 6l-43-21V52Z" fill="#34382a" />
+                  <circle cx="59" cy="72" r="24" fill="#11120f" stroke="#dfff62" stroke-width="4" />
+                  <circle cx="59" cy="72" r="12" fill="#647239" />
+                  <circle cx="59" cy="72" r="5" fill="#dfff62" />
+                  <path d="M43 104v12h43v-12" fill="#24271d" />
                 </svg>
+                <div class="package-caption"><span>SELECCIÓN PARA EMPRENDER</span><strong>Un catálogo. Nuevas oportunidades.</strong></div>
               </div>
-              <strong id="dropTitle">Arrastra tus archivos aquí</strong>
-              <span id="dropText">o haz clic para seleccionar</span>
-              <small>Hasta 5 GB por archivo</small>
-            </label>
-
-            <div class="file-list" id="fileList" hidden></div>
-
-            <div class="upload-options">
-              <button class="option active" type="button" id="linkOption">
-                <svg viewBox="0 0 24 24" aria-hidden="true"><path d="M10.5 13.5a4 4 0 0 0 5.657 0l3-3a4 4 0 0 0-5.657-5.657l-1.714 1.714M13.5 10.5a4 4 0 0 0-5.657 0l-3 3a4 4 0 0 0 5.657 5.657l1.714-1.714"/></svg>
-                Enlace
-              </button>
-              <button class="option" type="button" id="emailOption">
-                <svg viewBox="0 0 24 24" aria-hidden="true"><path d="M3 6h18v12H3V6Zm0 1 9 6 9-6"/></svg>
-                Email
-              </button>
+              <div class="floating-tag tag-commission"><span class="tag-icon" aria-hidden="true">%</span><span><strong>Gana por comisión</strong><small>Consulta condiciones por producto</small></span></div>
+              <div class="floating-tag tag-mentor"><span class="mentor-avatar" aria-hidden="true">1:1</span><span><strong>Mentoría personal</strong><small>Ideas con un plan de acción</small></span></div>
             </div>
-
-            <button class="share-button" type="button" id="shareButton">
-              <span>Crear enlace de descarga</span>
-              <svg viewBox="0 0 24 24" aria-hidden="true"><path d="M5 12h14m-5-5 5 5-5 5"/></svg>
-            </button>
+            <div class="visual-footer"><span>EMPRENDIMIENTO</span><span class="visual-footer-line"></span><span>SEGURIDAD</span></div>
           </div>
         </div>
       </section>
 
-      <section class="benefits" id="como-funciona">
-        <div class="container benefit-grid">
-          <article>
-            <span class="benefit-number">01</span>
-            <h3>Sube tus archivos</h3>
-            <p>Selecciona uno o varios archivos desde tu dispositivo.</p>
-          </article>
-          <article>
-            <span class="benefit-number">02</span>
-            <h3>Genera el enlace</h3>
-            <p>Recibe un enlace seguro listo para compartir.</p>
-          </article>
-          <article>
-            <span class="benefit-number">03</span>
-            <h3>Comparte al instante</h3>
-            <p>Envía por email o mensajería sin límites.</p>
-          </article>
+      <section class="value-strip" aria-label="Lo que encontrarás">
+        <div class="container value-grid">
+          <div><span class="value-icon" aria-hidden="true">01</span><span><strong>Catálogo para vender</strong><small>Productos con comisión por venta</small></span></div>
+          <div><span class="value-icon" aria-hidden="true">02</span><span><strong>Servicios profesionales</strong><small>Soluciones de seguridad electrónica</small></span></div>
+          <div><span class="value-icon" aria-hidden="true">03</span><span><strong>Orientación cercana</strong><small>Mentoría de e-commerce 1 a 1</small></span></div>
+        </div>
+      </section>
+
+      <section class="section catalog-section" id="catalogo">
+        <div class="container">
+          <div class="section-heading">
+            <div>
+              <p class="eyebrow"><span class="eyebrow-dot"></span> Descubre lo que puedes hacer</p>
+              <h2>Un catálogo para <em>tu próxima oportunidad.</em></h2>
+            </div>
+            <p class="section-intro">Explora opciones para emprender, mejorar tu operación o proteger tu espacio. Consulta disponibilidad y condiciones sin compromiso.</p>
+          </div>
+
+          <div class="catalog-grid">
+            <article class="catalog-card catalog-card-featured">
+              <div class="card-art art-store" aria-hidden="true">
+                <span class="art-label">PARA EMPRENDEDORES</span>
+                <div class="store-window"><div class="store-awning"></div><div class="store-shelf"><i></i><i></i><i></i></div><div class="store-counter"></div></div>
+                <span class="art-sparkle sparkle-one">✳</span><span class="art-sparkle sparkle-two">✦</span>
+              </div>
+              <div class="card-content">
+                <span class="card-kicker">01 / CATÁLOGO DE PRODUCTOS</span>
+                <h3>Vende y gana comisión</h3>
+                <p>Encuentra productos para ofrecer a tu audiencia y conoce la comisión y condiciones de cada opción antes de empezar.</p>
+                <a class="text-link" href="https://wa.me/message/BCNJFQWW57TFE1" target="_blank" rel="noopener noreferrer">Solicitar catálogo <span aria-hidden="true">↗</span></a>
+              </div>
+            </article>
+
+            <article class="catalog-card">
+              <div class="card-art art-security" aria-hidden="true">
+                <span class="art-label">PROTECCIÓN Y CONTROL</span>
+                <div class="security-shield"><svg viewBox="0 0 72 82"><path d="M36 5 64 16v21c0 18-11 31-28 40C19 68 8 55 8 37V16L36 5Z" fill="#25281f" stroke="#dfff62" stroke-width="2"/><path d="M25 37h22M36 26v22" stroke="#dfff62" stroke-width="3" stroke-linecap="round"/></svg></div>
+                <span class="security-caption">SEGURIDAD A TU MEDIDA</span>
+              </div>
+              <div class="card-content">
+                <span class="card-kicker">02 / SISTEMAS DE SEGURIDAD</span>
+                <h3>Cuida lo que importa</h3>
+                <p>Asesoría en sistemas CCTV, cámaras y soluciones de seguridad para hogares y negocios.</p>
+                <a class="text-link" href="https://wa.me/message/BCNJFQWW57TFE1" target="_blank" rel="noopener noreferrer">Consultar una solución <span aria-hidden="true">↗</span></a>
+              </div>
+            </article>
+
+            <article class="catalog-card">
+              <div class="card-art art-services" aria-hidden="true">
+                <span class="art-label">EXPERIENCIA QUE SUMA</span>
+                <div class="service-window"><span class="service-window-dot"></span><span class="service-window-dot"></span><span class="service-window-dot"></span><div class="service-lines"><i></i><i></i><i></i></div><div class="service-chart"><b></b><b></b><b></b><b></b><b></b><b></b></div></div>
+                <span class="art-sparkle service-sparkle">✦</span>
+              </div>
+              <div class="card-content">
+                <span class="card-kicker">03 / SERVICIOS PROFESIONALES</span>
+                <h3>Apoyo para avanzar</h3>
+                <p>Recibe orientación y servicios profesionales para llevar tus ideas y proyectos al siguiente nivel.</p>
+                <a class="text-link" href="https://wa.me/message/BCNJFQWW57TFE1" target="_blank" rel="noopener noreferrer">Cuéntanos tu proyecto <span aria-hidden="true">↗</span></a>
+              </div>
+            </article>
+          </div>
+          <p class="commission-note"><span aria-hidden="true">i</span> Las comisiones, disponibilidad y condiciones pueden variar según el producto. Te compartimos los detalles antes de promocionarlo.</p>
+        </div>
+      </section>
+
+      <section class="how-section" id="como-funciona">
+        <div class="container how-grid">
+          <div class="how-copy">
+            <p class="eyebrow"><span class="eyebrow-dot"></span> Simple, transparente, a tu ritmo</p>
+            <h2>Empieza con un paso. <em>Construye con confianza.</em></h2>
+            <p>Te ayudamos a entender tus opciones y elegir el camino que mejor encaja con tus metas.</p>
+            <a class="button button-dark" href="https://wa.me/message/BCNJFQWW57TFE1" target="_blank" rel="noopener noreferrer">Quiero empezar <span aria-hidden="true">→</span></a>
+          </div>
+          <div class="steps-list">
+            <article class="step-item"><span class="step-number">01</span><div><h3>Explora</h3><p>Revisa el catálogo de productos y servicios disponibles.</p></div><span class="step-arrow" aria-hidden="true">↗</span></article>
+            <article class="step-item"><span class="step-number">02</span><div><h3>Pregunta</h3><p>Confirma detalles, comisiones y requisitos directamente con nosotros.</p></div><span class="step-arrow" aria-hidden="true">↗</span></article>
+            <article class="step-item"><span class="step-number">03</span><div><h3>Avanza</h3><p>Empieza a promocionar o agenda una sesión para recibir orientación.</p></div><span class="step-arrow" aria-hidden="true">↗</span></article>
+          </div>
+        </div>
+      </section>
+
+      <section class="mentorship-section" id="servicios">
+        <div class="container mentorship-card">
+          <div class="mentorship-mark" aria-hidden="true"><span>1</span><span>:</span><span>1</span></div>
+          <div class="mentorship-copy">
+            <p class="eyebrow"><span class="eyebrow-dot"></span> Mentoría personalizada</p>
+            <h2>Tu experiencia de e-commerce, <em>con guía.</em></h2>
+            <p>Una conversación individual para revisar tu idea, resolver dudas y definir próximos pasos prácticos para tu negocio digital.</p>
+            <div class="mentorship-points"><span><b>✓</b> Atención 1 a 1</span><span><b>✓</b> Enfoque en tus objetivos</span><span><b>✓</b> Coordinación directa por WhatsApp</span></div>
+          </div>
+          <a class="button button-dark mentorship-button" href="https://wa.me/message/BCNJFQWW57TFE1" target="_blank" rel="noopener noreferrer">Agendar por WhatsApp <span aria-hidden="true">↗</span></a>
+        </div>
+      </section>
+
+      <section class="reviews-section" id="opiniones">
+        <div class="container">
+          <div class="reviews-heading">
+            <div><p class="eyebrow"><span class="eyebrow-dot"></span> Una comunidad que va creciendo</p><h2>Opiniones de <em>ejemplo.</em></h2></div>
+            <p>Textos de muestra para enseñar cómo se verían las reseñas. No son opiniones de clientes reales.</p>
+          </div>
+          <div class="reviews-grid">
+            <article class="review-card"><div class="review-top"><span class="review-stars" aria-label="Cinco estrellas">★★★★★</span><span class="sample-tag">EJEMPLO</span></div><blockquote>“Me gustaría tener un catálogo claro y saber qué debo revisar antes de empezar a recomendar productos.”</blockquote><div class="review-author"><span class="review-avatar">E</span><span><strong>Emprendedor/a</strong><small>Texto ilustrativo</small></span></div></article>
+            <article class="review-card"><div class="review-top"><span class="review-stars" aria-label="Cinco estrellas">★★★★★</span><span class="sample-tag">EJEMPLO</span></div><blockquote>“Una asesoría personalizada puede ayudarme a organizar mis ideas y dar el siguiente paso en mi tienda.”</blockquote><div class="review-author"><span class="review-avatar avatar-alt">T</span><span><strong>Dueño/a de tienda</strong><small>Texto ilustrativo</small></span></div></article>
+            <article class="review-card"><div class="review-top"><span class="review-stars" aria-label="Cinco estrellas">★★★★★</span><span class="sample-tag">EJEMPLO</span></div><blockquote>“Quiero comparar soluciones de seguridad y entender cuál se adapta mejor a mi negocio.”</blockquote><div class="review-author"><span class="review-avatar avatar-third">N</span><span><strong>Negocio local</strong><small>Texto ilustrativo</small></span></div></article>
+          </div>
+          <p class="reviews-disclaimer">Importante: las reseñas de esta sección son ejemplos ficticios, no testimonios ni valoraciones verificadas.</p>
+        </div>
+      </section>
+
+      <section class="closing-section">
+        <div class="container closing-card">
+          <div><p class="eyebrow"><span class="eyebrow-dot"></span> CCTVComShop</p><h2>¿Listo para dar el siguiente paso?</h2><p>Cuéntanos qué estás buscando y te ayudamos a encontrar la opción adecuada.</p></div>
+          <a class="button button-lime" href="https://wa.me/message/BCNJFQWW57TFE1" target="_blank" rel="noopener noreferrer">Escríbenos por WhatsApp <span aria-hidden="true">↗</span></a>
         </div>
       </section>
     </main>
 
-    <div class="toast" id="toast" role="status">
-      <span>✓</span>
-      <p><strong>Enlace creado</strong><small>Listo para compartir</small></p>
-    </div>
-
-    <script src="script.js"></script>
+    <footer class="site-footer">
+      <div class="container footer-inner"><a class="brand footer-brand" href="#inicio"><span class="brand-mark" aria-hidden="true"><svg viewBox="0 0 32 32"><path d="M16 3 27 9.5v13L16 29 5 22.5v-13L16 3Z" fill="currentColor"/><path d="m16 8.5 6.8 4v7L16 23.5l-6.8-4v-7l6.8-4Z" fill="#171813"/><path d="m16 12.5 3.8 2.2v4.6L16 21.5l-3.8-2.2v-4.6l3.8-2.2Z" fill="#dfff62"/></svg></span><span>CCTVComShop</span></a><p>Emprendimiento, e-commerce y seguridad con acompañamiento profesional.</p><a href="https://wa.me/message/BCNJFQWW57TFE1" target="_blank" rel="noopener noreferrer">Contacto por WhatsApp ↗</a></div>
+      <div class="container footer-bottom"><span>© 2026 CCTVComShop</span><span>Las condiciones de comisión se confirman por producto.</span></div>
+    </footer>
   </body>
 </html>
