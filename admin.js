@@ -44,6 +44,11 @@
   const saleCount = document.getElementById("saleCount");
   const saleRevenue = document.getElementById("saleRevenue");
   const saleProfit = document.getElementById("saleProfit");
+  const ordersPanel = document.getElementById("ordersPanel");
+  const ordersMessage = document.getElementById("ordersMessage");
+  const ordersList = document.getElementById("ordersList");
+  const ordersEmpty = document.getElementById("ordersEmpty");
+  const refreshOrdersButton = document.getElementById("refreshOrdersButton");
   const imageBucket = "product-images";
   const maxImageBytes = 5 * 1024 * 1024;
   const bcvRateUrl = "https://ve.dolarapi.com/v1/dolares/oficial";
@@ -65,6 +70,7 @@
   let bcvRefreshTimer = null;
   let bcvLastRefreshDate = null;
   let sales = [];
+  let currentRole = null;
 
   function setMessage(element, message, kind = "") {
     element.textContent = message;
@@ -302,6 +308,95 @@
     }
   }
 
+  function renderOrders(orders) {
+    ordersList.replaceChildren();
+    const pendingOrders = orders.filter((order) => order.status === "pending");
+    ordersEmpty.hidden = pendingOrders.length > 0;
+
+    for (const order of pendingOrders) {
+      const card = document.createElement("article");
+      card.className = "order-card";
+      const heading = document.createElement("h3");
+      heading.textContent = `${order.customer_name} · ${formatUsd(Number(order.amount))}`;
+      const details = document.createElement("p");
+      details.textContent = `${order.customer_contact} · ${order.delivery_address} · ${order.bank_name} · Ref. ${order.bank_reference} · ${formatSaleDate(order.payment_date)}`;
+      const productsList = document.createElement("p");
+      productsList.textContent = (order.payment_order_items || [])
+        .map((item) => `${item.product_name} × ${item.quantity} (${formatUsd(Number(item.line_total))})`)
+        .join(" · ");
+      const actions = document.createElement("div");
+      actions.className = "order-actions";
+      const proofButton = document.createElement("button");
+      proofButton.className = "button button-secondary";
+      proofButton.type = "button";
+      proofButton.textContent = "Ver comprobante";
+      proofButton.addEventListener("click", () => openOrderProof(order.proof_path, proofButton));
+      const approveButton = document.createElement("button");
+      approveButton.className = "button button-primary";
+      approveButton.type = "button";
+      approveButton.textContent = "Aprobar pago";
+      approveButton.addEventListener("click", () => reviewOrder(order, "approved"));
+      const rejectButton = document.createElement("button");
+      rejectButton.className = "button button-danger";
+      rejectButton.type = "button";
+      rejectButton.textContent = "Rechazar";
+      rejectButton.addEventListener("click", () => reviewOrder(order, "rejected"));
+      actions.append(proofButton, approveButton, rejectButton);
+      card.append(heading, details, productsList, actions);
+      ordersList.append(card);
+    }
+  }
+
+  async function loadOrders() {
+    setMessage(ordersMessage, "Cargando pedidos…");
+    const { data, error } = await supabaseClient.from("payment_orders")
+      .select("id, user_id, customer_name, customer_contact, delivery_address, bank_name, bank_reference, payment_date, amount, proof_path, status, payment_order_items(product_name, quantity, line_total)")
+      .eq("status", "pending")
+      .order("created_at", { ascending: true });
+    if (error) {
+      setMessage(ordersMessage, `No se pudieron cargar los pedidos: ${error.message}`, "error");
+      return;
+    }
+    renderOrders(data || []);
+    setMessage(ordersMessage, "");
+  }
+
+  async function openOrderProof(path, button) {
+    const proofWindow = window.open("about:blank", "_blank");
+    if (!proofWindow) {
+      setMessage(ordersMessage, "Permite las ventanas emergentes para abrir el comprobante.", "error");
+      return;
+    }
+    proofWindow.opener = null;
+    button.disabled = true;
+    const { data, error } = await supabaseClient.storage.from("payment-proofs").createSignedUrl(path, 300);
+    button.disabled = false;
+    if (error) {
+      proofWindow.close();
+      setMessage(ordersMessage, `No se pudo abrir el comprobante: ${error.message}`, "error");
+      return;
+    }
+    proofWindow.location.href = data.signedUrl;
+  }
+
+  async function reviewOrder(order, decision) {
+    const action = decision === "approved" ? "aprobar el pago" : "rechazar el pedido";
+    if (!window.confirm(`¿Confirmas ${action} del pedido ${order.id}?`)) return;
+    const notes = window.prompt("Nota para el registro (opcional):", "") || "";
+    setMessage(ordersMessage, "Actualizando pedido…");
+    const { error } = await supabaseClient.rpc("review_payment_order", {
+      order_id: order.id,
+      decision,
+      notes
+    });
+    if (error) {
+      setMessage(ordersMessage, `No se pudo revisar el pedido: ${error.message}`, "error");
+      return;
+    }
+    await Promise.all([loadOrders(), loadProducts(), loadSales()]);
+    setMessage(ordersMessage, decision === "approved" ? "Pago aprobado y venta registrada." : "Pedido rechazado.", "success");
+  }
+
   function getCategoryName(product) {
     return product.category === "other"
       ? product.category_other || "Otra"
@@ -461,9 +556,12 @@
   async function loadProducts() {
     refreshButton.disabled = true;
     setMessage(dashboardMessage, "Cargando productos…");
-    const { data, error } = await supabaseClient.from("products")
-      .select("id, name, description, cost, price, stock, category, category_other, image_url, image_path")
-      .order("created_at", { ascending: false });
+    const query = currentRole === "employee"
+      ? supabaseClient.from("products_catalog").select("id, name, description, price, stock, category, category_other, image_url").order("name")
+      : supabaseClient.from("products")
+        .select("id, name, description, cost, price, stock, category, category_other, image_url, image_path")
+        .order("created_at", { ascending: false });
+    const { data, error } = await query;
     refreshButton.disabled = false;
     if (error) {
       setMessage(dashboardMessage, `No se pudieron cargar los productos: ${error.message}`, "error");
@@ -516,26 +614,54 @@
 
   async function authorizeSession(session) {
     if (!session) {
+      currentRole = null;
+      document.body.classList.remove("employee-session");
       displayLogin();
       return;
     }
-    const { data, error } = await supabaseClient.from("admin_users").select("user_id").eq("user_id", session.user.id).maybeSingle();
-    if (error) {
+    const { data: adminData, error: adminError } = await supabaseClient.from("admin_users")
+      .select("user_id").eq("user_id", session.user.id).maybeSingle();
+    if (adminError) {
       await supabaseClient.auth.signOut();
       displayLogin();
-      setMessage(loginMessage, `No se pudo verificar el acceso de administrador: ${error.message}`, "error");
+      setMessage(loginMessage, `No se pudo verificar el acceso: ${adminError.message}`, "error");
       return;
     }
-    if (!data) {
+    let role = adminData ? "admin" : null;
+    if (!role) {
+      const { data: profile, error: profileError } = await supabaseClient.from("profiles")
+        .select("role").eq("user_id", session.user.id).maybeSingle();
+      if (profileError) {
+        await supabaseClient.auth.signOut();
+        displayLogin();
+        setMessage(loginMessage, `No se pudo verificar el perfil: ${profileError.message}`, "error");
+        return;
+      }
+      if (profile?.role === "employee") role = "employee";
+    }
+    if (!role) {
       await supabaseClient.auth.signOut();
       displayLogin();
-      setMessage(loginMessage, "Esta cuenta no tiene permisos de administración.", "error");
+      setMessage(loginMessage, "Esta cuenta no tiene permisos de administración ni de empleado.", "error");
       return;
     }
+    currentRole = role;
+    document.body.classList.toggle("employee-session", currentRole === "employee");
     displayDashboard();
     setMessage(loginMessage, "");
     resetSaleForm();
-    await Promise.all([loadProducts(), loadSales(), refreshBcvRate()]);
+    if (currentRole === "employee") {
+      document.getElementById("dashboardTitle").textContent = "Registro de ventas";
+      ordersPanel.hidden = true;
+      postSaleToggle.hidden = false;
+      openPostSaleDrawer();
+      await loadProducts();
+      return;
+    }
+    document.getElementById("dashboardTitle").textContent = "Inventario y productos";
+    ordersPanel.hidden = false;
+    if (postSaleDrawer.classList.contains("is-open")) closePostSaleDrawer();
+    await Promise.all([loadProducts(), loadSales(), loadOrders(), refreshBcvRate()]);
     scheduleDailyBcvRefresh();
   }
 
@@ -556,6 +682,16 @@
     await authorizeSession(data.session);
   });
 
+  document.querySelectorAll("[data-oauth-provider]").forEach((button) => {
+    button.addEventListener("click", async () => {
+      const { error } = await supabaseClient.auth.signInWithOAuth({
+        provider: button.dataset.oauthProvider,
+        options: { redirectTo: `${window.location.origin}${window.location.pathname}` }
+      });
+      if (error) setMessage(loginMessage, `No se pudo iniciar sesión: ${error.message}`, "error");
+    });
+  });
+
   logoutButton.addEventListener("click", async () => {
     logoutButton.disabled = true;
     const { error } = await supabaseClient.auth.signOut();
@@ -565,6 +701,8 @@
       return;
     }
     resetProductForm();
+    document.body.classList.remove("employee-session");
+    currentRole = null;
     displayLogin();
     setMessage(loginMessage, "Sesión cerrada.", "success");
   });
@@ -624,7 +762,7 @@
       return;
     }
     resetSaleForm();
-    await Promise.all([loadProducts(), loadSales()]);
+    await Promise.all(currentRole === "admin" ? [loadProducts(), loadSales()] : [loadProducts()]);
     setMessage(postSaleMessage, "Venta registrada y stock actualizado.", "success");
   });
 
@@ -770,6 +908,7 @@
     setMessage(dashboardMessage, "");
   });
   refreshButton.addEventListener("click", loadProducts);
+  refreshOrdersButton.addEventListener("click", loadOrders);
   refreshRateButton.addEventListener("click", refreshBcvRate);
   document.addEventListener("visibilitychange", () => {
     if (!document.hidden && bcvLastRefreshDate !== getCaracasDateKey()) {
@@ -795,11 +934,13 @@
 
   if (!config || !/^https:\/\/[\w.-]+\.supabase\.co$/.test(config.url) || !config.anonKey || config.anonKey === "YOUR_SUPABASE_ANON_KEY") {
     loginButton.disabled = true;
+    document.querySelectorAll("[data-oauth-provider]").forEach((button) => { button.disabled = true; });
     setMessage(loginMessage, "Configura la URL del proyecto y la clave anon/public en supabase-config.js para habilitar el acceso.", "error");
     return;
   }
   if (!window.supabase?.createClient) {
     loginButton.disabled = true;
+    document.querySelectorAll("[data-oauth-provider]").forEach((button) => { button.disabled = true; });
     setMessage(loginMessage, "No se pudo cargar el cliente de Supabase. Comprueba tu conexión e inténtalo de nuevo.", "error");
     return;
   }

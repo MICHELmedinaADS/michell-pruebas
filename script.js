@@ -1,86 +1,299 @@
-const fileInput = document.getElementById("fileInput");
-const dropZone = document.getElementById("dropZone");
-const uploadPanel = document.getElementById("uploadPanel");
-const fileList = document.getElementById("fileList");
-const dropTitle = document.getElementById("dropTitle");
-const dropText = document.getElementById("dropText");
-const shareButton = document.getElementById("shareButton");
-const toast = document.getElementById("toast");
-const linkOption = document.getElementById("linkOption");
-const emailOption = document.getElementById("emailOption");
+(() => {
+  const fileInput = document.getElementById("fileInput");
+  const dropZone = document.getElementById("dropZone");
+  const uploadPanel = document.getElementById("uploadPanel");
+  const fileList = document.getElementById("fileList");
+  const dropTitle = document.getElementById("dropTitle");
+  const dropText = document.getElementById("dropText");
+  const shareButton = document.getElementById("shareButton");
+  const toast = document.getElementById("toast");
+  const linkOption = document.getElementById("linkOption");
+  const emailOption = document.getElementById("emailOption");
 
-function formatBytes(bytes) {
-  if (!bytes) return "0 KB";
-  const units = ["B", "KB", "MB", "GB"];
-  const index = Math.min(Math.floor(Math.log(bytes) / Math.log(1024)), units.length - 1);
-  return `${(bytes / 1024 ** index).toFixed(index === 0 ? 0 : 1)} ${units[index]}`;
-}
+  if (fileInput && dropZone && uploadPanel && fileList && dropTitle && dropText && shareButton && toast && linkOption && emailOption) {
+    function formatBytes(bytes) {
+      if (!bytes) return "0 KB";
+      const units = ["B", "KB", "MB", "GB"];
+      const index = Math.min(Math.floor(Math.log(bytes) / Math.log(1024)), units.length - 1);
+      return `${(bytes / 1024 ** index).toFixed(index === 0 ? 0 : 1)} ${units[index]}`;
+    }
 
-function showFiles(files) {
-  if (!files.length) return;
+    function showFiles(files) {
+      if (!files.length) return;
 
-  fileList.innerHTML = "";
-  Array.from(files).slice(0, 5).forEach((file) => {
-    const item = document.createElement("div");
-    item.className = "file-item";
+      fileList.replaceChildren();
+      Array.from(files).slice(0, 5).forEach((file) => {
+        const item = document.createElement("div");
+        item.className = "file-item";
+        const extension = (file.name.split(".").pop() || "FILE").slice(0, 4).toUpperCase();
+        const icon = document.createElement("span");
+        icon.className = "file-item-icon";
+        icon.textContent = extension;
+        const name = document.createElement("span");
+        name.className = "file-item-name";
+        name.textContent = file.name;
+        const size = document.createElement("span");
+        size.className = "file-item-size";
+        size.textContent = formatBytes(file.size);
+        item.append(icon, name, size);
+        fileList.appendChild(item);
+      });
 
-    const extension = (file.name.split(".").pop() || "FILE").slice(0, 4).toUpperCase();
-    item.innerHTML = `
-      <span class="file-item-icon">${extension}</span>
-      <span class="file-item-name"></span>
-      <span class="file-item-size">${formatBytes(file.size)}</span>
-    `;
-    item.querySelector(".file-item-name").textContent = file.name;
-    fileList.appendChild(item);
-  });
+      fileList.hidden = false;
+      dropTitle.textContent = files.length === 1 ? files[0].name : `${files.length} archivos seleccionados`;
+      dropText.textContent = "Haz clic para cambiar los archivos";
+    }
 
-  fileList.hidden = false;
-  dropTitle.textContent = files.length === 1 ? files[0].name : `${files.length} archivos seleccionados`;
-  dropText.textContent = "Haz clic para cambiar los archivos";
-}
+    fileInput.addEventListener("change", (event) => showFiles(event.target.files));
 
-fileInput.addEventListener("change", (event) => showFiles(event.target.files));
+    ["dragenter", "dragover"].forEach((eventName) => {
+      dropZone.addEventListener(eventName, (event) => {
+        event.preventDefault();
+        dropZone.classList.add("dragging");
+        uploadPanel.classList.add("dragging");
+      });
+    });
 
-["dragenter", "dragover"].forEach((eventName) => {
-  dropZone.addEventListener(eventName, (event) => {
-    event.preventDefault();
-    dropZone.classList.add("dragging");
-    uploadPanel.classList.add("dragging");
-  });
-});
+    ["dragleave", "drop"].forEach((eventName) => {
+      dropZone.addEventListener(eventName, (event) => {
+        event.preventDefault();
+        dropZone.classList.remove("dragging");
+        uploadPanel.classList.remove("dragging");
+      });
+    });
 
-["dragleave", "drop"].forEach((eventName) => {
-  dropZone.addEventListener(eventName, (event) => {
-    event.preventDefault();
-    dropZone.classList.remove("dragging");
-    uploadPanel.classList.remove("dragging");
-  });
-});
+    dropZone.addEventListener("drop", (event) => showFiles(event.dataTransfer.files));
 
-dropZone.addEventListener("drop", (event) => showFiles(event.dataTransfer.files));
+    function selectOption(selected, other) {
+      selected.classList.add("active");
+      other.classList.remove("active");
+    }
 
-function selectOption(selected, other) {
-  selected.classList.add("active");
-  other.classList.remove("active");
-}
+    linkOption.addEventListener("click", () => selectOption(linkOption, emailOption));
+    emailOption.addEventListener("click", () => selectOption(emailOption, linkOption));
+    shareButton.addEventListener("click", () => {
+      const files = fileInput.files;
+      if (!files.length) {
+        fileInput.click();
+        return;
+      }
 
-linkOption.addEventListener("click", () => selectOption(linkOption, emailOption));
-emailOption.addEventListener("click", () => selectOption(emailOption, linkOption));
+      shareButton.querySelector("span").textContent = "Creando enlace...";
+      shareButton.disabled = true;
+      window.setTimeout(() => {
+        shareButton.querySelector("span").textContent = "Enlace listo para compartir";
+        shareButton.disabled = false;
+        toast.classList.add("show");
+        window.setTimeout(() => toast.classList.remove("show"), 2800);
+      }, 700);
+    });
+  }
 
-shareButton.addEventListener("click", () => {
-  const files = fileInput.files;
-  if (!files.length) {
-    fileInput.click();
+  const config = window.CCTVSHOP_SUPABASE_CONFIG;
+  const accountForm = document.getElementById("accountForm");
+  if (!accountForm) return;
+
+  const accountMessage = document.getElementById("shopMessage");
+  const accountStatus = document.getElementById("accountStatus");
+  const registrationFields = document.getElementById("accountRegistrationFields");
+  const nameInput = document.getElementById("accountName");
+  const phoneInput = document.getElementById("accountPhone");
+  const emailInput = document.getElementById("accountEmail");
+  const passwordInput = document.getElementById("accountPassword");
+  const submitButton = document.getElementById("accountSubmitButton");
+  const signUpButton = document.getElementById("signUpButton");
+  const oauthButtons = document.querySelectorAll("[data-oauth-provider]");
+  let supabaseClient;
+  let isRegistration = false;
+  let handledUserId = null;
+
+  function setAuthMessage(text, kind = "") {
+    accountMessage.textContent = text;
+    accountMessage.className = `shop-message${kind ? ` ${kind}` : ""}`;
+  }
+
+  function setRegistrationMode(enabled) {
+    isRegistration = enabled;
+    registrationFields.hidden = !enabled;
+    nameInput.required = enabled;
+    phoneInput.required = enabled;
+    submitButton.textContent = enabled ? "Crear cuenta" : "Iniciar sesión";
+    signUpButton.textContent = enabled ? "Ya tengo cuenta" : "Crear cuenta";
+    passwordInput.autocomplete = enabled ? "new-password" : "current-password";
+  }
+
+  async function getUserRole(user) {
+    const { data: admin, error: adminError } = await supabaseClient
+      .from("admin_users")
+      .select("user_id")
+      .eq("user_id", user.id)
+      .maybeSingle();
+    if (adminError) throw new Error(`No se pudo verificar el rol de administrador: ${adminError.message}`);
+    if (admin) return { role: "admin", profile: null };
+
+    const { data: profile, error: profileError } = await supabaseClient
+      .from("profiles")
+      .select("role, full_name, phone, address, cedula, rif")
+      .eq("user_id", user.id)
+      .maybeSingle();
+    if (profileError) throw new Error(`No se pudo cargar el perfil: ${profileError.message}`);
+    if (!profile) throw new Error("No existe un perfil vinculado a esta cuenta. Comprueba el trigger de perfiles en Supabase.");
+    return { role: profile.role || "customer", profile };
+  }
+
+  async function syncProfile(user, profile) {
+    const metadata = user.user_metadata || {};
+    const fullName = profile.full_name || metadata.full_name || metadata.name || "";
+    const phone = profile.phone || metadata.phone || "";
+    const update = {};
+    if (fullName && fullName !== profile.full_name) update.full_name = fullName;
+    if (phone && phone !== profile.phone) update.phone = phone;
+    if (!Object.keys(update).length) return profile;
+
+    const { data, error } = await supabaseClient.from("profiles")
+      .update(update)
+      .eq("user_id", user.id)
+      .select("role, full_name, phone, address, cedula, rif")
+      .single();
+    if (error) throw new Error(`No se pudieron guardar los datos del perfil: ${error.message}`);
+    return data;
+  }
+
+  async function handleSignedInUser(user) {
+    if (!user || handledUserId === user.id) return;
+    handledUserId = user.id;
+    try {
+      let { role, profile } = await getUserRole(user);
+      if (profile) profile = await syncProfile(user, profile);
+      window.CCTVSHOP_CURRENT_ROLE = role;
+      window.dispatchEvent(new CustomEvent("cctvshop:role", { detail: { role, userId: user.id } }));
+      accountStatus.textContent = `Sesión iniciada: ${user.email || "cuenta de usuario"} · Rol: ${role}.`;
+      if (role === "admin" || role === "employee") {
+        window.location.replace("admin.html");
+        return;
+      }
+      if (!["customer", "user"].includes(role)) {
+        throw new Error("El rol de esta cuenta no está permitido.");
+      }
+      const checkout = document.getElementById("checkoutForm");
+      if (checkout && profile) {
+        document.getElementById("buyerName").value = profile.full_name || "";
+        document.getElementById("buyerPhone").value = profile.phone || "";
+        document.getElementById("buyerAddress").value = profile.address || "";
+        document.getElementById("buyerCedula").value = profile.cedula || "";
+        document.getElementById("buyerRif").value = profile.rif || "";
+      }
+      setAuthMessage("Sesión iniciada. Puedes continuar con tu compra.", "success");
+    } catch (error) {
+      handledUserId = null;
+      setAuthMessage(error.message, "error");
+    }
+  }
+
+  function disableAuthControls(message) {
+    accountForm.querySelectorAll("button, input").forEach((control) => { control.disabled = true; });
+    oauthButtons.forEach((button) => { button.disabled = true; });
+    setAuthMessage(message, "error");
+  }
+
+  if (!config || !/^https:\/\/[\w.-]+\.supabase\.co$/.test(config.url) || !config.anonKey) {
+    disableAuthControls("Configura la URL y la clave pública de Supabase para habilitar el acceso.");
+    return;
+  }
+  if (!window.supabase?.createClient) {
+    disableAuthControls("No se pudo cargar el cliente de Supabase. Comprueba tu conexión e inténtalo de nuevo.");
     return;
   }
 
-  shareButton.querySelector("span").textContent = "Creando enlace...";
-  shareButton.disabled = true;
+  supabaseClient = window.supabase.createClient(config.url, config.anonKey);
+  window.CCTVSHOP_SUPABASE_CLIENT = supabaseClient;
 
-  window.setTimeout(() => {
-    shareButton.querySelector("span").textContent = "Enlace listo para compartir";
-    shareButton.disabled = false;
-    toast.classList.add("show");
-    window.setTimeout(() => toast.classList.remove("show"), 2800);
-  }, 700);
-});
+  accountForm.addEventListener("submit", async (event) => {
+    event.preventDefault();
+    submitButton.disabled = true;
+    setAuthMessage(isRegistration ? "Creando cuenta…" : "Iniciando sesión…");
+    const email = emailInput.value.trim();
+    const password = passwordInput.value;
+
+    try {
+      if (isRegistration) {
+        const fullName = nameInput.value.trim();
+        const phone = phoneInput.value.trim();
+        const { data, error } = await supabaseClient.auth.signUp({
+          email,
+          password,
+          options: { data: { full_name: fullName, phone } }
+        });
+        if (error) throw error;
+        if (data.session && data.user) {
+          await handleSignedInUser(data.user);
+        } else {
+          setAuthMessage("Cuenta creada. Confirma tu correo para activar el perfil e iniciar sesión.", "success");
+        }
+      } else {
+        const { data, error } = await supabaseClient.auth.signInWithPassword({ email, password });
+        if (error) throw error;
+        if (data.user) await handleSignedInUser(data.user);
+      }
+    } catch (error) {
+      setAuthMessage(`No se pudo ${isRegistration ? "crear la cuenta" : "iniciar sesión"}: ${error.message}`, "error");
+    } finally {
+      submitButton.disabled = false;
+    }
+  });
+
+  signUpButton.addEventListener("click", () => {
+    setRegistrationMode(!isRegistration);
+    setAuthMessage("");
+  });
+
+  oauthButtons.forEach((button) => {
+    button.addEventListener("click", async () => {
+      button.disabled = true;
+      const provider = button.dataset.oauthProvider;
+      const { error } = await supabaseClient.auth.signInWithOAuth({
+        provider,
+        options: { redirectTo: `${window.location.origin}${window.location.pathname}` }
+      });
+      if (error) {
+        button.disabled = false;
+        setAuthMessage(`No se pudo iniciar sesión con ${provider}: ${error.message}`, "error");
+      }
+    });
+  });
+
+  document.getElementById("signOutButton").addEventListener("click", async () => {
+    const signOutButton = document.getElementById("signOutButton");
+    signOutButton.disabled = true;
+    const { error } = await supabaseClient.auth.signOut();
+    signOutButton.disabled = false;
+    if (error) {
+      setAuthMessage(`No se pudo cerrar sesión: ${error.message}`, "error");
+      return;
+    }
+    accountForm.hidden = false;
+    accountStatus.textContent = "Inicia sesión o crea una cuenta para continuar con la compra.";
+    setAuthMessage("Sesión cerrada.", "success");
+  });
+
+  supabaseClient.auth.onAuthStateChange((event, session) => {
+    if (event === "SIGNED_OUT") {
+      handledUserId = null;
+      window.CCTVSHOP_CURRENT_ROLE = null;
+      window.dispatchEvent(new CustomEvent("cctvshop:role", { detail: { role: null } }));
+      accountStatus.textContent = "Inicia sesión o crea una cuenta para continuar con la compra.";
+      return;
+    }
+    if (session?.user) {
+      window.setTimeout(() => handleSignedInUser(session.user), 0);
+    }
+  });
+
+  supabaseClient.auth.getSession()
+    .then(({ data, error }) => {
+      if (error) throw error;
+      if (data.session?.user) return handleSignedInUser(data.session.user);
+      return null;
+    })
+    .catch((error) => setAuthMessage(`No se pudo comprobar la sesión: ${error.message}`, "error"));
+})();

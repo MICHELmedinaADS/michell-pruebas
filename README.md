@@ -7,10 +7,18 @@ Página estática de CCTVShop y panel privado de administración de productos.
 1. Crea un proyecto en Supabase y abre **Authentication → Users**.
 2. Crea manualmente tu usuario con tu correo y una contraseña fuerte. No guardes la contraseña en el repositorio.
 3. En **SQL Editor**, abre `supabase/schema.sql`, reemplaza `TU_CORREO_DE_ADMIN` por el correo del usuario que acabas de crear y ejecuta el script. Esto crea las tablas y políticas RLS; solo el usuario añadido a `admin_users` podrá consultar o modificar productos.
-4. Desactiva los registros públicos en la configuración de autenticación de Supabase para que no se creen cuentas innecesarias.
+4. Desactiva los registros públicos en Supabase solo si no aceptarás compradores nuevos. El catálogo permite crear cuentas de clientes mediante correo o proveedores OAuth.
 5. En **Project Settings → API**, copia la URL del proyecto y la clave pública `anon`/publishable en `supabase-config.js`. Esa clave pública puede estar en el navegador; nunca uses ni publiques la clave `service_role` o una contraseña.
 6. Publica el sitio y abre `https://TU-DOMINIO/admin.html`. Inicia sesión con la cuenta creada en el paso 2.
 
-El panel permite agregar, editar y eliminar productos, precios y cantidades. El valor total del inventario se calcula como precio × cantidad. Los montos se muestran con dos decimales y sin moneda fijada. La página pública actual permanece igual; los datos del catálogo no se publican en ella.
+El panel permite agregar, editar y eliminar productos, precios y cantidades. El valor total del inventario se calcula como precio × cantidad. Los montos se muestran con dos decimales y sin moneda fijada. Antes de ejecutar la migración de comercio, el catálogo público no consulta la tabla de inventario.
 
 Para habilitar el módulo lateral de postventa, ejecuta `supabase/product-inventory-migration.sql` en el SQL Editor de Supabase. El panel permite registrar ventas, descontar automáticamente el stock, cambiar el estado postventa y eliminar ventas restaurando el inventario.
+
+## Perfiles, empleados y pedidos web
+
+Después de `schema.sql` y `product-inventory-migration.sql`, ejecuta `supabase/multi-user-commerce.sql`. Crea perfiles asociados a Supabase Auth, roles y buckets privados para documentos y comprobantes. El administrador conserva el control total de productos y ventas; los empleados solo registran ventas mediante la función segura `register_sale`. Para habilitar un empleado, crea su usuario en Authentication y ejecuta el `UPDATE public.profiles` comentado al final del script, sustituyendo el UUID.
+
+En **Authentication → URL Configuration**, añade el dominio publicado y `http://localhost` a las URLs permitidas. Configura los proveedores Google y Facebook en Supabase y registra en cada proveedor la URL de callback que muestra su configuración de Supabase. El inicio de sesión OAuth del catálogo regresa a `index.html`; el del panel regresa a `admin.html`.
+
+El catálogo público obtiene los productos disponibles desde una vista que no expone costos ni datos internos. Completa `CCTVSHOP_PAYMENT_DETAILS` en `supabase-config.js` con los datos públicos de recepción antes de habilitar los pagos móviles. El comprador debe iniciar sesión, seleccionar productos, completar los datos de entrega y reportar banco, referencia, fecha, monto e imagen del comprobante. El pedido queda pendiente; al aprobarlo en el panel se registra la venta y se descuenta el inventario. No se procesa el pago automáticamente. La documentación de perfil es opcional, privada y admite PDF/JPG/PNG/WebP hasta 10 MB; los comprobantes admiten JPG/PNG/WebP hasta 5 MB.

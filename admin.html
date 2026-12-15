@@ -29,6 +29,10 @@
           <input id="password" name="password" type="password" autocomplete="current-password" required />
           <button id="loginButton" class="button button-primary" type="submit">Iniciar sesión</button>
         </form>
+        <div class="oauth-actions">
+          <button class="button button-secondary" type="button" data-oauth-provider="google">Continuar con Google</button>
+          <button class="button button-secondary" type="button" data-oauth-provider="facebook">Continuar con Facebook</button>
+        </div>
         <p id="loginMessage" class="message" role="status" aria-live="polite"></p>
       </section>
 
@@ -133,6 +137,16 @@
           <article class="summary-card"><span>Valor del inventario al costo</span><strong id="inventoryTotalUsd">$0.00</strong></article>
           <article class="summary-card"><span>Margen potencial total</span><strong id="inventoryMarginUsd">$0.00</strong></article>
         </div>
+
+        <section id="ordersPanel" class="panel orders-panel" aria-labelledby="ordersTitle">
+          <div class="section-heading">
+            <div><p class="eyebrow">Pagos móviles</p><h2 id="ordersTitle">Pedidos pendientes de validación</h2></div>
+            <button id="refreshOrdersButton" class="button button-secondary" type="button">Actualizar pedidos</button>
+          </div>
+          <p id="ordersMessage" class="message" role="status" aria-live="polite"></p>
+          <div id="ordersEmpty" class="empty-state" hidden>No hay pedidos pendientes.</div>
+          <div id="ordersList" class="orders-list"></div>
+        </section>
 
         <div class="content-grid">
           <section class="panel editor-panel" aria-labelledby="formTitle">

@@ -7,6 +7,10 @@
     <meta name="theme-color" content="#f7f8f2" />
     <title>CCTVComShop | Emprende con e-commerce y seguridad</title>
     <link rel="stylesheet" href="styles.css" />
+    <script src="https://cdn.jsdelivr.net/npm/@supabase/supabase-js@2"></script>
+    <script src="supabase-config.js"></script>
+    <script src="script.js" defer></script>
+    <script src="store.js" defer></script>
   </head>
   <body>
     <header class="site-header">
@@ -136,6 +140,72 @@
             </article>
           </div>
           <p class="commission-note"><span aria-hidden="true">i</span> Las comisiones, disponibilidad y condiciones pueden variar según el producto. Te compartimos los detalles antes de promocionarlo.</p>
+          <section class="shop-panel" aria-labelledby="shopTitle">
+            <div class="section-heading">
+              <div><p class="eyebrow"><span class="eyebrow-dot"></span> Compra en línea</p><h2 id="shopTitle">Productos disponibles</h2></div>
+              <p class="section-intro">Selecciona tus productos y envía el comprobante de pago móvil. El pedido quedará pendiente hasta la validación del administrador.</p>
+            </div>
+            <p id="shopMessage" class="shop-message" role="status" aria-live="polite"></p>
+            <div id="shopProducts" class="shop-products"></div>
+            <div class="shop-checkout-grid">
+              <section class="shop-account" aria-labelledby="accountTitle">
+                <h3 id="accountTitle">Tu cuenta</h3>
+                <p id="accountStatus">Inicia sesión o crea una cuenta para continuar con la compra.</p>
+                <form id="accountForm" class="shop-form">
+                  <div id="accountRegistrationFields" hidden>
+                    <label for="accountName">Nombre completo</label>
+                    <input id="accountName" name="full_name" type="text" maxlength="120" autocomplete="name" />
+                    <label for="accountPhone">Teléfono</label>
+                    <input id="accountPhone" name="phone" type="tel" maxlength="40" autocomplete="tel" />
+                  </div>
+                  <label for="accountEmail">Correo electrónico</label>
+                  <input id="accountEmail" name="email" type="email" autocomplete="email" required />
+                  <label for="accountPassword">Contraseña</label>
+                  <input id="accountPassword" name="password" type="password" autocomplete="current-password" minlength="8" required />
+                  <div class="shop-actions">
+                    <button id="accountSubmitButton" class="button button-dark" type="submit">Iniciar sesión</button>
+                    <button id="signUpButton" class="button button-light" type="button">Crear cuenta</button>
+                  </div>
+                </form>
+                <div class="shop-actions oauth-actions">
+                  <button class="button button-light" type="button" data-oauth-provider="google">Continuar con Google</button>
+                  <button class="button button-light" type="button" data-oauth-provider="facebook">Continuar con Facebook</button>
+                </div>
+                <button id="signOutButton" class="text-link" type="button" hidden>Cerrar sesión</button>
+              </section>
+              <form id="checkoutForm" class="shop-form shop-checkout" hidden>
+                <h3>Datos de entrega y pago móvil</h3>
+                <div class="shop-cart">
+                  <h4>Tu selección</h4>
+                  <div id="cartItems"></div>
+                  <p>Total a pagar: <strong id="cartTotal">$0.00</strong></p>
+                </div>
+                <label for="buyerName">Nombre completo</label>
+                <input id="buyerName" name="full_name" type="text" maxlength="120" required />
+                <div class="shop-form-row">
+                  <div><label for="buyerPhone">Teléfono</label><input id="buyerPhone" name="phone" type="tel" maxlength="40" required /></div>
+                  <div><label for="buyerCedula">Cédula</label><input id="buyerCedula" name="cedula" type="text" maxlength="30" /></div>
+                </div>
+                <label for="buyerAddress">Dirección de entrega</label>
+                <textarea id="buyerAddress" name="address" rows="2" maxlength="500" required></textarea>
+                <div id="paymentInstructions" class="payment-instructions" aria-live="polite"></div>
+                <div class="shop-form-row">
+                  <div><label for="buyerRif">RIF (opcional)</label><input id="buyerRif" name="rif" type="text" maxlength="30" /></div>
+                  <div><label for="customerDocument">Documento (opcional)</label><input id="customerDocument" name="document" type="file" accept="image/jpeg,image/png,image/webp,application/pdf" /></div>
+                </div>
+                <label for="paymentBank">Banco emisor</label>
+                <input id="paymentBank" name="bank_name" type="text" maxlength="100" required />
+                <div class="shop-form-row">
+                  <div><label for="paymentReference">Referencia bancaria</label><input id="paymentReference" name="bank_reference" type="text" minlength="4" maxlength="80" required /></div>
+                  <div><label for="paymentDate">Fecha del pago</label><input id="paymentDate" name="payment_date" type="date" required /></div>
+                </div>
+                <label for="paymentProof">Imagen del comprobante</label>
+                <input id="paymentProof" name="proof" type="file" accept="image/jpeg,image/png,image/webp" required />
+                <p class="shop-hint">JPG, PNG o WebP; máximo 5 MB. No adjuntes claves, códigos de seguridad ni datos completos de tarjetas.</p>
+                <button id="submitOrderButton" class="button button-dark" type="submit">Enviar pedido para validación</button>
+              </form>
+            </div>
+          </section>
         </div>
       </section>
 
