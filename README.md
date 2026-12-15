@@ -12,3 +12,5 @@ Página estática de CCTVShop y panel privado de administración de productos.
 6. Publica el sitio y abre `https://TU-DOMINIO/admin.html`. Inicia sesión con la cuenta creada en el paso 2.
 
 El panel permite agregar, editar y eliminar productos, precios y cantidades. El valor total del inventario se calcula como precio × cantidad. Los montos se muestran con dos decimales y sin moneda fijada. La página pública actual permanece igual; los datos del catálogo no se publican en ella.
+
+Para habilitar el módulo lateral de postventa, ejecuta `supabase/product-inventory-migration.sql` en el SQL Editor de Supabase. El panel permite registrar ventas, descontar automáticamente el stock, cambiar el estado postventa y eliminar ventas restaurando el inventario.

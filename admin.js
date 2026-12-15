@@ -29,6 +29,21 @@
   const imagePreviewText = document.getElementById("imagePreviewText");
   const removeImageLabel = document.getElementById("removeImageLabel");
   const removeImageInput = document.getElementById("removeProductImage");
+  const postSaleToggle = document.getElementById("postSaleToggle");
+  const postSaleDrawer = document.getElementById("postSaleDrawer");
+  const postSaleBackdrop = document.getElementById("postSaleBackdrop");
+  const postSaleClose = document.getElementById("postSaleClose");
+  const postSaleMessage = document.getElementById("postSaleMessage");
+  const saleForm = document.getElementById("saleForm");
+  const saleProduct = document.getElementById("saleProduct");
+  const salePrice = document.getElementById("salePrice");
+  const saleDate = document.getElementById("saleDate");
+  const saveSaleButton = document.getElementById("saveSaleButton");
+  const salesList = document.getElementById("salesList");
+  const salesEmpty = document.getElementById("salesEmpty");
+  const saleCount = document.getElementById("saleCount");
+  const saleRevenue = document.getElementById("saleRevenue");
+  const saleProfit = document.getElementById("saleProfit");
   const imageBucket = "product-images";
   const maxImageBytes = 5 * 1024 * 1024;
   const bcvRateUrl = "https://ve.dolarapi.com/v1/dolares/oficial";
@@ -49,6 +64,7 @@
   let bcvUpdatedAt = null;
   let bcvRefreshTimer = null;
   let bcvLastRefreshDate = null;
+  let sales = [];
 
   function setMessage(element, message, kind = "") {
     element.textContent = message;
@@ -183,6 +199,109 @@
     cancelEditButton.hidden = true;
   }
 
+  const saleStatusLabels = {
+    sold: "Vendida",
+    delivered: "Entregada",
+    follow_up: "Seguimiento",
+    completed: "Completada",
+    warranty: "Garantía"
+  };
+
+  function formatSaleDate(value) {
+    const date = new Date(`${value}T12:00:00`);
+    if (Number.isNaN(date.getTime())) return value;
+    return new Intl.DateTimeFormat("es-VE", { dateStyle: "medium" }).format(date);
+  }
+
+  function openPostSaleDrawer() {
+    postSaleBackdrop.hidden = false;
+    postSaleDrawer.classList.add("is-open");
+    postSaleDrawer.setAttribute("aria-hidden", "false");
+    postSaleToggle.setAttribute("aria-expanded", "true");
+  }
+
+  function closePostSaleDrawer() {
+    postSaleDrawer.classList.remove("is-open");
+    postSaleDrawer.setAttribute("aria-hidden", "true");
+    postSaleToggle.setAttribute("aria-expanded", "false");
+    postSaleBackdrop.hidden = true;
+  }
+
+  function populateSaleProducts() {
+    const selected = saleProduct.value;
+    saleProduct.replaceChildren();
+    const placeholder = document.createElement("option");
+    placeholder.value = "";
+    placeholder.textContent = "Selecciona un producto";
+    saleProduct.append(placeholder);
+    for (const product of products.filter((item) => item.stock > 0)) {
+      const option = document.createElement("option");
+      option.value = product.id;
+      option.textContent = `${product.name} · Stock: ${product.stock} · Precio: ${formatUsd(Number(product.price))}`;
+      saleProduct.append(option);
+    }
+    if (products.some((item) => item.id === selected)) saleProduct.value = selected;
+  }
+
+  function renderSales() {
+    salesList.replaceChildren();
+    salesEmpty.hidden = sales.length > 0;
+    saleCount.textContent = String(sales.length);
+    const revenue = sales.reduce((total, sale) => total + Number(sale.total_usd), 0);
+    const profit = sales.reduce((total, sale) => total + Number(sale.profit_usd), 0);
+    saleRevenue.textContent = formatUsd(revenue);
+    saleProfit.textContent = formatUsd(profit);
+
+    for (const sale of sales) {
+      const card = document.createElement("article");
+      card.className = "sale-card";
+      const header = document.createElement("div");
+      header.className = "sale-card-header";
+      const titleWrap = document.createElement("div");
+      const title = document.createElement("div");
+      title.className = "sale-card-name";
+      title.textContent = sale.product_name || "Producto";
+      const meta = document.createElement("div");
+      meta.className = "sale-card-meta";
+      meta.textContent = `${sale.customer_name} · ${sale.quantity} unidad(es) · ${formatUsd(Number(sale.total_usd))} · ${formatSaleDate(sale.sale_date)}${sale.customer_contact ? ` · ${sale.customer_contact}` : ""}`;
+      titleWrap.append(title, meta);
+      const status = document.createElement("span");
+      status.className = "sale-status";
+      status.dataset.status = sale.status;
+      status.textContent = saleStatusLabels[sale.status] || sale.status;
+      header.append(titleWrap, status);
+
+      if (sale.notes) {
+        const notes = document.createElement("div");
+        notes.className = "sale-card-meta";
+        notes.textContent = sale.notes;
+        card.append(header, notes);
+      } else {
+        card.append(header);
+      }
+
+      const actions = document.createElement("div");
+      actions.className = "sale-card-actions";
+      const statusSelect = document.createElement("select");
+      statusSelect.setAttribute("aria-label", `Estado de la venta de ${sale.product_name || "producto"}`);
+      for (const [value, label] of Object.entries(saleStatusLabels)) {
+        const option = document.createElement("option");
+        option.value = value;
+        option.textContent = label;
+        statusSelect.append(option);
+      }
+      statusSelect.value = sale.status;
+      statusSelect.addEventListener("change", () => updateSaleStatus(sale.id, statusSelect.value));
+      const deleteButton = document.createElement("button");
+      deleteButton.type = "button";
+      deleteButton.textContent = "Eliminar";
+      deleteButton.addEventListener("click", () => deleteSale(sale));
+      actions.append(statusSelect, deleteButton);
+      card.append(actions);
+      salesList.append(card);
+    }
+  }
+
   function getCategoryName(product) {
     return product.category === "other"
       ? product.category_other || "Otra"
@@ -191,6 +310,7 @@
 
   function renderProducts() {
     productsTable.replaceChildren();
+    populateSaleProducts();
     emptyState.hidden = products.length > 0;
     productCount.textContent = String(products.length);
     const inventoryCost = products.reduce((total, product) => total + Number(product.cost) * product.stock, 0);
@@ -354,6 +474,46 @@
     setMessage(dashboardMessage, "");
   }
 
+  async function loadSales() {
+    setMessage(postSaleMessage, "Cargando ventas…");
+    const { data, error } = await supabaseClient
+      .from("sales")
+      .select("id, product_id, product_name, customer_name, customer_contact, quantity, unit_cost, unit_price, total_usd, profit_usd, status, sale_date, channel, notes")
+      .order("sale_date", { ascending: false })
+      .order("created_at", { ascending: false });
+    if (error) {
+      setMessage(postSaleMessage, `No se pudieron cargar las ventas: ${error.message}`, "error");
+      return;
+    }
+    sales = data || [];
+    renderSales();
+    setMessage(postSaleMessage, "");
+  }
+
+  async function updateSaleStatus(saleId, status) {
+    setMessage(postSaleMessage, "Actualizando estado…");
+    const { error } = await supabaseClient.from("sales").update({ status }).eq("id", saleId);
+    if (error) {
+      setMessage(postSaleMessage, `No se pudo actualizar la venta: ${error.message}`, "error");
+      await loadSales();
+      return;
+    }
+    await loadSales();
+    setMessage(postSaleMessage, "Estado actualizado.", "success");
+  }
+
+  async function deleteSale(sale) {
+    if (!window.confirm(`¿Eliminar la venta de “${sale.product_name || "producto"}”? Se devolverá la cantidad al inventario.`)) return;
+    setMessage(postSaleMessage, "Eliminando venta…");
+    const { error } = await supabaseClient.rpc("delete_sale", { sale_id: sale.id });
+    if (error) {
+      setMessage(postSaleMessage, `No se pudo eliminar la venta: ${error.message}`, "error");
+      return;
+    }
+    await Promise.all([loadProducts(), loadSales()]);
+    setMessage(postSaleMessage, "Venta eliminada y stock restaurado.", "success");
+  }
+
   async function authorizeSession(session) {
     if (!session) {
       displayLogin();
@@ -374,7 +534,8 @@
     }
     displayDashboard();
     setMessage(loginMessage, "");
-    await Promise.all([loadProducts(), refreshBcvRate()]);
+    resetSaleForm();
+    await Promise.all([loadProducts(), loadSales(), refreshBcvRate()]);
     scheduleDailyBcvRefresh();
   }
 
@@ -406,6 +567,65 @@
     resetProductForm();
     displayLogin();
     setMessage(loginMessage, "Sesión cerrada.", "success");
+  });
+
+  function resetSaleForm() {
+    saleForm.reset();
+    saleDate.value = getCaracasDateKey();
+    document.getElementById("saleQuantity").value = "1";
+  }
+
+  postSaleToggle.addEventListener("click", openPostSaleDrawer);
+  postSaleClose.addEventListener("click", closePostSaleDrawer);
+  postSaleBackdrop.addEventListener("click", closePostSaleDrawer);
+  document.addEventListener("keydown", (event) => {
+    if (event.key === "Escape" && postSaleDrawer.classList.contains("is-open")) closePostSaleDrawer();
+  });
+
+  saleProduct.addEventListener("change", () => {
+    const product = products.find((item) => item.id === saleProduct.value);
+    if (product) salePrice.value = String(product.price);
+  });
+
+  saleForm.addEventListener("submit", async (event) => {
+    event.preventDefault();
+    saveSaleButton.disabled = true;
+    setMessage(postSaleMessage, "Registrando venta…");
+    const formData = new FormData(saleForm);
+    const quantity = Number(formData.get("quantity"));
+    const unitPrice = roundCurrency(Number(formData.get("unit_price")));
+    const productId = String(formData.get("product_id"));
+    const customerName = String(formData.get("customer_name")).trim();
+    if (!productId || !customerName || !Number.isInteger(quantity) || quantity < 1 || !Number.isFinite(unitPrice) || unitPrice < 0) {
+      saveSaleButton.disabled = false;
+      setMessage(postSaleMessage, "Completa el producto, cliente, cantidad y precio correctamente.", "error");
+      return;
+    }
+    const product = products.find((item) => item.id === productId);
+    if (!product || quantity > product.stock) {
+      saveSaleButton.disabled = false;
+      setMessage(postSaleMessage, "La cantidad supera el stock disponible.", "error");
+      return;
+    }
+    const { error } = await supabaseClient.rpc("register_sale", {
+      sale_product_id: productId,
+      sale_customer_name: customerName,
+      sale_customer_contact: String(formData.get("customer_contact")).trim() || null,
+      sale_quantity: quantity,
+      sale_unit_price: unitPrice,
+      sale_status: String(formData.get("status")),
+      sale_date: String(formData.get("sale_date")),
+      sale_channel: String(formData.get("channel")) || null,
+      sale_notes: String(formData.get("notes")).trim() || null
+    });
+    saveSaleButton.disabled = false;
+    if (error) {
+      setMessage(postSaleMessage, `No se pudo registrar la venta: ${error.message}`, "error");
+      return;
+    }
+    resetSaleForm();
+    await Promise.all([loadProducts(), loadSales()]);
+    setMessage(postSaleMessage, "Venta registrada y stock actualizado.", "success");
   });
 
   categorySelect.addEventListener("change", () => {
