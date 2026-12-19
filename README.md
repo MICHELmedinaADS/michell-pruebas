@@ -17,6 +17,8 @@ Para habilitar el módulo lateral de postventa, ejecuta `supabase/product-invent
 
 El dashboard administrativo resume pedidos de `payment_orders` y ventas/clientes de `sales`; el filtro de fechas usa la fecha de creación del pedido y `sale_date` para ventas. La billetera se identifica como estimación de ingresos menos costos de ventas registradas, no como saldo contable: no existe una tabla de billetera en este esquema. El catálogo se puede imprimir o guardar como PDF desde el botón **Exportar catálogo a PDF**. Las secciones de integraciones externas y dispositivos confiables son puntos de extensión; no consultan ni simulan datos para los que todavía no existe una tabla o integración.
 
+En **Megabodega**, el formulario de alta/edición se abre únicamente para una sesión con rol `admin`; el inventario, costos y márgenes permanecen en la vista administrativa. La tienda pública obtiene productos disponibles desde la vista RLS `products_catalog`, que expone solo campos del catálogo. Los enlaces **Comprar por WhatsApp** incluyen producto, cantidad, precio y total; el destino público se configura como `CCTVSHOP_WHATSAPP_PHONE` en `supabase-config.js` usando solo dígitos con código de país.
+
 ## Perfiles, empleados y pedidos web
 
 Después de `schema.sql` y `product-inventory-migration.sql`, ejecuta `supabase/multi-user-commerce.sql`. Crea perfiles asociados a Supabase Auth, roles y buckets privados para documentos y comprobantes. El administrador conserva el control total de productos y ventas; los empleados solo registran ventas mediante la función segura `register_sale`. Para habilitar un empleado, crea su usuario en Authentication y ejecuta el `UPDATE public.profiles` comentado al final del script, sustituyendo el UUID.

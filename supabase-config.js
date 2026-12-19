@@ -12,3 +12,6 @@ window.CCTVSHOP_PAYMENT_DETAILS = {
   identity: "",
   recipient: ""
 };
+
+// Número público de WhatsApp en formato internacional, solo dígitos, para enlaces de compra.
+window.CCTVSHOP_WHATSAPP_PHONE = "584127069314";

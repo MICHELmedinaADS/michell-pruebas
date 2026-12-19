@@ -11,6 +11,10 @@
   const formTitle = document.getElementById("formTitle");
   const saveProductButton = document.getElementById("saveProductButton");
   const cancelEditButton = document.getElementById("cancelEditButton");
+  const addProductButton = document.getElementById("addProductButton");
+  const productEditorDrawer = document.getElementById("productEditorDrawer");
+  const productEditorBackdrop = document.getElementById("productEditorBackdrop");
+  const productEditorClose = document.getElementById("productEditorClose");
   const productsTable = document.getElementById("productsTable");
   const emptyState = document.getElementById("emptyState");
   const productCount = document.getElementById("productCount");
@@ -205,6 +209,7 @@
 
   function resetProductForm() {
     revokeObjectUrl();
+    closeProductEditor();
     editingProductId = null;
     productForm.reset();
     document.getElementById("productStock").value = "0";
@@ -368,6 +373,29 @@
     pluginsDrawer.setAttribute("aria-hidden", "true");
     pluginsBackdrop.hidden = true;
     pluginsQuickOpen.setAttribute("aria-expanded", "false");
+  }
+
+  function openProductEditor() {
+    if (currentRole !== "admin") {
+      setMessage(dashboardMessage, "Solo una cuenta administradora puede crear o editar productos.", "error");
+      return;
+    }
+    productEditorDrawer.hidden = false;
+    productEditorBackdrop.hidden = false;
+    productEditorDrawer.setAttribute("aria-hidden", "false");
+    window.requestAnimationFrame(() => {
+      productEditorDrawer.classList.add("is-open");
+      document.getElementById("productName").focus();
+    });
+  }
+
+  function closeProductEditor() {
+    productEditorDrawer.classList.remove("is-open");
+    productEditorDrawer.setAttribute("aria-hidden", "true");
+    productEditorBackdrop.hidden = true;
+    window.setTimeout(() => {
+      if (!productEditorDrawer.classList.contains("is-open")) productEditorDrawer.hidden = true;
+    }, 240);
   }
 
   function initializeDashboard() {
@@ -717,6 +745,10 @@
   }
 
   function beginEdit(product) {
+    if (currentRole !== "admin") {
+      setMessage(dashboardMessage, "Solo una cuenta administradora puede editar productos.", "error");
+      return;
+    }
     revokeObjectUrl();
     editingProductId = product.id;
     document.getElementById("productName").value = product.name;
@@ -737,12 +769,13 @@
     saveProductButton.textContent = "Guardar cambios";
     cancelEditButton.hidden = false;
     setMessage(dashboardMessage, "");
-    document.getElementById("productName").focus();
+    openProductEditor();
   }
 
   async function loadProducts() {
     refreshButton.disabled = true;
     setMessage(dashboardMessage, "Cargando productos…");
+    // El admin lee products; el perfil empleado/tienda usa products_catalog sin costos ni márgenes.
     const query = currentRole === "employee"
       ? supabaseClient.from("products_catalog").select("id, name, description, price, stock, category, category_other, image_url").order("name")
       : supabaseClient.from("products")
@@ -836,6 +869,7 @@
     currentRole = role;
     document.body.classList.toggle("employee-session", currentRole === "employee");
     displayDashboard();
+    addProductButton.hidden = currentRole !== "admin";
     const userEmail = session.user.email || "Usuario";
     const userName = userEmail.split("@")[0];
     document.getElementById("profileName").textContent = userName;
@@ -904,6 +938,19 @@
   });
   logoutButtonMobile.addEventListener("click", () => logoutButton.click());
   document.getElementById("drawerLogoutButton").addEventListener("click", () => logoutButton.click());
+  addProductButton.addEventListener("click", () => {
+    if (currentRole !== "admin") {
+      setMessage(dashboardMessage, "Solo una cuenta administradora puede crear productos.", "error");
+      return;
+    }
+    resetProductForm();
+    openProductEditor();
+  });
+  productEditorClose.addEventListener("click", closeProductEditor);
+  productEditorBackdrop.addEventListener("click", closeProductEditor);
+  document.addEventListener("keydown", (event) => {
+    if (event.key === "Escape" && productEditorDrawer.classList.contains("is-open")) closeProductEditor();
+  });
 
   document.querySelectorAll("[data-view]").forEach((button) => {
     button.addEventListener("click", () => setActiveView(button.dataset.view));

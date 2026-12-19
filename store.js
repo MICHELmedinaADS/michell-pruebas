@@ -27,6 +27,23 @@
     return new Intl.NumberFormat("en-US", { style: "currency", currency: "USD" }).format(Number(value));
   }
 
+  function getWhatsappUrl(product, quantity) {
+    // La tienda usa products_catalog, una vista pública que excluye costos y márgenes.
+    const phone = String(window.CCTVSHOP_WHATSAPP_PHONE || "").replace(/\D/g, "");
+    if (!/^\d{8,15}$/.test(phone) || !Number.isInteger(quantity) || quantity < 1 || quantity > product.stock) return null;
+    const total = Math.round(Number(product.price) * quantity * 100) / 100;
+    const text = [
+      "Hola, quiero comprar por CCTVComShop:",
+      `Producto: ${product.name}`,
+      `Cantidad: ${quantity}`,
+      `Precio unitario: ${formatPrice(product.price)}`,
+      `Total: ${formatPrice(total)}`
+    ].join("\n");
+    const url = new URL(`https://wa.me/${phone}`);
+    url.searchParams.set("text", text);
+    return url.href;
+  }
+
   function renderPaymentInstructions() {
     const details = window.CCTVSHOP_PAYMENT_DETAILS;
     paymentInstructions.replaceChildren();
@@ -103,6 +120,20 @@
       price.textContent = formatPrice(product.price);
       const stock = document.createElement("small");
       stock.textContent = product.stock > 0 ? `${product.stock} disponible(s)` : "Agotado";
+      const quantityLabel = document.createElement("label");
+      quantityLabel.className = "shop-product-quantity";
+      quantityLabel.textContent = "Cantidad para WhatsApp";
+      const quantityInput = document.createElement("input");
+      quantityInput.type = "number";
+      quantityInput.min = "1";
+      quantityInput.max = String(product.stock);
+      quantityInput.step = "1";
+      quantityInput.value = "1";
+      quantityInput.inputMode = "numeric";
+      quantityInput.setAttribute("aria-label", `Cantidad de ${product.name} para comprar por WhatsApp`);
+      quantityLabel.append(quantityInput);
+      const actions = document.createElement("div");
+      actions.className = "shop-product-actions";
       const button = document.createElement("button");
       button.type = "button";
       button.className = "button button-dark";
@@ -118,7 +149,26 @@
         renderCart();
         setMessage(`${product.name} agregado al pedido.`, "success");
       });
-      card.append(title, description, price, stock, button);
+      const whatsappButton = document.createElement("a");
+      whatsappButton.className = "button button-whatsapp";
+      whatsappButton.target = "_blank";
+      whatsappButton.rel = "noopener noreferrer";
+      whatsappButton.textContent = "Comprar por WhatsApp";
+      const updateWhatsappLink = () => {
+        const quantity = Number(quantityInput.value);
+        const url = getWhatsappUrl(product, quantity);
+        whatsappButton.href = url || "#";
+        whatsappButton.setAttribute("aria-disabled", String(!url));
+        if (url) whatsappButton.removeAttribute("title");
+        else whatsappButton.title = "Configura un número de WhatsApp válido o una cantidad disponible.";
+      };
+      quantityInput.addEventListener("input", updateWhatsappLink);
+      whatsappButton.addEventListener("click", (event) => {
+        if (whatsappButton.getAttribute("aria-disabled") === "true") event.preventDefault();
+      });
+      updateWhatsappLink();
+      actions.append(whatsappButton, button);
+      card.append(title, description, price, stock, quantityLabel, actions);
       productContainer.append(card);
     }
     renderCart();
