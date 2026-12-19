@@ -48,6 +48,11 @@
             <button class="nav-item" type="button" data-view="users"><span class="nav-icon" aria-hidden="true">♙</span>Mis Usuarios</button>
             <button class="nav-item" type="button" data-view="devices"><span class="nav-icon" aria-hidden="true">▤</span>Dispositivos Confiables</button>
           </nav>
+          <button id="pluginsQuickOpen" class="plugins-quick-open" type="button" aria-controls="pluginsDrawer" aria-expanded="false">
+            <span class="plugins-quick-icon" aria-hidden="true">⌘</span>
+            <span><strong>Plugins rápidos</strong><small>Accesos a herramientas</small></span>
+            <span class="plugins-quick-arrow" aria-hidden="true">›</span>
+          </button>
           <div class="sidebar-bottom">
             <div class="sidebar-help"><span aria-hidden="true">?</span><div><strong>¿Necesitas ayuda?</strong><small>Revisa la guía de configuración</small></div></div>
             <button id="logoutButton" class="button button-secondary logout-button" type="button" hidden>Cerrar sesión</button>
@@ -200,6 +205,21 @@
 
         <button id="postSaleToggle" class="post-sale-toggle" type="button" aria-controls="postSaleDrawer" aria-expanded="false"><span aria-hidden="true">‹</span> Postventa</button>
         <div id="postSaleBackdrop" class="post-sale-backdrop" hidden></div>
+        <div id="pluginsBackdrop" class="plugins-backdrop" hidden></div>
+        <aside id="pluginsDrawer" class="plugins-drawer" aria-labelledby="pluginsDrawerTitle" aria-hidden="true">
+          <div class="post-sale-header">
+            <div><p class="eyebrow">ACCESO RÁPIDO</p><h2 id="pluginsDrawerTitle">Mis plugins</h2></div>
+            <button id="pluginsDrawerClose" class="drawer-close" type="button" aria-label="Cerrar panel de plugins">×</button>
+          </div>
+          <p class="plugins-drawer-intro">Herramientas disponibles en tu panel de administración.</p>
+          <div class="quick-plugin-list">
+            <button type="button" data-plugin-action="catalog"><span class="quick-plugin-icon">▣</span><span><strong>Megabodega</strong><small>Catálogo e inventario</small></span><span aria-hidden="true">›</span></button>
+            <button type="button" data-plugin-action="orders"><span class="quick-plugin-icon">☷</span><span><strong>Pedidos</strong><small>Validar pagos pendientes</small></span><span aria-hidden="true">›</span></button>
+            <button type="button" data-plugin-action="post-sale"><span class="quick-plugin-icon">↗</span><span><strong>Postventa</strong><small>Ventas y seguimiento</small></span><span aria-hidden="true">›</span></button>
+            <button type="button" data-plugin-action="rate"><span class="quick-plugin-icon">Bs</span><span><strong>Tasa BCV</strong><small>Actualizar USD / Bs</small></span><span aria-hidden="true">›</span></button>
+          </div>
+          <p class="plugins-disclaimer">Para conectar servicios de terceros, configura primero su API y sus permisos en el backend.</p>
+        </aside>
         <aside id="postSaleDrawer" class="post-sale-drawer" aria-labelledby="postSaleTitle" aria-hidden="true">
           <div class="post-sale-header"><div><p class="eyebrow">SEGUIMIENTO COMERCIAL</p><h2 id="postSaleTitle">Postventa y ventas</h2></div><button id="postSaleClose" class="drawer-close" type="button" aria-label="Cerrar panel postventa">×</button></div>
           <button id="drawerLogoutButton" class="button button-secondary drawer-logout" type="button">Cerrar sesión</button>

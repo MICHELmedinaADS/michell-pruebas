@@ -27,6 +27,10 @@
   const adminLayout = document.getElementById("dashboard");
   const sidebarBackdrop = document.getElementById("sidebarBackdrop");
   const sidebarToggle = document.getElementById("sidebarToggle");
+  const pluginsQuickOpen = document.getElementById("pluginsQuickOpen");
+  const pluginsDrawer = document.getElementById("pluginsDrawer");
+  const pluginsBackdrop = document.getElementById("pluginsBackdrop");
+  const pluginsDrawerClose = document.getElementById("pluginsDrawerClose");
   const dateFrom = document.getElementById("dateFrom");
   const dateTo = document.getElementById("dateTo");
   const currencyMode = document.getElementById("currencyMode");
@@ -350,6 +354,22 @@
     sidebarToggle.setAttribute("aria-label", "Abrir menú");
   }
 
+  function openPluginsDrawer() {
+    closeSidebar();
+    closePostSaleDrawer();
+    pluginsBackdrop.hidden = false;
+    pluginsDrawer.classList.add("is-open");
+    pluginsDrawer.setAttribute("aria-hidden", "false");
+    pluginsQuickOpen.setAttribute("aria-expanded", "true");
+  }
+
+  function closePluginsDrawer() {
+    pluginsDrawer.classList.remove("is-open");
+    pluginsDrawer.setAttribute("aria-hidden", "true");
+    pluginsBackdrop.hidden = true;
+    pluginsQuickOpen.setAttribute("aria-expanded", "false");
+  }
+
   function initializeDashboard() {
     const today = getCaracasDateKey();
     const [year, month] = today.split("-");
@@ -503,6 +523,7 @@
 
   async function loadOrders() {
     setMessage(ordersMessage, "Cargando pedidos…");
+    // Si se cambia a JSON/API local, conservar aquí los campos usados por renderOrders y las métricas.
     const { data, error } = await supabaseClient.from("payment_orders")
       .select("id, user_id, customer_name, customer_contact, delivery_address, bank_name, bank_reference, payment_date, amount, proof_path, status, created_at, payment_order_items(product_name, quantity, line_total)")
       .order("created_at", { ascending: true });
@@ -740,6 +761,7 @@
 
   async function loadSales() {
     setMessage(postSaleMessage, "Cargando ventas…");
+    // Fuente de las ventas, clientes y billetera estimada; mapear la misma forma si cambia el backend.
     const { data, error } = await supabaseClient
       .from("sales")
       .select("id, product_id, product_name, customer_name, customer_contact, quantity, unit_cost, unit_price, total_usd, profit_usd, status, sale_date, channel, notes")
@@ -895,8 +917,12 @@
     sidebarToggle.setAttribute("aria-label", open ? "Cerrar menú" : "Abrir menú");
   });
   sidebarBackdrop.addEventListener("click", closeSidebar);
+  pluginsQuickOpen.addEventListener("click", openPluginsDrawer);
+  pluginsDrawerClose.addEventListener("click", closePluginsDrawer);
+  pluginsBackdrop.addEventListener("click", closePluginsDrawer);
   document.addEventListener("keydown", (event) => {
     if (event.key === "Escape" && adminLayout.classList.contains("sidebar-open")) closeSidebar();
+    if (event.key === "Escape" && pluginsDrawer.classList.contains("is-open")) closePluginsDrawer();
   });
 
   document.getElementById("applyDateFilter").addEventListener("click", () => {
@@ -923,6 +949,17 @@
       if (button.dataset.action === "refresh-rate") refreshBcvRate();
       if (button.dataset.action === "open-post-sale") openPostSaleDrawer();
       if (button.dataset.action === "export-catalog") document.getElementById("exportCatalogButton").click();
+    });
+  });
+
+  document.querySelectorAll("[data-plugin-action]").forEach((button) => {
+    button.addEventListener("click", () => {
+      const action = button.dataset.pluginAction;
+      closePluginsDrawer();
+      if (action === "catalog") setActiveView("products");
+      if (action === "orders") setActiveView("orders");
+      if (action === "post-sale") openPostSaleDrawer();
+      if (action === "rate") refreshBcvRate();
     });
   });
 
