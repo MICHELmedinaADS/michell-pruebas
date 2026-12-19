@@ -13,12 +13,8 @@
   </head>
   <body>
     <main class="admin-shell">
-      <header class="topbar">
-        <a class="brand" href="index.html">CCTVComShop <span>Administración</span></a>
-        <button id="logoutButton" class="button button-secondary" type="button" hidden>Cerrar sesión</button>
-      </header>
-
       <section id="loginPanel" class="panel login-panel" aria-labelledby="loginTitle">
+        <a class="brand login-brand" href="index.html">CCTVComShop <span>Administración</span></a>
         <p class="eyebrow">Acceso restringido</p>
         <h1 id="loginTitle">Panel de administración</h1>
         <p class="intro">Inicia sesión con la cuenta de administrador autorizada.</p>
@@ -36,187 +32,192 @@
         <p id="loginMessage" class="message" role="status" aria-live="polite"></p>
       </section>
 
-      <section id="dashboard" hidden aria-labelledby="dashboardTitle">
-        <button id="postSaleToggle" class="post-sale-toggle" type="button" aria-controls="postSaleDrawer" aria-expanded="false">
-          <span aria-hidden="true">‹</span>
-          Postventa
-        </button>
+      <section id="dashboard" class="admin-layout" hidden aria-labelledby="dashboardTitle">
+        <aside id="adminSidebar" class="admin-sidebar">
+          <a class="brand sidebar-brand" href="index.html" aria-label="CCTVComShop, inicio">
+            <span class="brand-mark" aria-hidden="true">C</span>
+            <span>CCTVComShop<small>ADMINISTRACIÓN</small></span>
+          </a>
+          <p class="sidebar-label">MENÚ PRINCIPAL</p>
+          <nav class="sidebar-nav" aria-label="Navegación de administración">
+            <button class="nav-item is-active" type="button" data-view="overview" aria-current="page"><span class="nav-icon" aria-hidden="true">▦</span>Dashboard</button>
+            <button class="nav-item" type="button" data-view="products"><span class="nav-icon" aria-hidden="true">▣</span>Megabodega</button>
+            <button class="nav-item" type="button" data-view="orders"><span class="nav-icon" aria-hidden="true">☷</span>Pedidos<span class="nav-count" id="pendingOrderCount" hidden>0</span></button>
+            <button class="nav-item" type="button" data-view="clients"><span class="nav-icon" aria-hidden="true">♧</span>Mis clientes</button>
+            <button class="nav-item" type="button" data-view="integrations"><span class="nav-icon" aria-hidden="true">⌘</span>Mis Integraciones</button>
+            <button class="nav-item" type="button" data-view="users"><span class="nav-icon" aria-hidden="true">♙</span>Mis Usuarios</button>
+            <button class="nav-item" type="button" data-view="devices"><span class="nav-icon" aria-hidden="true">▤</span>Dispositivos Confiables</button>
+          </nav>
+          <div class="sidebar-bottom">
+            <div class="sidebar-help"><span aria-hidden="true">?</span><div><strong>¿Necesitas ayuda?</strong><small>Revisa la guía de configuración</small></div></div>
+            <button id="logoutButton" class="button button-secondary logout-button" type="button" hidden>Cerrar sesión</button>
+          </div>
+        </aside>
+
+        <div id="sidebarBackdrop" class="sidebar-backdrop" hidden></div>
+        <div class="workspace">
+          <header class="workspace-topbar">
+            <button id="sidebarToggle" class="sidebar-toggle" type="button" aria-label="Abrir menú" aria-expanded="false" aria-controls="adminSidebar">☰</button>
+            <div class="mobile-brand">CCTVComShop</div>
+            <div class="topbar-spacer"></div>
+            <div class="exchange-rate topbar-rate" aria-live="polite">
+              <span class="rate-symbol" aria-hidden="true">↔</span>
+              <div><small>USD / BS</small><strong id="rateValue">Consultando…</strong></div>
+              <p id="rateStatus" class="rate-status">Consultando tasa BCV…</p>
+            </div>
+            <div class="wallet-pill" aria-label="Saldo de ventas estimado">
+              <span aria-hidden="true">◉</span><strong id="topWalletUsd">$0.00</strong><i></i><span id="topWalletBs">Tasa no disponible</span>
+            </div>
+            <button class="notification-button" type="button" data-view="orders" aria-label="Ver pedidos pendientes">
+              <svg aria-hidden="true" viewBox="0 0 24 24"><path d="M18 8a6 6 0 0 0-12 0c0 7-3 7-3 9h18c0-2-3-2-3-9M10 21h4" /></svg><b id="notificationCount" hidden>0</b>
+            </button>
+            <div class="profile-chip"><span class="profile-avatar" aria-hidden="true">C</span><span><strong id="profileName">Administrador</strong><small id="profileRole">Administrador</small></span></div>
+            <button id="logoutButtonMobile" class="button button-secondary mobile-logout" type="button">Salir</button>
+          </header>
+
+          <div class="workspace-content">
+            <p id="dashboardMessage" class="message" role="status" aria-live="polite"></p>
+            <section id="overviewView" class="dashboard-view" data-view-panel="overview" aria-labelledby="dashboardTitle">
+              <div class="dashboard-intro"><div><p class="eyebrow">RESUMEN DE TU TIENDA</p><h1 id="dashboardTitle">Dashboard</h1></div><span class="today-label" id="todayLabel"></span></div>
+              <div class="hero-row">
+                <article class="hero-card">
+                  <div class="hero-heading"><span class="hero-icon" aria-hidden="true">▥</span><div><h2 id="greetingTitle">Hola!</h2><p>Panel de rendimiento — Administrador</p></div></div>
+                  <div class="hero-metrics">
+                    <div><span>Pedidos totales</span><strong id="heroOrderCount">0</strong></div>
+                    <div><span>Ventas período</span><strong id="heroRevenue">$0.00</strong></div>
+                    <div><span>Clientes</span><strong id="heroClientCount">0</strong></div>
+                    <div><span>Tasa de éxito</span><strong id="heroSuccessRate">0%</strong></div>
+                  </div>
+                </article>
+                <!-- La billetera es una estimación: ventas.total_usd menos costos (total_usd - profit_usd). No hay tabla de saldo real. -->
+                <article class="wallet-card">
+                  <h2><span aria-hidden="true">▱</span> Mi Billetera</h2>
+                  <strong class="wallet-balance" id="walletBalance">$0.00</strong>
+                  <p class="wallet-equivalent" id="walletEquivalent">Bs —</p>
+                  <p class="wallet-estimate">Estimación basada en ventas registradas</p>
+                  <div class="wallet-breakdown"><div><span>INGRESOS</span><strong id="walletIncome">$0.00</strong><small id="walletIncomeBs">Bs —</small></div><div><span>EGRESOS*</span><strong id="walletExpenses">$0.00</strong><small>Costos de productos vendidos</small></div></div>
+                </article>
+              </div>
+
+              <section class="date-filter panel" aria-label="Filtrar métricas por fecha">
+                <div class="filter-label"><span aria-hidden="true">▦</span><strong>Filtrar por fecha:</strong></div>
+                <label class="date-field" for="dateFrom"><span>DESDE</span><input id="dateFrom" type="date" /></label>
+                <label class="date-field" for="dateTo"><span>HASTA</span><input id="dateTo" type="date" /></label>
+                <button id="applyDateFilter" class="button button-primary" type="button">⌕ <span>Filtrar</span></button>
+                <button id="clearDateFilter" class="button button-secondary" type="button">↻ <span>Limpiar</span></button>
+                <p class="date-range"><span aria-hidden="true">ⓘ</span> Mostrando: <strong id="dateRangeLabel">—</strong></p>
+              </section>
+              <div class="kpi-grid" aria-label="Indicadores del período">
+                <article class="kpi-card kpi-blue"><span class="kpi-icon" aria-hidden="true">🛒</span><div><strong id="periodOrderCount">0</strong><span>Pedidos en período</span></div></article>
+                <article class="kpi-card kpi-green"><span class="kpi-icon" aria-hidden="true">$</span><div><strong id="periodRevenue">$0.00</strong><span>Ventas en período</span></div></article>
+                <article class="kpi-card kpi-orange"><span class="kpi-icon" aria-hidden="true">♧</span><div><strong id="periodClientCount">0</strong><span>Clientes nuevos</span></div></article>
+                <article class="kpi-card kpi-teal"><span class="kpi-icon" aria-hidden="true">✓</span><div><strong id="periodDeliveredCount">0</strong><span>Entregados</span></div></article>
+              </div>
+              <section class="panel overview-shortcuts">
+                <div class="section-heading"><div><p class="eyebrow">ACCESO RÁPIDO</p><h2>Administra tu operación</h2></div></div>
+                <div class="shortcut-grid">
+                  <button type="button" data-view="products"><span>▣</span><strong>Megabodega</strong><small>Gestiona tu catálogo e inventario</small></button>
+                  <button type="button" data-view="orders"><span>☷</span><strong>Pedidos</strong><small>Revisa pagos pendientes</small></button>
+                  <button type="button" data-view="integrations"><span>⌘</span><strong>Mis Integraciones</strong><small>Herramientas conectadas</small></button>
+                </div>
+              </section>
+            </section>
+
+            <section class="dashboard-view" data-view-panel="products" hidden aria-labelledby="productsViewTitle">
+              <div class="page-heading"><div><p class="eyebrow">CATÁLOGO Y EXISTENCIAS</p><h1 id="productsViewTitle">Megabodega</h1><p class="intro">Administra tus productos y prepara una copia imprimible del catálogo.</p></div><button id="exportCatalogButton" class="button button-primary" type="button"><span aria-hidden="true">⇩</span> Exportar catálogo a PDF</button></div>
+              <div class="exchange-rate rate-detail">
+                <p id="rateStatusDetail" class="rate-status">Consulta de tasa BCV</p>
+                <button id="refreshRateButton" class="button button-secondary" type="button">Actualizar tasa</button>
+              </div>
+              <div class="summary-grid" aria-label="Resumen del inventario">
+                <article class="summary-card"><span>Productos</span><strong id="productCount">0</strong></article>
+                <article class="summary-card"><span>Valor del inventario al costo</span><strong id="inventoryTotalUsd">$0.00</strong></article>
+                <article class="summary-card"><span>Margen potencial total</span><strong id="inventoryMarginUsd">$0.00</strong></article>
+              </div>
+              <div class="content-grid">
+                <section class="panel editor-panel" aria-labelledby="formTitle">
+                  <h2 id="formTitle">Agregar producto</h2>
+                  <form id="productForm" class="form-stack">
+                    <label for="productName">Nombre</label><input id="productName" name="name" type="text" maxlength="120" required />
+                    <label for="productDescription">Descripción</label><textarea id="productDescription" name="description" rows="3" maxlength="2000"></textarea>
+                    <label for="productCategory">Categoría</label>
+                    <select id="productCategory" name="category" required><option value="resale">Productos para reventa</option><option value="professional_services">Servicios profesionales</option><option value="security">Seguridad CCTV</option><option value="ecommerce_mentoring">Mentoría de e-commerce</option><option value="other">Otra</option></select>
+                    <div id="otherCategoryField" hidden><label for="productCategoryOther">Especifica la categoría</label><input id="productCategoryOther" name="category_other" type="text" maxlength="80" /></div>
+                    <label for="currencyMode">Moneda para ingresar costo y precio</label><select id="currencyMode" name="currency_mode"><option value="USD">USD — dólares</option><option value="VES">Bs — bolívares</option></select>
+                    <div class="form-row"><div><label for="productCost">Costo unitario</label><input id="productCost" name="cost" type="number" min="0" step="0.01" inputmode="decimal" required /></div><div><label for="productPrice">Precio de venta</label><input id="productPrice" name="price" type="number" min="0" step="0.01" inputmode="decimal" required /></div></div>
+                    <p class="field-hint">El precio debe ser igual o mayor al costo. Se guardará en USD y se mostrará también en Bs con la tasa BCV.</p>
+                    <label for="productStock">Cantidad en inventario</label><input id="productStock" name="stock" type="number" min="0" step="1" inputmode="numeric" value="0" required />
+                    <label for="productImage">Imagen del producto</label><input id="productImage" name="image" type="file" accept="image/jpeg,image/png,image/webp" />
+                    <p class="field-hint">JPG, PNG o WebP; máximo 5 MB.</p>
+                    <div id="imagePreview" class="image-preview" hidden><img id="imagePreviewImg" alt="Vista previa del producto" /><span id="imagePreviewText"></span></div>
+                    <label id="removeImageLabel" class="checkbox-label" for="removeProductImage" hidden><input id="removeProductImage" type="checkbox" /> Quitar imagen actual</label>
+                    <div class="form-actions"><button id="saveProductButton" class="button button-primary" type="submit">Guardar producto</button><button id="cancelEditButton" class="button button-secondary" type="button" hidden>Cancelar</button></div>
+                  </form>
+                </section>
+                <section class="panel products-panel" aria-labelledby="productsTitle">
+                  <div class="section-heading"><h2 id="productsTitle">Inventario administrado</h2><button id="refreshButton" class="button button-secondary" type="button">Actualizar</button></div>
+                  <div id="emptyState" class="empty-state" hidden>No hay productos todavía. Agrega el primero desde el formulario.</div>
+                  <div class="table-wrap"><table><thead><tr><th>Producto</th><th>Categoría</th><th>Costo unitario</th><th>Precio unitario</th><th>Stock</th><th>Costo total</th><th>Margen potencial</th><th><span class="visually-hidden">Acciones</span></th></tr></thead><tbody id="productsTable"></tbody></table></div>
+                </section>
+              </div>
+            </section>
+
+            <section id="ordersPanel" class="dashboard-view panel orders-panel" data-view-panel="orders" aria-labelledby="ordersTitle" hidden>
+              <div class="section-heading"><div><p class="eyebrow">PAGOS MÓVILES</p><h1 id="ordersTitle">Pedidos pendientes de validación</h1></div><button id="refreshOrdersButton" class="button button-secondary" type="button">Actualizar pedidos</button></div>
+              <p id="ordersMessage" class="message" role="status" aria-live="polite"></p><div id="ordersEmpty" class="empty-state" hidden>No hay pedidos pendientes.</div><div id="ordersList" class="orders-list"></div>
+            </section>
+
+            <section class="dashboard-view panel" data-view-panel="clients" hidden aria-labelledby="clientsTitle">
+              <div class="section-heading"><div><p class="eyebrow">RELACIONES</p><h1 id="clientsTitle">Mis clientes</h1></div><span class="section-counter" id="clientsTotal">0 clientes</span></div>
+              <p class="intro">Clientes únicos identificados en las ventas registradas.</p><div id="clientsEmpty" class="empty-state">Todavía no hay clientes en las ventas registradas.</div><div class="table-wrap"><table><thead><tr><th>Cliente</th><th>Contacto</th><th>Compras</th><th>Última compra</th><th>Total vendido</th></tr></thead><tbody id="clientsTable"></tbody></table></div>
+            </section>
+
+            <section class="dashboard-view panel" data-view-panel="integrations" hidden aria-labelledby="integrationsTitle">
+              <!-- Conectar nuevos plugins aquí; mantener las credenciales privadas en servidor y proteger datos con RLS. -->
+              <div class="section-heading"><div><p class="eyebrow">HERRAMIENTAS Y EXTENSIONES</p><h1 id="integrationsTitle">Mis Integraciones</h1></div></div>
+              <p class="intro">Accesos rápidos a funciones activas del panel. Las integraciones externas requieren configuración propia antes de conectarse.</p>
+              <div class="integration-grid">
+                <article class="integration-card"><span class="integration-icon">Bs</span><div><strong>Tasa BCV</strong><p id="integrationRate">Consulta oficial para conversiones USD / Bs.</p><span class="status-tag">Conectada</span></div><button class="button button-secondary" type="button" data-action="refresh-rate">Actualizar</button></article>
+                <article class="integration-card"><span class="integration-icon">↗</span><div><strong>Postventa</strong><p>Registra ventas, seguimiento y entregas desde el panel lateral.</p><span class="status-tag">Disponible</span></div><button class="button button-secondary" type="button" data-action="open-post-sale">Abrir</button></article>
+                <article class="integration-card"><span class="integration-icon">PDF</span><div><strong>Exportación de catálogo</strong><p>Genera un PDF con la función de impresión del navegador.</p><span class="status-tag">Disponible</span></div><button class="button button-secondary" type="button" data-action="export-catalog">Exportar</button></article>
+                <article class="integration-card integration-placeholder"><span class="integration-icon">＋</span><div><strong>Agregar integración</strong><p>No se ha conectado ningún plugin externo.</p><span class="status-tag status-neutral">Sin configurar</span></div></article>
+              </div>
+            </section>
+
+            <section class="dashboard-view panel" data-view-panel="users" hidden aria-labelledby="usersTitle">
+              <!-- Los roles actuales vienen de admin_users/profiles; gestionar altas y políticas desde Supabase. -->
+              <div class="section-heading"><div><p class="eyebrow">ACCESO Y PERMISOS</p><h1 id="usersTitle">Mis Usuarios</h1></div></div>
+              <div class="info-card"><span class="info-icon">♙</span><div><h2>Usuarios autorizados</h2><p>El acceso continúa protegido por Supabase Auth y las políticas RLS existentes. Administra usuarios, perfiles y roles desde el panel de autenticación de tu proyecto Supabase.</p><div class="current-user"><span>Sesión actual</span><strong id="currentUserEmail">—</strong><small id="currentUserRole">—</small></div></div></div>
+            </section>
+
+            <section class="dashboard-view panel" data-view-panel="devices" hidden aria-labelledby="devicesTitle">
+              <!-- Para listar dispositivos, crear una tabla propia con políticas RLS; no consultar ni simular datos inexistentes. -->
+              <div class="section-heading"><div><p class="eyebrow">SEGURIDAD DE SESIÓN</p><h1 id="devicesTitle">Dispositivos Confiables</h1></div></div>
+              <div class="info-card"><span class="info-icon">▤</span><div><h2>Sesiones seguras</h2><p>La autenticación y persistencia de sesión siguen gestionadas por Supabase Auth. Este proyecto aún no incluye una tabla RLS ni un flujo de registro de dispositivos; no se muestran dispositivos ficticios.</p><div class="security-note"><strong>Recomendación</strong><span>Cierra sesión en dispositivos compartidos y limita los usuarios autorizados en Supabase.</span></div></div></div>
+            </section>
+          </div>
+        </div>
+
+        <button id="postSaleToggle" class="post-sale-toggle" type="button" aria-controls="postSaleDrawer" aria-expanded="false"><span aria-hidden="true">‹</span> Postventa</button>
         <div id="postSaleBackdrop" class="post-sale-backdrop" hidden></div>
         <aside id="postSaleDrawer" class="post-sale-drawer" aria-labelledby="postSaleTitle" aria-hidden="true">
-          <div class="post-sale-header">
-            <div>
-              <p class="eyebrow">Seguimiento comercial</p>
-              <h2 id="postSaleTitle">Postventa y ventas</h2>
-            </div>
-            <button id="postSaleClose" class="drawer-close" type="button" aria-label="Cerrar panel postventa">×</button>
-          </div>
+          <div class="post-sale-header"><div><p class="eyebrow">SEGUIMIENTO COMERCIAL</p><h2 id="postSaleTitle">Postventa y ventas</h2></div><button id="postSaleClose" class="drawer-close" type="button" aria-label="Cerrar panel postventa">×</button></div>
+          <button id="drawerLogoutButton" class="button button-secondary drawer-logout" type="button">Cerrar sesión</button>
           <p id="postSaleMessage" class="message" role="status" aria-live="polite"></p>
-          <div class="post-sale-summary">
-            <article><span>Ventas</span><strong id="saleCount">0</strong></article>
-            <article><span>Ingresos</span><strong id="saleRevenue">$0.00</strong></article>
-            <article><span>Ganancia</span><strong id="saleProfit">$0.00</strong></article>
-          </div>
-          <details class="sale-form-disclosure" open>
-            <summary>Registrar una venta</summary>
+          <div class="post-sale-summary"><article><span>Ventas</span><strong id="saleCount">0</strong></article><article><span>Ingresos</span><strong id="saleRevenue">$0.00</strong></article><article><span>Ganancia</span><strong id="saleProfit">$0.00</strong></article></div>
+          <details class="sale-form-disclosure" open><summary>Registrar una venta</summary>
             <form id="saleForm" class="form-stack sale-form">
-              <label for="saleProduct">Producto vendido</label>
-              <select id="saleProduct" name="product_id" required>
-                <option value="">Selecciona un producto</option>
-              </select>
-              <div class="form-row">
-                <div>
-                  <label for="saleCustomer">Cliente</label>
-                  <input id="saleCustomer" name="customer_name" type="text" maxlength="120" required />
-                </div>
-                <div>
-                  <label for="saleContact">Contacto</label>
-                  <input id="saleContact" name="customer_contact" type="text" maxlength="120" />
-                </div>
-              </div>
-              <div class="form-row">
-                <div>
-                  <label for="saleQuantity">Cantidad</label>
-                  <input id="saleQuantity" name="quantity" type="number" min="1" step="1" value="1" required />
-                </div>
-                <div>
-                  <label for="salePrice">Precio unitario USD</label>
-                  <input id="salePrice" name="unit_price" type="number" min="0" step="0.01" inputmode="decimal" required />
-                </div>
-              </div>
-              <div class="form-row">
-                <div>
-                  <label for="saleDate">Fecha</label>
-                  <input id="saleDate" name="sale_date" type="date" required />
-                </div>
-                <div>
-                  <label for="saleStatus">Estado postventa</label>
-                  <select id="saleStatus" name="status" required>
-                    <option value="sold">Vendida</option>
-                    <option value="delivered">Entregada</option>
-                    <option value="follow_up">Seguimiento</option>
-                    <option value="completed">Completada</option>
-                    <option value="warranty">Garantía</option>
-                  </select>
-                </div>
-              </div>
-              <label for="saleChannel">Canal</label>
-              <select id="saleChannel" name="channel">
-                <option value="">Sin especificar</option>
-                <option value="whatsapp">WhatsApp</option>
-                <option value="instagram">Instagram</option>
-                <option value="web">Web</option>
-                <option value="walk_in">Presencial</option>
-                <option value="other">Otro</option>
-              </select>
-              <label for="saleNotes">Notas</label>
-              <textarea id="saleNotes" name="notes" rows="3" maxlength="2000"></textarea>
+              <label for="saleProduct">Producto vendido</label><select id="saleProduct" name="product_id" required><option value="">Selecciona un producto</option></select>
+              <div class="form-row"><div><label for="saleCustomer">Cliente</label><input id="saleCustomer" name="customer_name" type="text" maxlength="120" required /></div><div><label for="saleContact">Contacto</label><input id="saleContact" name="customer_contact" type="text" maxlength="120" /></div></div>
+              <div class="form-row"><div><label for="saleQuantity">Cantidad</label><input id="saleQuantity" name="quantity" type="number" min="1" step="1" value="1" required /></div><div><label for="salePrice">Precio unitario USD</label><input id="salePrice" name="unit_price" type="number" min="0" step="0.01" inputmode="decimal" required /></div></div>
+              <div class="form-row"><div><label for="saleDate">Fecha</label><input id="saleDate" name="sale_date" type="date" required /></div><div><label for="saleStatus">Estado postventa</label><select id="saleStatus" name="status" required><option value="sold">Vendida</option><option value="delivered">Entregada</option><option value="follow_up">Seguimiento</option><option value="completed">Completada</option><option value="warranty">Garantía</option></select></div></div>
+              <label for="saleChannel">Canal</label><select id="saleChannel" name="channel"><option value="">Sin especificar</option><option value="whatsapp">WhatsApp</option><option value="instagram">Instagram</option><option value="web">Web</option><option value="walk_in">Presencial</option><option value="other">Otro</option></select>
+              <label for="saleNotes">Notas</label><textarea id="saleNotes" name="notes" rows="3" maxlength="2000"></textarea>
               <button id="saveSaleButton" class="button button-primary" type="submit">Registrar venta</button>
             </form>
           </details>
-          <details class="sales-list-disclosure" open>
-            <summary>Ventas registradas</summary>
-            <div id="salesEmpty" class="empty-state" hidden>Aún no hay ventas registradas.</div>
-            <div id="salesList" class="sales-list"></div>
-          </details>
+          <details class="sales-list-disclosure" open><summary>Ventas registradas</summary><div id="salesEmpty" class="empty-state" hidden>Aún no hay ventas registradas.</div><div id="salesList" class="sales-list"></div></details>
         </aside>
-        <div class="page-heading">
-          <div>
-            <p class="eyebrow">Gestión de tienda</p>
-            <h1 id="dashboardTitle">Inventario y productos</h1>
-          </div>
-        </div>
-
-        <div class="exchange-rate" aria-live="polite">
-          <p id="rateStatus" class="rate-status">Consultando tasa BCV…</p>
-          <button id="refreshRateButton" class="button button-secondary" type="button">Actualizar tasa</button>
-        </div>
-        <p id="dashboardMessage" class="message" role="status" aria-live="polite"></p>
-
-        <div class="summary-grid" aria-label="Resumen del inventario">
-          <article class="summary-card"><span>Productos</span><strong id="productCount">0</strong></article>
-          <article class="summary-card"><span>Valor del inventario al costo</span><strong id="inventoryTotalUsd">$0.00</strong></article>
-          <article class="summary-card"><span>Margen potencial total</span><strong id="inventoryMarginUsd">$0.00</strong></article>
-        </div>
-
-        <section id="ordersPanel" class="panel orders-panel" aria-labelledby="ordersTitle">
-          <div class="section-heading">
-            <div><p class="eyebrow">Pagos móviles</p><h2 id="ordersTitle">Pedidos pendientes de validación</h2></div>
-            <button id="refreshOrdersButton" class="button button-secondary" type="button">Actualizar pedidos</button>
-          </div>
-          <p id="ordersMessage" class="message" role="status" aria-live="polite"></p>
-          <div id="ordersEmpty" class="empty-state" hidden>No hay pedidos pendientes.</div>
-          <div id="ordersList" class="orders-list"></div>
-        </section>
-
-        <div class="content-grid">
-          <section class="panel editor-panel" aria-labelledby="formTitle">
-            <h2 id="formTitle">Agregar producto</h2>
-            <form id="productForm" class="form-stack">
-              <label for="productName">Nombre</label>
-              <input id="productName" name="name" type="text" maxlength="120" required />
-              <label for="productDescription">Descripción</label>
-              <textarea id="productDescription" name="description" rows="3" maxlength="2000"></textarea>
-              <label for="productCategory">Categoría</label>
-              <select id="productCategory" name="category" required>
-                <option value="resale">Productos para reventa</option>
-                <option value="professional_services">Servicios profesionales</option>
-                <option value="security">Seguridad CCTV</option>
-                <option value="ecommerce_mentoring">Mentoría de e-commerce</option>
-                <option value="other">Otra</option>
-              </select>
-              <div id="otherCategoryField" hidden>
-                <label for="productCategoryOther">Especifica la categoría</label>
-                <input id="productCategoryOther" name="category_other" type="text" maxlength="80" />
-              </div>
-              <label for="currencyMode">Moneda para ingresar costo y precio</label>
-              <select id="currencyMode" name="currency_mode">
-                <option value="USD">USD — dólares</option>
-                <option value="VES">Bs — bolívares</option>
-              </select>
-              <div class="form-row">
-                <div>
-                  <label for="productCost">Costo unitario</label>
-                  <input id="productCost" name="cost" type="number" min="0" step="0.01" inputmode="decimal" required />
-                </div>
-                <div>
-                  <label for="productPrice">Precio de venta</label>
-                  <input id="productPrice" name="price" type="number" min="0" step="0.01" inputmode="decimal" required />
-                </div>
-              </div>
-              <p class="field-hint">El precio debe ser igual o mayor al costo. Se guardará en USD y se mostrará también en Bs con la tasa BCV.</p>
-              <label for="productStock">Cantidad en inventario</label>
-              <input id="productStock" name="stock" type="number" min="0" step="1" inputmode="numeric" value="0" required />
-              <label for="productImage">Imagen del producto</label>
-              <input id="productImage" name="image" type="file" accept="image/jpeg,image/png,image/webp" />
-              <p class="field-hint">JPG, PNG o WebP; máximo 5 MB.</p>
-              <div id="imagePreview" class="image-preview" hidden>
-                <img id="imagePreviewImg" alt="Vista previa del producto" />
-                <span id="imagePreviewText"></span>
-              </div>
-              <label id="removeImageLabel" class="checkbox-label" for="removeProductImage" hidden>
-                <input id="removeProductImage" type="checkbox" /> Quitar imagen actual
-              </label>
-              <div class="form-actions">
-                <button id="saveProductButton" class="button button-primary" type="submit">Guardar producto</button>
-                <button id="cancelEditButton" class="button button-secondary" type="button" hidden>Cancelar</button>
-              </div>
-            </form>
-          </section>
-
-          <section class="panel products-panel" aria-labelledby="productsTitle">
-            <div class="section-heading">
-              <h2 id="productsTitle">Inventario administrado</h2>
-              <button id="refreshButton" class="button button-secondary" type="button">Actualizar</button>
-            </div>
-            <div id="emptyState" class="empty-state" hidden>No hay productos todavía. Agrega el primero desde el formulario.</div>
-            <div class="table-wrap">
-              <table>
-                <thead><tr><th>Producto</th><th>Categoría</th><th>Costo unitario</th><th>Precio unitario</th><th>Stock</th><th>Costo total</th><th>Margen potencial</th><th><span class="visually-hidden">Acciones</span></th></tr></thead>
-                <tbody id="productsTable"></tbody>
-              </table>
-            </div>
-          </section>
-        </div>
       </section>
     </main>
   </body>

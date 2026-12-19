@@ -19,6 +19,16 @@
   const refreshButton = document.getElementById("refreshButton");
   const refreshRateButton = document.getElementById("refreshRateButton");
   const rateStatus = document.getElementById("rateStatus");
+  const rateStatusDetail = document.getElementById("rateStatusDetail");
+  const rateValue = document.getElementById("rateValue");
+  const topWalletUsd = document.getElementById("topWalletUsd");
+  const topWalletBs = document.getElementById("topWalletBs");
+  const logoutButtonMobile = document.getElementById("logoutButtonMobile");
+  const adminLayout = document.getElementById("dashboard");
+  const sidebarBackdrop = document.getElementById("sidebarBackdrop");
+  const sidebarToggle = document.getElementById("sidebarToggle");
+  const dateFrom = document.getElementById("dateFrom");
+  const dateTo = document.getElementById("dateTo");
   const currencyMode = document.getElementById("currencyMode");
   const categorySelect = document.getElementById("productCategory");
   const otherCategoryField = document.getElementById("otherCategoryField");
@@ -70,7 +80,9 @@
   let bcvRefreshTimer = null;
   let bcvLastRefreshDate = null;
   let sales = [];
+  let orders = [];
   let currentRole = null;
+  let activeDateRange = { from: "", to: "" };
 
   function setMessage(element, message, kind = "") {
     element.textContent = message;
@@ -219,6 +231,142 @@
     return new Intl.DateTimeFormat("es-VE", { dateStyle: "medium" }).format(date);
   }
 
+  function formatDateKey(value) {
+    if (!value) return "—";
+    const [year, month, day] = value.split("-");
+    return `${day}/${month}/${year}`;
+  }
+
+  function getSalesInPeriod() {
+    return sales.filter((sale) => sale.sale_date >= activeDateRange.from && sale.sale_date <= activeDateRange.to);
+  }
+
+  function renderDashboardMetrics() {
+    if (!activeDateRange.from || !activeDateRange.to) return;
+    const periodSales = getSalesInPeriod();
+    const periodOrders = orders.filter((order) => {
+      const orderDate = getCaracasDateKey(new Date(order.created_at));
+      return orderDate >= activeDateRange.from && orderDate <= activeDateRange.to;
+    });
+    const revenue = periodSales.reduce((total, sale) => total + Number(sale.total_usd), 0);
+    const expenses = periodSales.reduce((total, sale) => total + Number(sale.total_usd) - Number(sale.profit_usd), 0);
+    const balance = revenue - expenses;
+    const clientNames = new Set(periodSales.map((sale) => sale.customer_name.trim().toLocaleLowerCase("es")));
+    const firstSaleByClient = new Map();
+    for (const sale of sales) {
+      const key = sale.customer_name.trim().toLocaleLowerCase("es");
+      if (!firstSaleByClient.has(key) || sale.sale_date < firstSaleByClient.get(key)) {
+        firstSaleByClient.set(key, sale.sale_date);
+      }
+    }
+    const newClientCount = [...firstSaleByClient.values()]
+      .filter((saleDate) => saleDate >= activeDateRange.from && saleDate <= activeDateRange.to).length;
+    const deliveredCount = periodSales.filter((sale) => ["delivered", "completed"].includes(sale.status)).length;
+    const successfulOrders = periodOrders.filter((order) => order.status === "approved").length;
+    const successRate = periodOrders.length ? Math.round((successfulOrders / periodOrders.length) * 100) : 0;
+    const totalClients = new Set(sales.map((sale) => sale.customer_name.trim().toLocaleLowerCase("es")));
+    const walletBalance = document.getElementById("walletBalance");
+    const walletEquivalent = document.getElementById("walletEquivalent");
+    const walletIncome = document.getElementById("walletIncome");
+    const walletIncomeBs = document.getElementById("walletIncomeBs");
+    const walletExpenses = document.getElementById("walletExpenses");
+
+    document.getElementById("heroOrderCount").textContent = String(periodOrders.length);
+    document.getElementById("heroRevenue").textContent = formatUsd(revenue);
+    document.getElementById("heroClientCount").textContent = String(clientNames.size);
+    document.getElementById("heroSuccessRate").textContent = `${successRate}%`;
+    document.getElementById("periodOrderCount").textContent = String(periodOrders.length);
+    document.getElementById("periodRevenue").textContent = formatUsd(revenue);
+    document.getElementById("periodClientCount").textContent = String(newClientCount);
+    document.getElementById("periodDeliveredCount").textContent = String(deliveredCount);
+    document.getElementById("dateRangeLabel").textContent = `${formatDateKey(activeDateRange.from)} — ${formatDateKey(activeDateRange.to)}`;
+    walletBalance.textContent = formatUsd(balance);
+    walletEquivalent.textContent = bcvRate ? formatBs(balance * bcvRate) : "Bs: tasa no disponible";
+    walletIncome.textContent = formatUsd(revenue);
+    walletIncomeBs.textContent = bcvRate ? formatBs(revenue * bcvRate) : "Bs: tasa no disponible";
+    walletExpenses.textContent = formatUsd(expenses);
+    topWalletUsd.textContent = formatUsd(balance);
+    topWalletBs.textContent = bcvRate ? formatBs(balance * bcvRate) : "Bs —";
+    document.getElementById("clientsTotal").textContent = `${totalClients.size} ${totalClients.size === 1 ? "cliente" : "clientes"}`;
+  }
+
+  function renderClients() {
+    const clientMap = new Map();
+    for (const sale of sales) {
+      const key = sale.customer_name.trim().toLocaleLowerCase("es");
+      const client = clientMap.get(key) || {
+        name: sale.customer_name.trim(),
+        contact: sale.customer_contact || "—",
+        count: 0,
+        total: 0,
+        lastSale: sale.sale_date
+      };
+      client.count += 1;
+      client.total += Number(sale.total_usd);
+      if (sale.sale_date > client.lastSale) {
+        client.lastSale = sale.sale_date;
+        if (sale.customer_contact) client.contact = sale.customer_contact;
+      }
+      clientMap.set(key, client);
+    }
+
+    const clients = [...clientMap.values()].sort((a, b) => a.name.localeCompare(b.name, "es"));
+    const table = document.getElementById("clientsTable");
+    const empty = document.getElementById("clientsEmpty");
+    const tableWrap = table.closest(".table-wrap");
+    table.replaceChildren();
+    empty.hidden = clients.length > 0;
+    tableWrap.hidden = clients.length === 0;
+    for (const client of clients) {
+      const row = document.createElement("tr");
+      for (const value of [client.name, client.contact, String(client.count), formatSaleDate(client.lastSale), formatUsd(client.total)]) {
+        const cell = document.createElement("td");
+        cell.textContent = value;
+        row.append(cell);
+      }
+      table.append(row);
+    }
+    renderDashboardMetrics();
+  }
+
+  function setActiveView(view) {
+    const target = document.querySelector(`[data-view-panel="${view}"]`);
+    if (!target) return;
+    document.querySelectorAll("[data-view-panel]").forEach((panel) => { panel.hidden = panel !== target; });
+    document.querySelectorAll(".nav-item[data-view]").forEach((button) => {
+      const selected = button.dataset.view === view;
+      button.classList.toggle("is-active", selected);
+      if (selected) button.setAttribute("aria-current", "page");
+      else button.removeAttribute("aria-current");
+    });
+    document.getElementById("dashboardTitle").textContent = view === "overview" ? "Dashboard" : target.querySelector("h1")?.textContent || "Dashboard";
+    closeSidebar();
+  }
+
+  function closeSidebar() {
+    adminLayout.classList.remove("sidebar-open");
+    sidebarBackdrop.hidden = true;
+    sidebarToggle.setAttribute("aria-expanded", "false");
+    sidebarToggle.setAttribute("aria-label", "Abrir menú");
+  }
+
+  function initializeDashboard() {
+    const today = getCaracasDateKey();
+    const [year, month] = today.split("-");
+    const startOfMonth = `${year}-${month}-01`;
+    dateFrom.value = startOfMonth;
+    dateTo.value = today;
+    activeDateRange = { from: startOfMonth, to: today };
+    document.getElementById("todayLabel").textContent = new Intl.DateTimeFormat("es-VE", {
+      dateStyle: "long",
+      timeZone: "America/Caracas"
+    }).format(new Date());
+    const rawName = document.getElementById("profileName").textContent.trim();
+    const displayName = rawName ? `${rawName.charAt(0).toLocaleUpperCase("es")}${rawName.slice(1)}` : "Administrador";
+    document.getElementById("greetingTitle").textContent = `Hola, ${displayName}!`;
+    renderDashboardMetrics();
+  }
+
   function openPostSaleDrawer() {
     postSaleBackdrop.hidden = false;
     postSaleDrawer.classList.add("is-open");
@@ -257,6 +405,7 @@
     const profit = sales.reduce((total, sale) => total + Number(sale.profit_usd), 0);
     saleRevenue.textContent = formatUsd(revenue);
     saleProfit.textContent = formatUsd(profit);
+    renderClients();
 
     for (const sale of sales) {
       const card = document.createElement("article");
@@ -312,6 +461,11 @@
     ordersList.replaceChildren();
     const pendingOrders = orders.filter((order) => order.status === "pending");
     ordersEmpty.hidden = pendingOrders.length > 0;
+    for (const id of ["pendingOrderCount", "notificationCount"]) {
+      const badge = document.getElementById(id);
+      badge.textContent = String(pendingOrders.length);
+      badge.hidden = pendingOrders.length === 0;
+    }
 
     for (const order of pendingOrders) {
       const card = document.createElement("article");
@@ -350,14 +504,17 @@
   async function loadOrders() {
     setMessage(ordersMessage, "Cargando pedidos…");
     const { data, error } = await supabaseClient.from("payment_orders")
-      .select("id, user_id, customer_name, customer_contact, delivery_address, bank_name, bank_reference, payment_date, amount, proof_path, status, payment_order_items(product_name, quantity, line_total)")
-      .eq("status", "pending")
+      .select("id, user_id, customer_name, customer_contact, delivery_address, bank_name, bank_reference, payment_date, amount, proof_path, status, created_at, payment_order_items(product_name, quantity, line_total)")
       .order("created_at", { ascending: true });
     if (error) {
+      orders = [];
+      renderDashboardMetrics();
       setMessage(ordersMessage, `No se pudieron cargar los pedidos: ${error.message}`, "error");
       return;
     }
-    renderOrders(data || []);
+    orders = data || [];
+    renderOrders(orders);
+    renderDashboardMetrics();
     setMessage(ordersMessage, "");
   }
 
@@ -501,7 +658,12 @@
         timeZone: "America/Caracas"
       }).format(bcvUpdatedAt);
       rateStatus.textContent = `Tasa BCV reportada: 1 USD = ${formatBs(bcvRate)} · Actualizada ${formattedDate}`;
+      rateStatusDetail.classList.remove("error");
+      rateValue.textContent = `Bs ${formatAmount(bcvRate)}`;
+      rateStatusDetail.textContent = rateStatus.textContent;
+      document.getElementById("integrationRate").textContent = `1 USD = ${formatBs(bcvRate)} · Actualizada ${formattedDate}`;
       renderProducts();
+      renderDashboardMetrics();
     } catch (error) {
       rateStatus.classList.add("error");
       if (bcvRate) {
@@ -509,6 +671,10 @@
       } else {
         appendBcvUnavailableLink(rateStatus, "No se pudo consultar la tasa BCV. Conversión a Bs desactivada");
       }
+      rateStatusDetail.textContent = rateStatus.textContent;
+      rateStatusDetail.classList.add("error");
+      rateValue.textContent = bcvRate ? `Bs ${formatAmount(bcvRate)}` : "No disponible";
+      document.getElementById("integrationRate").textContent = rateStatus.textContent;
     } finally {
       refreshRateButton.disabled = false;
     }
@@ -648,6 +814,12 @@
     currentRole = role;
     document.body.classList.toggle("employee-session", currentRole === "employee");
     displayDashboard();
+    const userEmail = session.user.email || "Usuario";
+    const userName = userEmail.split("@")[0];
+    document.getElementById("profileName").textContent = userName;
+    document.getElementById("profileRole").textContent = currentRole === "admin" ? "Administrador" : "Empleado";
+    document.getElementById("currentUserEmail").textContent = userEmail;
+    document.getElementById("currentUserRole").textContent = currentRole === "admin" ? "Rol: Administrador" : "Rol: Empleado";
     setMessage(loginMessage, "");
     resetSaleForm();
     if (currentRole === "employee") {
@@ -660,6 +832,8 @@
     }
     document.getElementById("dashboardTitle").textContent = "Inventario y productos";
     ordersPanel.hidden = false;
+    initializeDashboard();
+    setActiveView("overview");
     if (postSaleDrawer.classList.contains("is-open")) closePostSaleDrawer();
     await Promise.all([loadProducts(), loadSales(), loadOrders(), refreshBcvRate()]);
     scheduleDailyBcvRefresh();
@@ -705,6 +879,56 @@
     currentRole = null;
     displayLogin();
     setMessage(loginMessage, "Sesión cerrada.", "success");
+  });
+  logoutButtonMobile.addEventListener("click", () => logoutButton.click());
+  document.getElementById("drawerLogoutButton").addEventListener("click", () => logoutButton.click());
+
+  document.querySelectorAll("[data-view]").forEach((button) => {
+    button.addEventListener("click", () => setActiveView(button.dataset.view));
+  });
+
+  sidebarToggle.addEventListener("click", () => {
+    const open = !adminLayout.classList.contains("sidebar-open");
+    adminLayout.classList.toggle("sidebar-open", open);
+    sidebarBackdrop.hidden = !open;
+    sidebarToggle.setAttribute("aria-expanded", String(open));
+    sidebarToggle.setAttribute("aria-label", open ? "Cerrar menú" : "Abrir menú");
+  });
+  sidebarBackdrop.addEventListener("click", closeSidebar);
+  document.addEventListener("keydown", (event) => {
+    if (event.key === "Escape" && adminLayout.classList.contains("sidebar-open")) closeSidebar();
+  });
+
+  document.getElementById("applyDateFilter").addEventListener("click", () => {
+    if (!dateFrom.value || !dateTo.value || dateFrom.value > dateTo.value) {
+      setMessage(dashboardMessage, "Selecciona un rango válido: la fecha DESDE debe ser anterior o igual a HASTA.", "error");
+      return;
+    }
+    activeDateRange = { from: dateFrom.value, to: dateTo.value };
+    setMessage(dashboardMessage, "");
+    renderDashboardMetrics();
+  });
+  document.getElementById("clearDateFilter").addEventListener("click", () => {
+    const today = getCaracasDateKey();
+    const [year, month] = today.split("-");
+    dateFrom.value = `${year}-${month}-01`;
+    dateTo.value = today;
+    activeDateRange = { from: dateFrom.value, to: dateTo.value };
+    setMessage(dashboardMessage, "");
+    renderDashboardMetrics();
+  });
+
+  document.querySelectorAll("[data-action]").forEach((button) => {
+    button.addEventListener("click", () => {
+      if (button.dataset.action === "refresh-rate") refreshBcvRate();
+      if (button.dataset.action === "open-post-sale") openPostSaleDrawer();
+      if (button.dataset.action === "export-catalog") document.getElementById("exportCatalogButton").click();
+    });
+  });
+
+  document.getElementById("exportCatalogButton").addEventListener("click", () => {
+    setActiveView("products");
+    window.setTimeout(() => window.print(), 50);
   });
 
   function resetSaleForm() {
