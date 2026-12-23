@@ -241,6 +241,23 @@ textarea { min-height: 80px; resize: vertical; }
 .products-heading-actions { display: flex; flex-wrap: wrap; justify-content: flex-end; gap: 9px; }
 .products-heading-actions .button { min-height: 41px; }
 .rate-detail { margin: 0 0 16px; }
+.multi-rate-bar { display: grid; gap: 12px; border: 1px solid var(--line); border-radius: 15px; background: #fff; padding: 14px 16px; box-shadow: 0 4px 14px rgba(27,30,48,.04); }
+.multi-rate-grid { display: grid; grid-template-columns: repeat(3, minmax(0, 1fr)); gap: 10px; }
+.rate-card { min-width: 0; display: grid; gap: 3px; border: 1px solid #ececf1; border-radius: 12px; background: #fafafd; padding: 11px 13px; }
+.rate-card[data-rate-card="usd"] { border-color: #bbf7d0; background: #f0fdf4; }
+.rate-card[data-rate-card="eur"] { border-color: #bfdbfe; background: #eff6ff; }
+.rate-card[data-rate-card="usdt"] { border-color: #fde68a; background: #fffbeb; }
+.rate-card-label { color: var(--muted); font-size: 10px; font-weight: 760; letter-spacing: .04em; text-transform: uppercase; }
+.rate-card strong { font-size: clamp(16px, 1.8vw, 20px); font-weight: 800; color: var(--ink); letter-spacing: -.03em; }
+.rate-card small { color: var(--muted); font-size: 10px; font-weight: 600; }
+.rate-bar-actions { display: flex; flex-wrap: wrap; align-items: center; justify-content: space-between; gap: 10px; }
+.rate-bar-buttons { display: flex; flex-wrap: wrap; gap: 8px; }
+.rates-editor-modal { position: fixed; inset: 50% auto auto 50%; z-index: 100; width: min(440px, calc(100% - 28px)); margin: 0; border: 1px solid var(--line); border-radius: 20px; background: #fff; box-shadow: 0 28px 70px rgba(15,23,42,.32); padding: 24px; color: var(--ink); transform: translate(-50%, -50%); }
+.rates-editor-modal h2 { margin: 2px 0 8px; font-size: 20px; }
+.detail-rate-breakdown { display: grid; gap: 6px; margin-top: 8px; border-top: 1px solid #e6e7ec; padding-top: 8px; font-size: 11px; color: #444658; }
+.detail-rate-row { display: flex; justify-content: space-between; align-items: baseline; gap: 10px; }
+.detail-rate-row span { color: var(--muted); font-weight: 650; }
+.detail-rate-row strong { color: var(--ink); font-weight: 760; text-align: right; }
 .rate-status { margin: 0; color: var(--muted); font-size: 12px; font-weight: 650; line-height: 1.5; }
 .rate-status.error { color: var(--danger); }
 .summary-grid { display: grid; grid-template-columns: repeat(3, minmax(0, 1fr)); gap: 14px; margin: 16px 0; }
@@ -582,6 +599,7 @@ td { color: #444555; line-height: 1.45; }
   .editor-panel { order: 1; }
   .products-panel { order: 2; }
   .summary-grid { grid-template-columns: 1fr; gap: 9px; }
+  .multi-rate-grid { grid-template-columns: 1fr; }
   .history-summary-grid { grid-template-columns: repeat(2, minmax(0, 1fr)); }
   .catalog-toolbar { width: 100%; }
   .catalog-search, .catalog-filter { flex: 1; min-width: 140px; width: auto; }
@@ -619,7 +637,7 @@ td { color: #444555; line-height: 1.45; }
 }
 @media print {
   body { background: #fff; }
-  .admin-sidebar, .workspace-topbar, .workspace-content > :not([data-view-panel="products"]), .editor-panel, .product-editor-drawer, .product-editor-backdrop, .product-detail-modal, .product-detail-backdrop, .sale-invoice-modal, .sales-history-panel, .catalog-toolbar, .dropanas-card-actions, .rate-detail, .page-heading .button, .post-sale-toggle, .post-sale-drawer, .post-sale-backdrop, .plugins-drawer, .plugins-backdrop { display: none !important; }
+  .admin-sidebar, .workspace-topbar, .workspace-content > :not([data-view-panel="products"]), .editor-panel, .product-editor-drawer, .product-editor-backdrop, .product-detail-modal, .product-detail-backdrop, .rates-editor-modal, .sale-invoice-modal, .sales-history-panel, .catalog-toolbar, .dropanas-card-actions, .rate-detail, .page-heading .button, .post-sale-toggle, .post-sale-drawer, .post-sale-backdrop, .plugins-drawer, .plugins-backdrop { display: none !important; }
   body.printing-invoice .dashboard-view[data-view-panel="orders"] { display: block !important; }
   body.printing-invoice .workspace-content > :not([data-view-panel="orders"]) { display: none !important; }
   body.printing-invoice .dashboard-view[data-view-panel="orders"] > :not(#saleInvoiceModal) { display: none !important; }

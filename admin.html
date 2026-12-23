@@ -135,9 +135,50 @@
 
             <section class="dashboard-view" data-view-panel="products" hidden aria-labelledby="productsViewTitle">
               <div class="page-heading"><div><p class="eyebrow">CATÁLOGO Y EXISTENCIAS</p><h1 id="productsViewTitle">Megabodega</h1><p class="intro">Administra tus productos y prepara una copia imprimible del catálogo.</p></div><div class="products-heading-actions"><button id="exportCatalogButton" class="button button-primary" type="button"><span aria-hidden="true">⇩</span> Exportar catálogo a PDF</button><button id="addProductButton" class="button button-primary" type="button" hidden><span aria-hidden="true">＋</span> Agregar producto</button></div></div>
-              <div class="exchange-rate rate-detail">
-                <p id="rateStatusDetail" class="rate-status">Consulta de tasa BCV</p>
-                <button id="refreshRateButton" class="button button-secondary" type="button">Actualizar tasa</button>
+              <div class="exchange-rate rate-detail multi-rate-bar">
+                <div class="multi-rate-grid" aria-label="Tasas de cambio activas">
+                  <article class="rate-card" data-rate-card="usd">
+                    <span class="rate-card-label">USD / Bs (BCV)</span>
+                    <strong id="rateUsdCardValue">Consultando…</strong>
+                    <small id="rateUsdCardMeta">Tasa oficial</small>
+                  </article>
+                  <article class="rate-card" data-rate-card="eur">
+                    <span class="rate-card-label">EUR / Bs (BCV)</span>
+                    <strong id="rateEurCardValue">Consultando…</strong>
+                    <small id="rateEurCardMeta">Tasa oficial euro</small>
+                  </article>
+                  <article class="rate-card" data-rate-card="usdt">
+                    <span class="rate-card-label">USDT / Bs (Ref.)</span>
+                    <strong id="rateUsdtCardValue">Consultando…</strong>
+                    <small id="rateUsdtCardMeta">Paralelo / P2P</small>
+                  </article>
+                </div>
+                <div class="rate-bar-actions">
+                  <p id="rateStatusDetail" class="rate-status">Consulta de tasas USD, EUR y USDT</p>
+                  <div class="rate-bar-buttons">
+                    <button id="editRatesButton" class="button button-secondary" type="button" hidden>Ajustar tasas</button>
+                    <button id="refreshRateButton" class="button button-secondary" type="button">Actualizar tasas</button>
+                  </div>
+                </div>
+              </div>
+              <div id="ratesEditorBackdrop" class="product-detail-backdrop" hidden></div>
+              <div id="ratesEditorModal" class="rates-editor-modal" role="dialog" aria-modal="true" aria-labelledby="ratesEditorTitle" hidden>
+                <button id="ratesEditorClose" class="drawer-close detail-close" type="button" aria-label="Cerrar ajuste de tasas">×</button>
+                <p class="eyebrow">CONVERSIÓN MULTIDIVISA</p>
+                <h2 id="ratesEditorTitle">Ajustar tasas manuales</h2>
+                <p class="field-hint">Deja un campo vacío para usar automáticamente la tasa en vivo de la API.</p>
+                <form id="ratesEditorForm" class="form-stack">
+                  <label for="manualRateUsd">USD → Bs (BCV)</label>
+                  <input id="manualRateUsd" type="number" min="0.01" step="0.0001" inputmode="decimal" placeholder="Usar tasa automática" />
+                  <label for="manualRateEur">EUR → Bs (BCV)</label>
+                  <input id="manualRateEur" type="number" min="0.01" step="0.0001" inputmode="decimal" placeholder="Usar tasa automática" />
+                  <label for="manualRateUsdt">USDT → Bs (Paralelo / P2P)</label>
+                  <input id="manualRateUsdt" type="number" min="0.01" step="0.0001" inputmode="decimal" placeholder="Usar tasa automática" />
+                  <div class="form-actions">
+                    <button class="button button-primary" type="submit">Guardar tasas</button>
+                    <button id="clearManualRatesButton" class="button button-secondary" type="button">Usar automáticas</button>
+                  </div>
+                </form>
               </div>
               <div class="summary-grid" aria-label="Resumen del inventario">
                 <article class="summary-card"><span>Productos</span><strong id="productCount">0</strong></article>
@@ -152,9 +193,9 @@
                     <label for="productCategory">Categoría</label>
                     <select id="productCategory" name="category" required><option value="resale">Productos para reventa</option><option value="professional_services">Servicios profesionales</option><option value="security">Seguridad CCTV</option><option value="ecommerce_mentoring">Mentoría de e-commerce</option><option value="other">Otra</option></select>
                     <div id="otherCategoryField" hidden><label for="productCategoryOther">Especifica la categoría</label><input id="productCategoryOther" name="category_other" type="text" maxlength="80" /></div>
-                    <label for="currencyMode">Moneda para ingresar costo y precio</label><select id="currencyMode" name="currency_mode"><option value="USD">USD — dólares</option><option value="VES">Bs — bolívares</option></select>
+                    <label for="currencyMode">Moneda para ingresar costo y precio</label><select id="currencyMode" name="currency_mode"><option value="USD">USD — dólares</option><option value="VES">Bs — bolívares (tasa USD)</option><option value="EUR">EUR — euros (tasa EUR/USD)</option><option value="USDT">USDT — tether (tasa USDT/USD)</option></select>
                     <div class="form-row"><div><label for="productCost">Costo unitario</label><input id="productCost" name="cost" type="number" min="0" step="0.01" inputmode="decimal" required /></div><div><label for="productPrice">Precio de venta</label><input id="productPrice" name="price" type="number" min="0" step="0.01" inputmode="decimal" required /></div></div>
-                    <p class="field-hint">El precio debe ser igual o mayor al costo. Se guardará en USD y se mostrará también en Bs con la tasa BCV.</p>
+                    <p id="editorConversionPreview" class="field-hint">El precio debe ser igual o mayor al costo. Se guarda en USD y se convierte automáticamente a Bs, EUR y USDT.</p>
                     <label for="productStock">Cantidad en inventario</label><input id="productStock" name="stock" type="number" min="0" step="1" inputmode="numeric" value="0" required />
                     <label for="productImage">Imagen principal del producto</label><input id="productImage" name="image" type="file" accept="image/jpeg,image/png,image/webp" />
                     <p class="field-hint">JPG, PNG o WebP; máximo 5 MB.</p>
@@ -178,12 +219,8 @@
                       <input id="catalogSearch" class="catalog-search" type="search" placeholder="Buscar producto…" aria-label="Buscar producto en Megabodega" />
                       <select id="catalogCategoryFilter" class="catalog-filter" aria-label="Filtrar por categoría">
                         <option value="">Todas las categorías</option>
-                        <option value="resale">Productos para reventa</option>
-                        <option value="professional_services">Servicios profesionales</option>
-                        <option value="security">Seguridad CCTV</option>
-                        <option value="ecommerce_mentoring">Mentoría de e-commerce</option>
-                        <option value="other">Otra</option>
                       </select>
+                      <button id="addCategoryButton" class="button button-secondary" type="button" hidden>+ Categoría</button>
                       <button id="refreshButton" class="button button-secondary" type="button">Actualizar</button>
                     </div>
                   </div>
@@ -210,6 +247,7 @@
                     <div class="detail-price-box">
                       <span class="detail-price-label">Precio total</span>
                       <div id="detailProductPrice" class="detail-price-value">$0.00</div>
+                      <div id="detailRateBreakdown" class="detail-rate-breakdown"></div>
                     </div>
                     <p id="detailStockBadge" class="detail-stock-badge">En stock</p>
                     <div class="detail-description-block">
