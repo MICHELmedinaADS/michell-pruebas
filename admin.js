@@ -76,8 +76,10 @@
   const detailPrevImage = document.getElementById("detailPrevImage");
   const detailNextImage = document.getElementById("detailNextImage");
   const detailMainImage = document.getElementById("detailMainImage");
+  const detailMainVideo = document.getElementById("detailMainVideo");
   const detailMediaPlaceholder = document.getElementById("detailMediaPlaceholder");
   const detailThumbs = document.getElementById("detailThumbs");
+  const detailThumbsEmpty = document.getElementById("detailThumbsEmpty");
   const detailCategory = document.getElementById("detailCategory");
   const detailProductTitle = document.getElementById("detailProductTitle");
   const detailProductPrice = document.getElementById("detailProductPrice");
@@ -1209,39 +1211,71 @@
     return rawPhone ? `https://wa.me/${rawPhone}?text=${encodeURIComponent(text)}` : "#";
   }
 
+  function isVideoUrl(url) {
+    return /\.(mp4|webm|mov|m4v)(\?|#|$)/i.test(String(url || ""));
+  }
+
   function updateDetailImageView() {
     if (!detailMainImage || !detailMediaPlaceholder || !detailThumbs) return;
-    const hasImages = detailImages.length > 0;
-    detailMainImage.hidden = !hasImages;
-    detailMediaPlaceholder.hidden = hasImages;
-    if (hasImages) {
-      detailMainImage.src = detailImages[detailImageIndex];
+    const hasMedia = detailImages.length > 0;
+    const currentUrl = hasMedia ? detailImages[detailImageIndex] : "";
+    const isVideo = hasMedia && isVideoUrl(currentUrl);
+
+    if (detailMainVideo) {
+      if (isVideo) {
+        detailMainVideo.hidden = false;
+        if (detailMainVideo.src !== currentUrl) detailMainVideo.src = currentUrl;
+      } else {
+        detailMainVideo.pause();
+        detailMainVideo.removeAttribute("src");
+        detailMainVideo.hidden = true;
+      }
+    }
+
+    detailMainImage.hidden = !hasMedia || isVideo;
+    detailMediaPlaceholder.hidden = hasMedia;
+    if (hasMedia && !isVideo) {
+      detailMainImage.src = currentUrl;
       detailMainImage.alt = detailProduct?.name || "Producto";
     } else {
       detailMainImage.removeAttribute("src");
     }
+
     const multiple = detailImages.length > 1;
-    detailPrevImage.hidden = !multiple;
-    detailNextImage.hidden = !multiple;
-    detailThumbs.hidden = !multiple;
+    detailPrevImage.hidden = false;
+    detailNextImage.hidden = false;
+    detailPrevImage.disabled = !multiple;
+    detailNextImage.disabled = !multiple;
+
     detailThumbs.replaceChildren();
-    if (multiple) {
-      detailImages.forEach((url, index) => {
-        const thumbBtn = document.createElement("button");
-        thumbBtn.type = "button";
-        thumbBtn.className = `detail-thumb-btn${index === detailImageIndex ? " is-active" : ""}`;
-        thumbBtn.setAttribute("aria-label", `Ver imagen ${index + 1}`);
+    if (detailThumbsEmpty) detailThumbsEmpty.hidden = detailImages.length > 1;
+    detailImages.forEach((url, index) => {
+      const thumbBtn = document.createElement("button");
+      thumbBtn.type = "button";
+      thumbBtn.className = `detail-thumb-btn${index === detailImageIndex ? " is-active" : ""}`;
+      thumbBtn.setAttribute("aria-label", isVideoUrl(url) ? `Ver video ${index + 1}` : `Ver imagen ${index + 1}`);
+      if (isVideoUrl(url)) {
+        const vid = document.createElement("video");
+        vid.src = url;
+        vid.muted = true;
+        vid.playsInline = true;
+        vid.preload = "metadata";
+        const badge = document.createElement("span");
+        badge.className = "detail-video-badge";
+        badge.textContent = "▶";
+        thumbBtn.append(vid, badge);
+      } else {
         const img = document.createElement("img");
         img.src = url;
         img.alt = "";
         thumbBtn.append(img);
-        thumbBtn.addEventListener("click", () => {
-          detailImageIndex = index;
-          updateDetailImageView();
-        });
-        detailThumbs.append(thumbBtn);
+      }
+      thumbBtn.addEventListener("click", () => {
+        detailImageIndex = index;
+        updateDetailImageView();
       });
-    }
+      detailThumbs.append(thumbBtn);
+    });
   }
 
   function openProductDetail(product) {
@@ -1301,6 +1335,10 @@
 
   function closeProductDetail() {
     if (!productDetailModal) return;
+    if (detailMainVideo) {
+      detailMainVideo.pause();
+      detailMainVideo.removeAttribute("src");
+    }
     productDetailModal.hidden = true;
     productDetailBackdrop.hidden = true;
     detailProduct = null;
@@ -2121,11 +2159,18 @@
     galleryInput.addEventListener("change", () => {
       const files = [...(galleryInput.files || [])];
       if (!files.length) return;
-      const allowed = new Set(["image/jpeg", "image/png", "image/webp"]);
-      const invalid = files.find((file) => !allowed.has(file.type) || file.size > maxImageBytes);
+      const allowedImages = new Set(["image/jpeg", "image/png", "image/webp"]);
+      const allowedVideos = new Set(["video/mp4", "video/webm"]);
+      const invalid = files.find((file) => {
+        const isImg = allowedImages.has(file.type);
+        const isVid = allowedVideos.has(file.type);
+        if (!isImg && !isVid) return true;
+        const limit = isVid ? 25 * 1024 * 1024 : maxImageBytes;
+        return file.size > limit;
+      });
       if (invalid) {
         galleryInput.value = "";
-        setMessage(dashboardMessage, "Cada imagen de galería debe ser JPG, PNG o WebP y no superar 5 MB.", "error");
+        setMessage(dashboardMessage, "Cada archivo debe ser imagen (JPG, PNG, WebP hasta 5 MB) o video (MP4, WebM hasta 25 MB).", "error");
         return;
       }
       newGalleryFiles = [...newGalleryFiles, ...files];

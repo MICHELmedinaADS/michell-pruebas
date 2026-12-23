@@ -201,8 +201,8 @@
                     <p class="field-hint">JPG, PNG o WebP; máximo 5 MB.</p>
                     <div id="imagePreview" class="image-preview" hidden><img id="imagePreviewImg" alt="Vista previa del producto" /><span id="imagePreviewText"></span></div>
                     <label id="removeImageLabel" class="checkbox-label" for="removeProductImage" hidden><input id="removeProductImage" type="checkbox" /> Quitar imagen actual</label>
-                    <label for="productGalleryImages">Imágenes adicionales (galería)</label><input id="productGalleryImages" name="gallery_images" type="file" accept="image/jpeg,image/png,image/webp" multiple />
-                    <p class="field-hint">Puedes subir varias fotos (JPG, PNG o WebP; máx. 5 MB cada una) para el detalle del producto.</p>
+                    <label for="productGalleryImages">Imágenes y videos adicionales (galería)</label><input id="productGalleryImages" name="gallery_images" type="file" accept="image/jpeg,image/png,image/webp,video/mp4,video/webm" multiple />
+                    <p class="field-hint">Puedes subir varias fotos (JPG, PNG, WebP) o videos cortos (MP4, WebM) para la galería del producto.</p>
                     <div id="galleryPreviewList" class="gallery-preview-list" hidden></div>
                     <div class="form-actions"><button id="saveProductButton" class="button button-primary" type="submit">Guardar producto</button><button id="cancelEditButton" class="button button-secondary" type="button" hidden>Cancelar</button></div>
                   </form>
@@ -234,12 +234,16 @@
                 <div class="detail-layout">
                   <div class="detail-gallery">
                     <div class="detail-main-media">
-                      <button id="detailPrevImage" class="gallery-nav gallery-prev" type="button" aria-label="Imagen anterior" hidden>‹</button>
+                      <button id="detailPrevImage" class="gallery-nav gallery-prev" type="button" aria-label="Anterior">‹</button>
                       <img id="detailMainImage" alt="Imagen del producto" />
+                      <video id="detailMainVideo" class="detail-main-video" controls playsinline hidden></video>
                       <div id="detailMediaPlaceholder" class="detail-media-placeholder" hidden>Sin imagen</div>
-                      <button id="detailNextImage" class="gallery-nav gallery-next" type="button" aria-label="Siguiente imagen" hidden>›</button>
+                      <button id="detailNextImage" class="gallery-nav gallery-next" type="button" aria-label="Siguiente">›</button>
                     </div>
-                    <div id="detailThumbs" class="detail-thumbs" hidden></div>
+                    <div class="detail-thumbs-panel">
+                      <div id="detailThumbs" class="detail-thumbs"></div>
+                      <p id="detailThumbsEmpty" class="detail-thumbs-empty" hidden>Agrega más fotos o videos desde «Editar producto» para mostrarlos aquí.</p>
+                    </div>
                   </div>
                   <div class="detail-info">
                     <span id="detailCategory" class="detail-category-pill">Categoría</span>
