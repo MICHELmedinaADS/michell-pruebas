@@ -151,21 +151,112 @@
                     <div class="form-row"><div><label for="productCost">Costo unitario</label><input id="productCost" name="cost" type="number" min="0" step="0.01" inputmode="decimal" required /></div><div><label for="productPrice">Precio de venta</label><input id="productPrice" name="price" type="number" min="0" step="0.01" inputmode="decimal" required /></div></div>
                     <p class="field-hint">El precio debe ser igual o mayor al costo. Se guardará en USD y se mostrará también en Bs con la tasa BCV.</p>
                     <label for="productStock">Cantidad en inventario</label><input id="productStock" name="stock" type="number" min="0" step="1" inputmode="numeric" value="0" required />
-                    <label for="productImage">Imagen del producto</label><input id="productImage" name="image" type="file" accept="image/jpeg,image/png,image/webp" />
+                    <label for="productImage">Imagen principal del producto</label><input id="productImage" name="image" type="file" accept="image/jpeg,image/png,image/webp" />
                     <p class="field-hint">JPG, PNG o WebP; máximo 5 MB.</p>
                     <div id="imagePreview" class="image-preview" hidden><img id="imagePreviewImg" alt="Vista previa del producto" /><span id="imagePreviewText"></span></div>
                     <label id="removeImageLabel" class="checkbox-label" for="removeProductImage" hidden><input id="removeProductImage" type="checkbox" /> Quitar imagen actual</label>
+                    <label for="productGalleryImages">Imágenes adicionales (galería)</label><input id="productGalleryImages" name="gallery_images" type="file" accept="image/jpeg,image/png,image/webp" multiple />
+                    <p class="field-hint">Puedes subir varias fotos (JPG, PNG o WebP; máx. 5 MB cada una) para el detalle del producto.</p>
+                    <div id="galleryPreviewList" class="gallery-preview-list" hidden></div>
                     <div class="form-actions"><button id="saveProductButton" class="button button-primary" type="submit">Guardar producto</button><button id="cancelEditButton" class="button button-secondary" type="button" hidden>Cancelar</button></div>
                   </form>
               </section>
               <div id="productEditorBackdrop" class="product-editor-backdrop" hidden></div>
+              <section id="salesHistoryPanel" class="panel sales-history-panel" aria-labelledby="salesHistoryTitle">
+                <div class="section-heading sales-history-header">
+                  <div>
+                    <p class="eyebrow">REGISTRO DE VENTAS</p>
+                    <h2 id="salesHistoryTitle">Historial de ventas</h2>
+                  </div>
+                  <div class="history-tabs" role="tablist" aria-label="Periodo del historial de ventas">
+                    <button class="history-tab is-active" type="button" data-history-period="day" aria-selected="true">Diario</button>
+                    <button class="history-tab" type="button" data-history-period="week" aria-selected="false">Semanal</button>
+                    <button class="history-tab" type="button" data-history-period="month" aria-selected="false">Mensual</button>
+                    <button class="history-tab" type="button" data-history-period="year" aria-selected="false">Anual</button>
+                    <button class="history-tab" type="button" data-history-period="all" aria-selected="false">Todo</button>
+                  </div>
+                </div>
+                <p id="historyPeriodLabel" class="history-period-label">Mostrando ventas de hoy.</p>
+                <div class="history-summary-grid" aria-label="Totales del historial de ventas">
+                  <article class="history-stat"><span>Ventas registradas</span><strong id="historySaleCount">0</strong></article>
+                  <article class="history-stat"><span>Unidades vendidas</span><strong id="historyUnitsSold">0</strong></article>
+                  <article class="history-stat"><span>Ingresos totales</span><strong id="historyRevenue">$0.00</strong></article>
+                  <article class="history-stat admin-only-stat"><span>Ganancia estimada</span><strong id="historyProfit">$0.00</strong></article>
+                </div>
+                <div id="historyEmptyState" class="empty-state">No hay ventas registradas en este periodo.</div>
+                <div class="table-wrap history-table-wrap" hidden>
+                  <table>
+                    <thead>
+                      <tr>
+                        <th>Fecha</th>
+                        <th>Producto</th>
+                        <th>Cliente</th>
+                        <th>Cant.</th>
+                        <th>Canal</th>
+                        <th>Estado</th>
+                        <th>Total</th>
+                      </tr>
+                    </thead>
+                    <tbody id="historySalesTable"></tbody>
+                  </table>
+                </div>
+              </section>
               <div class="content-grid">
                 <section class="panel products-panel" aria-labelledby="productsTitle">
-                  <div class="section-heading"><h2 id="productsTitle">Inventario administrado</h2><button id="refreshButton" class="button button-secondary" type="button">Actualizar</button></div>
-                  <div id="emptyState" class="empty-state" hidden>No hay productos todavía. Agrega el primero desde el formulario.</div>
-                  <div class="table-wrap"><table><thead><tr><th>Producto</th><th>Categoría</th><th>Costo unitario</th><th>Precio unitario</th><th>Stock</th><th>Costo total</th><th>Margen potencial</th><th><span class="visually-hidden">Acciones</span></th></tr></thead><tbody id="productsTable"></tbody></table></div>
+                  <div class="section-heading products-catalog-header">
+                    <div>
+                      <p class="eyebrow">VISTA DEL CATÁLOGO</p>
+                      <h2 id="productsTitle">Catálogo Megabodega</h2>
+                    </div>
+                    <div class="catalog-toolbar">
+                      <input id="catalogSearch" class="catalog-search" type="search" placeholder="Buscar producto…" aria-label="Buscar producto en Megabodega" />
+                      <select id="catalogCategoryFilter" class="catalog-filter" aria-label="Filtrar por categoría">
+                        <option value="">Todas las categorías</option>
+                        <option value="resale">Productos para reventa</option>
+                        <option value="professional_services">Servicios profesionales</option>
+                        <option value="security">Seguridad CCTV</option>
+                        <option value="ecommerce_mentoring">Mentoría de e-commerce</option>
+                        <option value="other">Otra</option>
+                      </select>
+                      <button id="refreshButton" class="button button-secondary" type="button">Actualizar</button>
+                    </div>
+                  </div>
+                  <div id="emptyState" class="empty-state" hidden>No hay productos que coincidan. Agrega el primero desde el formulario.</div>
+                  <div id="productsGrid" class="megabodega-grid" aria-live="polite"></div>
                 </section>
               </div>
+              <div id="productDetailBackdrop" class="product-detail-backdrop" hidden></div>
+              <dialog id="productDetailModal" class="product-detail-modal" aria-labelledby="detailProductTitle" hidden>
+                <button id="productDetailClose" class="drawer-close detail-close" type="button" aria-label="Cerrar detalle del producto">×</button>
+                <div class="detail-layout">
+                  <div class="detail-gallery">
+                    <div class="detail-main-media">
+                      <button id="detailPrevImage" class="gallery-nav gallery-prev" type="button" aria-label="Imagen anterior" hidden>‹</button>
+                      <img id="detailMainImage" alt="Imagen del producto" />
+                      <div id="detailMediaPlaceholder" class="detail-media-placeholder" hidden>Sin imagen</div>
+                      <button id="detailNextImage" class="gallery-nav gallery-next" type="button" aria-label="Siguiente imagen" hidden>›</button>
+                    </div>
+                    <div id="detailThumbs" class="detail-thumbs" hidden></div>
+                  </div>
+                  <div class="detail-info">
+                    <span id="detailCategory" class="detail-category-pill">Categoría</span>
+                    <h2 id="detailProductTitle">Producto</h2>
+                    <div class="detail-price-box">
+                      <span class="detail-price-label">Precio total</span>
+                      <div id="detailProductPrice" class="detail-price-value">$0.00</div>
+                    </div>
+                    <p id="detailStockBadge" class="detail-stock-badge">En stock</p>
+                    <div class="detail-description-block">
+                      <h3>Descripción</h3>
+                      <p id="detailProductDescription">Sin descripción.</p>
+                    </div>
+                    <div class="detail-actions">
+                      <a id="detailBuyWhatsapp" class="button button-whatsapp" href="#" target="_blank" rel="noopener noreferrer">Comprar por WhatsApp</a>
+                      <button id="detailEditProduct" class="button button-secondary" type="button" hidden>Editar producto</button>
+                    </div>
+                  </div>
+                </div>
+              </dialog>
             </section>
 
             <section id="ordersPanel" class="dashboard-view panel orders-panel" data-view-panel="orders" aria-labelledby="ordersTitle" hidden>

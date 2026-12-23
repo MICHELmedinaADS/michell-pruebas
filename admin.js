@@ -15,8 +15,35 @@
   const productEditorDrawer = document.getElementById("productEditorDrawer");
   const productEditorBackdrop = document.getElementById("productEditorBackdrop");
   const productEditorClose = document.getElementById("productEditorClose");
-  const productsTable = document.getElementById("productsTable");
+  const productsGrid = document.getElementById("productsGrid");
+  const catalogSearch = document.getElementById("catalogSearch");
+  const catalogCategoryFilter = document.getElementById("catalogCategoryFilter");
   const emptyState = document.getElementById("emptyState");
+  const galleryInput = document.getElementById("productGalleryImages");
+  const galleryPreviewList = document.getElementById("galleryPreviewList");
+  const historyPeriodLabel = document.getElementById("historyPeriodLabel");
+  const historySaleCount = document.getElementById("historySaleCount");
+  const historyUnitsSold = document.getElementById("historyUnitsSold");
+  const historyRevenue = document.getElementById("historyRevenue");
+  const historyProfit = document.getElementById("historyProfit");
+  const historyEmptyState = document.getElementById("historyEmptyState");
+  const historySalesTable = document.getElementById("historySalesTable");
+  const historyTableWrap = historySalesTable?.closest(".table-wrap");
+  const productDetailBackdrop = document.getElementById("productDetailBackdrop");
+  const productDetailModal = document.getElementById("productDetailModal");
+  const productDetailClose = document.getElementById("productDetailClose");
+  const detailPrevImage = document.getElementById("detailPrevImage");
+  const detailNextImage = document.getElementById("detailNextImage");
+  const detailMainImage = document.getElementById("detailMainImage");
+  const detailMediaPlaceholder = document.getElementById("detailMediaPlaceholder");
+  const detailThumbs = document.getElementById("detailThumbs");
+  const detailCategory = document.getElementById("detailCategory");
+  const detailProductTitle = document.getElementById("detailProductTitle");
+  const detailProductPrice = document.getElementById("detailProductPrice");
+  const detailStockBadge = document.getElementById("detailStockBadge");
+  const detailProductDescription = document.getElementById("detailProductDescription");
+  const detailBuyWhatsapp = document.getElementById("detailBuyWhatsapp");
+  const detailEditProduct = document.getElementById("detailEditProduct");
   const productCount = document.getElementById("productCount");
   const inventoryTotalUsd = document.getElementById("inventoryTotalUsd");
   const inventoryMarginUsd = document.getElementById("inventoryMarginUsd");
@@ -91,6 +118,23 @@
   let orders = [];
   let currentRole = null;
   let activeDateRange = { from: "", to: "" };
+  let activeHistoryPeriod = "day";
+  let supportsGalleryColumns = true;
+  let existingGalleryItems = [];
+  let removedGalleryPaths = [];
+  let newGalleryFiles = [];
+  let newGalleryObjectUrls = [];
+  let detailProduct = null;
+  let detailImages = [];
+  let detailImageIndex = 0;
+
+  const saleChannelLabels = {
+    whatsapp: "WhatsApp",
+    instagram: "Instagram",
+    web: "Web",
+    walk_in: "Presencial",
+    other: "Otro"
+  };
 
   function setMessage(element, message, kind = "") {
     element.textContent = message;
@@ -207,8 +251,68 @@
     imagePreviewText.textContent = "";
   }
 
+  function revokeGalleryObjectUrls() {
+    for (const url of newGalleryObjectUrls) URL.revokeObjectURL(url);
+    newGalleryObjectUrls = [];
+  }
+
+  function renderGalleryPreviews() {
+    if (!galleryPreviewList) return;
+    revokeGalleryObjectUrls();
+    galleryPreviewList.replaceChildren();
+    const total = existingGalleryItems.length + newGalleryFiles.length;
+    galleryPreviewList.hidden = total === 0;
+
+    existingGalleryItems.forEach((item, index) => {
+      const card = document.createElement("div");
+      card.className = "gallery-preview-item";
+      const img = document.createElement("img");
+      img.src = item.url;
+      img.alt = "Imagen de galería";
+      const btn = document.createElement("button");
+      btn.type = "button";
+      btn.className = "gallery-preview-remove";
+      btn.setAttribute("aria-label", "Quitar imagen de galería");
+      btn.textContent = "×";
+      btn.addEventListener("click", () => {
+        if (item.path) removedGalleryPaths.push(item.path);
+        existingGalleryItems.splice(index, 1);
+        renderGalleryPreviews();
+      });
+      card.append(img, btn);
+      galleryPreviewList.append(card);
+    });
+
+    newGalleryFiles.forEach((file, index) => {
+      const url = URL.createObjectURL(file);
+      newGalleryObjectUrls.push(url);
+      const card = document.createElement("div");
+      card.className = "gallery-preview-item";
+      const img = document.createElement("img");
+      img.src = url;
+      img.alt = "Nueva imagen de galería";
+      const btn = document.createElement("button");
+      btn.type = "button";
+      btn.className = "gallery-preview-remove";
+      btn.setAttribute("aria-label", "Quitar nueva imagen");
+      btn.textContent = "×";
+      btn.addEventListener("click", () => {
+        newGalleryFiles.splice(index, 1);
+        renderGalleryPreviews();
+      });
+      card.append(img, btn);
+      galleryPreviewList.append(card);
+    });
+  }
+
   function resetProductForm() {
     revokeObjectUrl();
+    revokeGalleryObjectUrls();
+    existingGalleryItems = [];
+    removedGalleryPaths = [];
+    newGalleryFiles = [];
+    if (galleryInput) galleryInput.value = "";
+    renderGalleryPreviews();
     closeProductEditor();
     editingProductId = null;
     productForm.reset();
@@ -445,6 +549,81 @@
     if (products.some((item) => item.id === selected)) saleProduct.value = selected;
   }
 
+  function getWeekStartDateKey(dateKey) {
+    const [year, month, day] = dateKey.split("-").map(Number);
+    const utcDate = new Date(Date.UTC(year, month - 1, day, 12, 0, 0));
+    const dayOfWeek = utcDate.getUTCDay();
+    const diffToMonday = dayOfWeek === 0 ? -6 : 1 - dayOfWeek;
+    utcDate.setUTCDate(utcDate.getUTCDate() + diffToMonday);
+    return utcDate.toISOString().slice(0, 10);
+  }
+
+  function getHistoryRange(period) {
+    const today = getCaracasDateKey();
+    const [year, month] = today.split("-");
+    if (period === "day") return { from: today, to: today, label: `Mostrando ventas de hoy (${formatDateKey(today)}).` };
+    if (period === "week") {
+      const start = getWeekStartDateKey(today);
+      return { from: start, to: today, label: `Mostrando esta semana (${formatDateKey(start)} — ${formatDateKey(today)}).` };
+    }
+    if (period === "month") {
+      const start = `${year}-${month}-01`;
+      return { from: start, to: today, label: `Mostrando este mes (${formatDateKey(start)} — ${formatDateKey(today)}).` };
+    }
+    if (period === "year") {
+      const start = `${year}-01-01`;
+      return { from: start, to: today, label: `Mostrando el año ${year} (${formatDateKey(start)} — ${formatDateKey(today)}).` };
+    }
+    return { from: "", to: "", label: "Mostrando todo el historial de ventas registrado." };
+  }
+
+  function renderSalesHistory() {
+    if (!historySalesTable) return;
+    const range = getHistoryRange(activeHistoryPeriod);
+    historyPeriodLabel.textContent = range.label;
+    const filteredSales = sales.filter((sale) => {
+      if (!range.from || !range.to) return true;
+      return sale.sale_date >= range.from && sale.sale_date <= range.to;
+    });
+
+    const totalUnits = filteredSales.reduce((sum, sale) => sum + Number(sale.quantity || 0), 0);
+    const totalRevenue = filteredSales.reduce((sum, sale) => sum + Number(sale.total_usd || 0), 0);
+    const totalProfit = filteredSales.reduce((sum, sale) => sum + Number(sale.profit_usd || 0), 0);
+
+    historySaleCount.textContent = String(filteredSales.length);
+    historyUnitsSold.textContent = String(totalUnits);
+    setDualAmount(historyRevenue, totalRevenue);
+    setDualAmount(historyProfit, totalProfit);
+
+    historySalesTable.replaceChildren();
+    historyEmptyState.hidden = filteredSales.length > 0;
+    if (historyTableWrap) historyTableWrap.hidden = filteredSales.length === 0;
+
+    for (const sale of filteredSales) {
+      const row = document.createElement("tr");
+      const dateCell = document.createElement("td");
+      dateCell.textContent = formatSaleDate(sale.sale_date);
+      const productCell = document.createElement("td");
+      productCell.textContent = sale.product_name || "Producto";
+      const customerCell = document.createElement("td");
+      customerCell.textContent = sale.customer_name || "—";
+      const qtyCell = document.createElement("td");
+      qtyCell.textContent = String(sale.quantity || 0);
+      const channelCell = document.createElement("td");
+      channelCell.textContent = saleChannelLabels[sale.channel] || sale.channel || "—";
+      const statusCell = document.createElement("td");
+      const badge = document.createElement("span");
+      badge.className = "sale-status";
+      badge.dataset.status = sale.status;
+      badge.textContent = saleStatusLabels[sale.status] || sale.status;
+      statusCell.append(badge);
+      const totalCell = document.createElement("td");
+      setDualCell(totalCell, Number(sale.total_usd || 0));
+      row.append(dateCell, productCell, customerCell, qtyCell, channelCell, statusCell, totalCell);
+      historySalesTable.append(row);
+    }
+  }
+
   function renderSales() {
     salesList.replaceChildren();
     salesEmpty.hidden = sales.length > 0;
@@ -454,6 +633,7 @@
     saleRevenue.textContent = formatUsd(revenue);
     saleProfit.textContent = formatUsd(profit);
     renderClients();
+    renderSalesHistory();
 
     for (const sale of sales) {
       const card = document.createElement("article");
@@ -609,77 +789,204 @@
       : categoryLabels[product.category] || "Sin categoría";
   }
 
+  function getProductImages(product) {
+    const urls = [];
+    if (product?.image_url) urls.push(product.image_url);
+    if (Array.isArray(product?.gallery_urls)) {
+      for (const url of product.gallery_urls) {
+        if (url && !urls.includes(url)) urls.push(url);
+      }
+    }
+    return urls;
+  }
+
+  function buildWhatsappUrl(product) {
+    const rawPhone = String(window.CCTVSHOP_WHATSAPP_PHONE || "").replace(/\D+/g, "");
+    const priceUsd = formatUsd(Number(product.price || 0));
+    const priceBs = bcvRate ? ` (${formatBs(Number(product.price || 0) * bcvRate)})` : "";
+    const text = `Hola, quiero comprar: ${product.name}\nPrecio: ${priceUsd}${priceBs}\n¿Está disponible?`;
+    return rawPhone ? `https://wa.me/${rawPhone}?text=${encodeURIComponent(text)}` : "#";
+  }
+
+  function updateDetailImageView() {
+    if (!detailMainImage || !detailMediaPlaceholder || !detailThumbs) return;
+    const hasImages = detailImages.length > 0;
+    detailMainImage.hidden = !hasImages;
+    detailMediaPlaceholder.hidden = hasImages;
+    if (hasImages) {
+      detailMainImage.src = detailImages[detailImageIndex];
+      detailMainImage.alt = detailProduct?.name || "Producto";
+    } else {
+      detailMainImage.removeAttribute("src");
+    }
+    const multiple = detailImages.length > 1;
+    detailPrevImage.hidden = !multiple;
+    detailNextImage.hidden = !multiple;
+    detailThumbs.hidden = !multiple;
+    detailThumbs.replaceChildren();
+    if (multiple) {
+      detailImages.forEach((url, index) => {
+        const thumbBtn = document.createElement("button");
+        thumbBtn.type = "button";
+        thumbBtn.className = `detail-thumb-btn${index === detailImageIndex ? " is-active" : ""}`;
+        thumbBtn.setAttribute("aria-label", `Ver imagen ${index + 1}`);
+        const img = document.createElement("img");
+        img.src = url;
+        img.alt = "";
+        thumbBtn.append(img);
+        thumbBtn.addEventListener("click", () => {
+          detailImageIndex = index;
+          updateDetailImageView();
+        });
+        detailThumbs.append(thumbBtn);
+      });
+    }
+  }
+
+  function openProductDetail(product) {
+    if (!productDetailModal) return;
+    detailProduct = product;
+    detailImages = getProductImages(product);
+    detailImageIndex = 0;
+    detailCategory.textContent = getCategoryName(product);
+    detailProductTitle.textContent = product.name;
+    setDualAmount(detailProductPrice, Number(product.price || 0));
+    const inStock = Number(product.stock || 0) > 0;
+    detailStockBadge.textContent = inStock ? `En stock (${product.stock} disp.)` : "Agotado";
+    detailStockBadge.classList.toggle("is-out", !inStock);
+    detailProductDescription.textContent = product.description?.trim() || "Este producto aún no tiene descripción detallada.";
+    detailBuyWhatsapp.href = buildWhatsappUrl(product);
+    detailBuyWhatsapp.hidden = !window.CCTVSHOP_WHATSAPP_PHONE;
+    detailEditProduct.hidden = currentRole !== "admin";
+    updateDetailImageView();
+    productDetailBackdrop.hidden = false;
+    productDetailModal.hidden = false;
+    productDetailClose.focus();
+  }
+
+  function closeProductDetail() {
+    if (!productDetailModal) return;
+    productDetailModal.hidden = true;
+    productDetailBackdrop.hidden = true;
+    detailProduct = null;
+  }
+
   function renderProducts() {
-    productsTable.replaceChildren();
+    productsGrid.replaceChildren();
     populateSaleProducts();
-    emptyState.hidden = products.length > 0;
     productCount.textContent = String(products.length);
-    const inventoryCost = products.reduce((total, product) => total + Number(product.cost) * product.stock, 0);
-    const inventoryMargin = products.reduce((total, product) => total + (Number(product.price) - Number(product.cost)) * product.stock, 0);
+    const inventoryCost = products.reduce((total, product) => total + Number(product.cost || 0) * product.stock, 0);
+    const inventoryMargin = products.reduce((total, product) => total + (Number(product.price || 0) - Number(product.cost || 0)) * product.stock, 0);
     setDualAmount(inventoryTotalUsd, inventoryCost);
     setDualAmount(inventoryMarginUsd, inventoryMargin);
 
-    for (const product of products) {
-      const row = document.createElement("tr");
-      const detailsCell = document.createElement("td");
-      detailsCell.className = "product-cell";
-      if (product.image_url) {
-        const image = document.createElement("img");
-        image.className = "product-thumbnail";
-        image.src = product.image_url;
-        image.alt = "";
-        image.loading = "lazy";
-        image.onerror = () => image.classList.add("image-unavailable");
-        detailsCell.append(image);
-      } else {
-        const placeholder = document.createElement("span");
-        placeholder.className = "product-thumbnail image-placeholder";
-        placeholder.setAttribute("aria-hidden", "true");
-        placeholder.textContent = "—";
-        detailsCell.append(placeholder);
+    const searchQuery = (catalogSearch?.value || "").trim().toLocaleLowerCase("es");
+    const categoryQuery = catalogCategoryFilter?.value || "";
+    const filteredProducts = products.filter((product) => {
+      if (categoryQuery && product.category !== categoryQuery) return false;
+      if (searchQuery) {
+        const haystack = `${product.name || ""} ${product.description || ""} ${getCategoryName(product)}`.toLocaleLowerCase("es");
+        if (!haystack.includes(searchQuery)) return false;
       }
-      const text = document.createElement("span");
-      text.className = "product-cell-text";
-      const name = document.createElement("span");
-      name.className = "product-name";
-      name.textContent = product.name;
-      text.append(name);
-      if (product.description) {
-        const description = document.createElement("span");
-        description.className = "product-description";
-        description.textContent = product.description;
-        text.append(description);
-      }
-      detailsCell.append(text);
+      return true;
+    });
 
-      const categoryCell = document.createElement("td");
-      categoryCell.textContent = getCategoryName(product);
-      const costCell = document.createElement("td");
-      setDualCell(costCell, Number(product.cost));
-      const priceCell = document.createElement("td");
-      setDualCell(priceCell, Number(product.price));
-      const stockCell = document.createElement("td");
-      stockCell.textContent = String(product.stock);
-      const totalCell = document.createElement("td");
-      setDualCell(totalCell, Number(product.cost) * product.stock);
-      const marginCell = document.createElement("td");
-      setDualCell(marginCell, (Number(product.price) - Number(product.cost)) * product.stock);
-      const actionsCell = document.createElement("td");
+    emptyState.hidden = filteredProducts.length > 0;
+
+    for (const product of filteredProducts) {
+      const images = getProductImages(product);
+      const card = document.createElement("article");
+      card.className = "dropanas-card";
+
+      const media = document.createElement("div");
+      media.className = "dropanas-card-media";
+      media.addEventListener("click", () => openProductDetail(product));
+      if (images.length > 0) {
+        const img = document.createElement("img");
+        img.src = images[0];
+        img.alt = product.name;
+        img.loading = "lazy";
+        img.onerror = () => {
+          img.hidden = true;
+          const fallback = document.createElement("div");
+          fallback.className = "dropanas-media-placeholder";
+          fallback.textContent = "Sin imagen";
+          media.append(fallback);
+        };
+        media.append(img);
+      } else {
+        const placeholder = document.createElement("div");
+        placeholder.className = "dropanas-media-placeholder";
+        placeholder.textContent = "Sin imagen";
+        media.append(placeholder);
+      }
+
+      const stockPill = document.createElement("span");
+      const inStock = Number(product.stock || 0) > 0;
+      stockPill.className = `dropanas-stock-pill${inStock ? "" : " is-out"}`;
+      stockPill.textContent = inStock ? `Stock: ${product.stock}` : "Agotado";
+      media.append(stockPill);
+
+      if (images.length > 1) {
+        const photoCount = document.createElement("span");
+        photoCount.className = "dropanas-photo-count";
+        photoCount.textContent = `${images.length} fotos`;
+        media.append(photoCount);
+      }
+
+      const body = document.createElement("div");
+      body.className = "dropanas-card-body";
+
+      const categoryPill = document.createElement("span");
+      categoryPill.className = "dropanas-category";
+      categoryPill.textContent = getCategoryName(product);
+
+      const title = document.createElement("h3");
+      title.className = "dropanas-title";
+      title.textContent = product.name;
+
+      const desc = document.createElement("p");
+      desc.className = "dropanas-desc";
+      desc.textContent = product.description?.trim() || "Toca «Ver descripción» para ver detalles y comprar.";
+
+      const priceRow = document.createElement("div");
+      priceRow.className = "dropanas-price-row";
+      const priceLabel = document.createElement("span");
+      priceLabel.className = "dropanas-price-label";
+      priceLabel.textContent = "Precio total";
+      const priceVal = document.createElement("div");
+      priceVal.className = "dropanas-price";
+      setDualAmount(priceVal, Number(product.price || 0));
+      priceRow.append(priceLabel, priceVal);
+
       const actions = document.createElement("div");
-      actions.className = "row-actions";
-      const editButton = document.createElement("button");
-      editButton.type = "button";
-      editButton.textContent = "Editar";
-      editButton.addEventListener("click", () => beginEdit(product));
-      const deleteButton = document.createElement("button");
-      deleteButton.type = "button";
-      deleteButton.className = "delete-button";
-      deleteButton.textContent = "Eliminar";
-      deleteButton.addEventListener("click", () => deleteProduct(product));
-      actions.append(editButton, deleteButton);
-      actionsCell.append(actions);
-      row.append(detailsCell, categoryCell, costCell, priceCell, stockCell, totalCell, marginCell, actionsCell);
-      productsTable.append(row);
+      actions.className = "dropanas-card-actions";
+      const detailButton = document.createElement("button");
+      detailButton.type = "button";
+      detailButton.className = "button button-primary button-detail";
+      detailButton.textContent = "Ver descripción";
+      detailButton.addEventListener("click", () => openProductDetail(product));
+      actions.append(detailButton);
+
+      if (currentRole === "admin") {
+        const adminActions = document.createElement("div");
+        adminActions.className = "dropanas-admin-actions";
+        const editButton = document.createElement("button");
+        editButton.type = "button";
+        editButton.textContent = "Editar";
+        editButton.addEventListener("click", () => beginEdit(product));
+        const deleteButton = document.createElement("button");
+        deleteButton.type = "button";
+        deleteButton.className = "delete-button";
+        deleteButton.textContent = "Eliminar";
+        deleteButton.addEventListener("click", () => deleteProduct(product));
+        adminActions.append(editButton, deleteButton);
+        actions.append(adminActions);
+      }
+
+      body.append(categoryPill, title, desc, priceRow, actions);
+      card.append(media, body);
+      productsGrid.append(card);
     }
   }
 
@@ -712,6 +1019,7 @@
       rateStatusDetail.textContent = rateStatus.textContent;
       document.getElementById("integrationRate").textContent = `1 USD = ${formatBs(bcvRate)} · Actualizada ${formattedDate}`;
       renderProducts();
+      renderSalesHistory();
       renderDashboardMetrics();
     } catch (error) {
       rateStatus.classList.add("error");
@@ -765,6 +1073,13 @@
     removeImageInput.checked = false;
     removeImageLabel.hidden = !product.image_url;
     syncImagePreview();
+    existingGalleryItems = Array.isArray(product.gallery_urls)
+      ? product.gallery_urls.map((url, idx) => ({ url, path: Array.isArray(product.gallery_paths) ? product.gallery_paths[idx] || null : null }))
+      : [];
+    removedGalleryPaths = [];
+    newGalleryFiles = [];
+    if (galleryInput) galleryInput.value = "";
+    renderGalleryPreviews();
     formTitle.textContent = "Editar producto";
     saveProductButton.textContent = "Guardar cambios";
     cancelEditButton.hidden = false;
@@ -776,12 +1091,18 @@
     refreshButton.disabled = true;
     setMessage(dashboardMessage, "Cargando productos…");
     // El admin lee products; el perfil empleado/tienda usa products_catalog sin costos ni márgenes.
-    const query = currentRole === "employee"
-      ? supabaseClient.from("products_catalog").select("id, name, description, price, stock, category, category_other, image_url").order("name")
-      : supabaseClient.from("products")
-        .select("id, name, description, cost, price, stock, category, category_other, image_url, image_path")
-        .order("created_at", { ascending: false });
-    const { data, error } = await query;
+    const selectCols = (withGallery) => currentRole === "employee"
+      ? `id, name, description, price, stock, category, category_other, image_url${withGallery ? ", gallery_urls" : ""}`
+      : `id, name, description, cost, price, stock, category, category_other, image_url, image_path${withGallery ? ", gallery_urls, gallery_paths" : ""}`;
+    const runQuery = (withGallery) => currentRole === "employee"
+      ? supabaseClient.from("products_catalog").select(selectCols(withGallery)).order("name")
+      : supabaseClient.from("products").select(selectCols(withGallery)).order("created_at", { ascending: false });
+
+    let { data, error } = await runQuery(supportsGalleryColumns);
+    if (error && supportsGalleryColumns && /gallery_urls|gallery_paths|42703/i.test(`${error.message || ""} ${error.code || ""}`)) {
+      supportsGalleryColumns = false;
+      ({ data, error } = await runQuery(false));
+    }
     refreshButton.disabled = false;
     if (error) {
       setMessage(dashboardMessage, `No se pudieron cargar los productos: ${error.message}`, "error");
@@ -1117,6 +1438,67 @@
     setMessage(dashboardMessage, "");
   });
 
+  document.querySelectorAll(".history-tab").forEach((button) => {
+    button.addEventListener("click", () => {
+      activeHistoryPeriod = button.dataset.historyPeriod || "day";
+      document.querySelectorAll(".history-tab").forEach((tab) => {
+        const selected = tab === button;
+        tab.classList.toggle("is-active", selected);
+        tab.setAttribute("aria-selected", String(selected));
+      });
+      renderSalesHistory();
+    });
+  });
+
+  if (catalogSearch) catalogSearch.addEventListener("input", renderProducts);
+  if (catalogCategoryFilter) catalogCategoryFilter.addEventListener("change", renderProducts);
+
+  if (productDetailClose) productDetailClose.addEventListener("click", closeProductDetail);
+  if (productDetailBackdrop) productDetailBackdrop.addEventListener("click", closeProductDetail);
+  if (detailPrevImage) {
+    detailPrevImage.addEventListener("click", () => {
+      if (detailImages.length < 2) return;
+      detailImageIndex = (detailImageIndex - 1 + detailImages.length) % detailImages.length;
+      updateDetailImageView();
+    });
+  }
+  if (detailNextImage) {
+    detailNextImage.addEventListener("click", () => {
+      if (detailImages.length < 2) return;
+      detailImageIndex = (detailImageIndex + 1) % detailImages.length;
+      updateDetailImageView();
+    });
+  }
+  if (detailEditProduct) {
+    detailEditProduct.addEventListener("click", () => {
+      if (!detailProduct) return;
+      const target = detailProduct;
+      closeProductDetail();
+      beginEdit(target);
+    });
+  }
+  document.addEventListener("keydown", (event) => {
+    if (event.key === "Escape" && productDetailModal && !productDetailModal.hidden) closeProductDetail();
+  });
+
+  if (galleryInput) {
+    galleryInput.addEventListener("change", () => {
+      const files = [...(galleryInput.files || [])];
+      if (!files.length) return;
+      const allowed = new Set(["image/jpeg", "image/png", "image/webp"]);
+      const invalid = files.find((file) => !allowed.has(file.type) || file.size > maxImageBytes);
+      if (invalid) {
+        galleryInput.value = "";
+        setMessage(dashboardMessage, "Cada imagen de galería debe ser JPG, PNG o WebP y no superar 5 MB.", "error");
+        return;
+      }
+      newGalleryFiles = [...newGalleryFiles, ...files];
+      galleryInput.value = "";
+      renderGalleryPreviews();
+      setMessage(dashboardMessage, "");
+    });
+  }
+
   removeImageInput.addEventListener("change", syncImagePreview);
 
   async function uploadProductImage(file) {
@@ -1170,9 +1552,15 @@
 
     const existingProduct = products.find((product) => product.id === editingProductId);
     let uploadedImage = null;
+    const uploadedGallery = [];
     let cleanupWarning = "";
     try {
       if (selectedImage) uploadedImage = await uploadProductImage(selectedImage);
+      if (supportsGalleryColumns && newGalleryFiles.length > 0) {
+        for (const file of newGalleryFiles) {
+          uploadedGallery.push(await uploadProductImage(file));
+        }
+      }
       const product = {
         name: String(formData.get("name")).trim(),
         description: String(formData.get("description")).trim() || null,
@@ -1184,14 +1572,24 @@
         image_url: uploadedImage?.url || (removeImageInput.checked ? null : existingProduct?.image_url || null),
         image_path: uploadedImage?.path || (removeImageInput.checked ? null : existingProduct?.image_path || null)
       };
+      if (supportsGalleryColumns) {
+        product.gallery_urls = [
+          ...existingGalleryItems.map((item) => item.url),
+          ...uploadedGallery.map((item) => item.url)
+        ];
+        product.gallery_paths = [
+          ...existingGalleryItems.map((item) => item.path).filter(Boolean),
+          ...uploadedGallery.map((item) => item.path)
+        ];
+      }
       const request = editingProductId
         ? supabaseClient.from("products").update(product).eq("id", editingProductId)
         : supabaseClient.from("products").insert(product);
       const { error } = await request;
       if (error) {
-        if (uploadedImage) {
-          const cleanupError = await removeStoredImage(uploadedImage.path);
-          if (cleanupError) throw new Error(`No se pudo guardar el producto: ${error.message}. Además, la imagen temporal no se pudo limpiar: ${cleanupError.message}`);
+        const tempPaths = [uploadedImage?.path, ...uploadedGallery.map((item) => item.path)].filter(Boolean);
+        for (const path of tempPaths) {
+          await removeStoredImage(path);
         }
         throw new Error(`No se pudo guardar el producto: ${error.message}`);
       }
@@ -1200,6 +1598,12 @@
       if (oldImagePath && (uploadedImage || removeImageInput.checked)) {
         const cleanupError = await removeStoredImage(oldImagePath);
         if (cleanupError) cleanupWarning = ` El producto se guardó, pero no se pudo eliminar la imagen anterior: ${cleanupError.message}`;
+      }
+      for (const path of removedGalleryPaths) {
+        await removeStoredImage(path);
+      }
+      if (!supportsGalleryColumns && newGalleryFiles.length > 0) {
+        cleanupWarning = " Producto guardado. Ejecuta supabase/product-gallery-migration.sql en Supabase para activar la galería de varias fotos.";
       }
       resetProductForm();
       await loadProducts();
