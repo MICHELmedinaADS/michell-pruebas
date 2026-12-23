@@ -93,6 +93,11 @@
                     <div><span>Clientes</span><strong id="heroClientCount">0</strong></div>
                     <div><span>Tasa de éxito</span><strong id="heroSuccessRate">0%</strong></div>
                   </div>
+                  <div class="hero-metrics hero-metrics-secondary" aria-label="Resumen de inventario">
+                    <div><span>Productos</span><strong id="heroProductCount">0</strong></div>
+                    <div><span>Valor al costo</span><strong id="heroInventoryCost">$0.00</strong></div>
+                    <div><span>Margen potencial</span><strong id="heroInventoryMargin">$0.00</strong></div>
+                  </div>
                 </article>
                 <!-- La billetera es una estimación: ventas.total_usd menos costos (total_usd - profit_usd). No hay tabla de saldo real. -->
                 <article class="wallet-card">
@@ -162,6 +167,69 @@
                   </form>
               </section>
               <div id="productEditorBackdrop" class="product-editor-backdrop" hidden></div>
+              <div class="content-grid">
+                <section class="panel products-panel" aria-labelledby="productsTitle">
+                  <div class="section-heading products-catalog-header">
+                    <div>
+                      <p class="eyebrow">VISTA DEL CATÁLOGO</p>
+                      <h2 id="productsTitle">Catálogo Megabodega</h2>
+                    </div>
+                    <div class="catalog-toolbar">
+                      <input id="catalogSearch" class="catalog-search" type="search" placeholder="Buscar producto…" aria-label="Buscar producto en Megabodega" />
+                      <select id="catalogCategoryFilter" class="catalog-filter" aria-label="Filtrar por categoría">
+                        <option value="">Todas las categorías</option>
+                        <option value="resale">Productos para reventa</option>
+                        <option value="professional_services">Servicios profesionales</option>
+                        <option value="security">Seguridad CCTV</option>
+                        <option value="ecommerce_mentoring">Mentoría de e-commerce</option>
+                        <option value="other">Otra</option>
+                      </select>
+                      <button id="refreshButton" class="button button-secondary" type="button">Actualizar</button>
+                    </div>
+                  </div>
+                  <div id="emptyState" class="empty-state" hidden>No hay productos que coincidan. Agrega el primero desde el formulario.</div>
+                  <div id="productsGrid" class="megabodega-grid" aria-live="polite"></div>
+                </section>
+              </div>
+              <div id="productDetailBackdrop" class="product-detail-backdrop" hidden></div>
+              <div id="productDetailModal" class="product-detail-modal" role="dialog" aria-modal="true" aria-labelledby="detailProductTitle" hidden>
+                <button id="productDetailClose" class="drawer-close detail-close" type="button" aria-label="Cerrar detalle del producto">×</button>
+                <div class="detail-layout">
+                  <div class="detail-gallery">
+                    <div class="detail-main-media">
+                      <button id="detailPrevImage" class="gallery-nav gallery-prev" type="button" aria-label="Imagen anterior" hidden>‹</button>
+                      <img id="detailMainImage" alt="Imagen del producto" />
+                      <div id="detailMediaPlaceholder" class="detail-media-placeholder" hidden>Sin imagen</div>
+                      <button id="detailNextImage" class="gallery-nav gallery-next" type="button" aria-label="Siguiente imagen" hidden>›</button>
+                    </div>
+                    <div id="detailThumbs" class="detail-thumbs" hidden></div>
+                  </div>
+                  <div class="detail-info">
+                    <span id="detailCategory" class="detail-category-pill">Categoría</span>
+                    <h2 id="detailProductTitle">Producto</h2>
+                    <div class="detail-price-box">
+                      <span class="detail-price-label">Precio total</span>
+                      <div id="detailProductPrice" class="detail-price-value">$0.00</div>
+                    </div>
+                    <p id="detailStockBadge" class="detail-stock-badge">En stock</p>
+                    <div class="detail-description-block">
+                      <h3>Descripción</h3>
+                      <p id="detailProductDescription">Sin descripción.</p>
+                    </div>
+                    <div class="detail-actions">
+                      <a id="detailBuyWhatsapp" class="button button-whatsapp" href="#" target="_blank" rel="noopener noreferrer">Comprar por WhatsApp</a>
+                      <button id="detailEditProduct" class="button button-secondary" type="button" hidden>Editar producto</button>
+                    </div>
+                  </div>
+                </div>
+              </div>
+            </section>
+
+            <section id="ordersPanel" class="dashboard-view orders-view" data-view-panel="orders" aria-labelledby="ordersTitle" hidden>
+              <div class="panel orders-panel">
+                <div class="section-heading"><div><p class="eyebrow">PAGOS MÓVILES</p><h1 id="ordersTitle">Pedidos pendientes de validación</h1></div><button id="refreshOrdersButton" class="button button-secondary" type="button">Actualizar pedidos</button></div>
+                <p id="ordersMessage" class="message" role="status" aria-live="polite"></p><div id="ordersEmpty" class="empty-state" hidden>No hay pedidos pendientes.</div><div id="ordersList" class="orders-list"></div>
+              </div>
               <section id="salesHistoryPanel" class="panel sales-history-panel" aria-labelledby="salesHistoryTitle">
                 <div class="section-heading sales-history-header">
                   <div>
@@ -225,62 +293,6 @@
                   </table>
                 </div>
               </section>
-              <div class="content-grid">
-                <section class="panel products-panel" aria-labelledby="productsTitle">
-                  <div class="section-heading products-catalog-header">
-                    <div>
-                      <p class="eyebrow">VISTA DEL CATÁLOGO</p>
-                      <h2 id="productsTitle">Catálogo Megabodega</h2>
-                    </div>
-                    <div class="catalog-toolbar">
-                      <input id="catalogSearch" class="catalog-search" type="search" placeholder="Buscar producto…" aria-label="Buscar producto en Megabodega" />
-                      <select id="catalogCategoryFilter" class="catalog-filter" aria-label="Filtrar por categoría">
-                        <option value="">Todas las categorías</option>
-                        <option value="resale">Productos para reventa</option>
-                        <option value="professional_services">Servicios profesionales</option>
-                        <option value="security">Seguridad CCTV</option>
-                        <option value="ecommerce_mentoring">Mentoría de e-commerce</option>
-                        <option value="other">Otra</option>
-                      </select>
-                      <button id="refreshButton" class="button button-secondary" type="button">Actualizar</button>
-                    </div>
-                  </div>
-                  <div id="emptyState" class="empty-state" hidden>No hay productos que coincidan. Agrega el primero desde el formulario.</div>
-                  <div id="productsGrid" class="megabodega-grid" aria-live="polite"></div>
-                </section>
-              </div>
-              <div id="productDetailBackdrop" class="product-detail-backdrop" hidden></div>
-              <div id="productDetailModal" class="product-detail-modal" role="dialog" aria-modal="true" aria-labelledby="detailProductTitle" hidden>
-                <button id="productDetailClose" class="drawer-close detail-close" type="button" aria-label="Cerrar detalle del producto">×</button>
-                <div class="detail-layout">
-                  <div class="detail-gallery">
-                    <div class="detail-main-media">
-                      <button id="detailPrevImage" class="gallery-nav gallery-prev" type="button" aria-label="Imagen anterior" hidden>‹</button>
-                      <img id="detailMainImage" alt="Imagen del producto" />
-                      <div id="detailMediaPlaceholder" class="detail-media-placeholder" hidden>Sin imagen</div>
-                      <button id="detailNextImage" class="gallery-nav gallery-next" type="button" aria-label="Siguiente imagen" hidden>›</button>
-                    </div>
-                    <div id="detailThumbs" class="detail-thumbs" hidden></div>
-                  </div>
-                  <div class="detail-info">
-                    <span id="detailCategory" class="detail-category-pill">Categoría</span>
-                    <h2 id="detailProductTitle">Producto</h2>
-                    <div class="detail-price-box">
-                      <span class="detail-price-label">Precio total</span>
-                      <div id="detailProductPrice" class="detail-price-value">$0.00</div>
-                    </div>
-                    <p id="detailStockBadge" class="detail-stock-badge">En stock</p>
-                    <div class="detail-description-block">
-                      <h3>Descripción</h3>
-                      <p id="detailProductDescription">Sin descripción.</p>
-                    </div>
-                    <div class="detail-actions">
-                      <a id="detailBuyWhatsapp" class="button button-whatsapp" href="#" target="_blank" rel="noopener noreferrer">Comprar por WhatsApp</a>
-                      <button id="detailEditProduct" class="button button-secondary" type="button" hidden>Editar producto</button>
-                    </div>
-                  </div>
-                </div>
-              </div>
               <div id="saleInvoiceBackdrop" class="product-detail-backdrop" hidden></div>
               <div id="saleInvoiceModal" class="sale-invoice-modal" role="dialog" aria-modal="true" aria-labelledby="invoiceModalTitle" hidden>
                 <button id="saleInvoiceClose" class="drawer-close detail-close" type="button" aria-label="Cerrar comprobante">×</button>
@@ -339,11 +351,6 @@
                   <button id="invoiceReturnButton" class="button button-danger" type="button">Devolver al stock</button>
                 </div>
               </div>
-            </section>
-
-            <section id="ordersPanel" class="dashboard-view panel orders-panel" data-view-panel="orders" aria-labelledby="ordersTitle" hidden>
-              <div class="section-heading"><div><p class="eyebrow">PAGOS MÓVILES</p><h1 id="ordersTitle">Pedidos pendientes de validación</h1></div><button id="refreshOrdersButton" class="button button-secondary" type="button">Actualizar pedidos</button></div>
-              <p id="ordersMessage" class="message" role="status" aria-live="polite"></p><div id="ordersEmpty" class="empty-state" hidden>No hay pedidos pendientes.</div><div id="ordersList" class="orders-list"></div>
             </section>
 
             <section class="dashboard-view panel" data-view-panel="clients" hidden aria-labelledby="clientsTitle">

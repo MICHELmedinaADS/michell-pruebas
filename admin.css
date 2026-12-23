@@ -167,6 +167,9 @@ h2 { margin-bottom: 16px; font-size: 18px; font-weight: 750; letter-spacing: -.0
 .hero-metrics div { min-width: 0; display: grid; gap: 6px; }
 .hero-metrics span { color: rgba(255,255,255,.77); font-size: 11px; font-weight: 700; letter-spacing: .035em; text-transform: uppercase; }
 .hero-metrics strong { overflow: hidden; font-size: clamp(20px, 2.4vw, 27px); font-weight: 790; letter-spacing: -.04em; text-overflow: ellipsis; white-space: nowrap; }
+.hero-metrics-secondary { grid-template-columns: repeat(3, minmax(0, 1fr)); margin-top: 20px; border-top: 1px solid rgba(255,255,255,.18); padding-top: 18px; }
+.hero-metrics-secondary strong { font-size: clamp(18px, 2vw, 23px); }
+.orders-view { display: grid; gap: 18px; }
 .wallet-card { min-width: 0; border-radius: 22px; background: #0f172a; padding: 27px 29px; color: #fff; }
 .wallet-card h2 { display: flex; align-items: center; gap: 10px; margin: 0 0 17px; color: #d7d8e1; font-size: 15px; font-weight: 650; }
 .wallet-card h2 span { font-size: 21px; }
@@ -617,7 +620,9 @@ td { color: #444555; line-height: 1.45; }
 @media print {
   body { background: #fff; }
   .admin-sidebar, .workspace-topbar, .workspace-content > :not([data-view-panel="products"]), .editor-panel, .product-editor-drawer, .product-editor-backdrop, .product-detail-modal, .product-detail-backdrop, .sale-invoice-modal, .sales-history-panel, .catalog-toolbar, .dropanas-card-actions, .rate-detail, .page-heading .button, .post-sale-toggle, .post-sale-drawer, .post-sale-backdrop, .plugins-drawer, .plugins-backdrop { display: none !important; }
-  body.printing-invoice .dashboard-view[data-view-panel="products"] > :not(#saleInvoiceModal) { display: none !important; }
+  body.printing-invoice .dashboard-view[data-view-panel="orders"] { display: block !important; }
+  body.printing-invoice .workspace-content > :not([data-view-panel="orders"]) { display: none !important; }
+  body.printing-invoice .dashboard-view[data-view-panel="orders"] > :not(#saleInvoiceModal) { display: none !important; }
   body.printing-invoice #saleInvoiceModal { display: block !important; position: static !important; transform: none !important; width: 100% !important; max-height: none !important; border: 0 !important; box-shadow: none !important; padding: 0 !important; }
   body.printing-invoice .invoice-actions, body.printing-invoice .detail-close, body.printing-invoice .invoice-admin-profit { display: none !important; }
   .admin-layout, .workspace, .workspace-content { display: block; min-height: 0; margin: 0; padding: 0; }

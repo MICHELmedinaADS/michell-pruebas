@@ -69,6 +69,9 @@
   const productCount = document.getElementById("productCount");
   const inventoryTotalUsd = document.getElementById("inventoryTotalUsd");
   const inventoryMarginUsd = document.getElementById("inventoryMarginUsd");
+  const heroProductCount = document.getElementById("heroProductCount");
+  const heroInventoryCost = document.getElementById("heroInventoryCost");
+  const heroInventoryMargin = document.getElementById("heroInventoryMargin");
   const refreshButton = document.getElementById("refreshButton");
   const refreshRateButton = document.getElementById("refreshRateButton");
   const rateStatus = document.getElementById("rateStatus");
@@ -1033,6 +1036,9 @@
     const inventoryMargin = products.reduce((total, product) => total + (Number(product.price || 0) - Number(product.cost || 0)) * product.stock, 0);
     setDualAmount(inventoryTotalUsd, inventoryCost);
     setDualAmount(inventoryMarginUsd, inventoryMargin);
+    if (heroProductCount) heroProductCount.textContent = String(products.length);
+    if (heroInventoryCost) heroInventoryCost.textContent = formatUsd(inventoryCost);
+    if (heroInventoryMargin) heroInventoryMargin.textContent = formatUsd(inventoryMargin);
 
     const searchQuery = (catalogSearch?.value || "").trim().toLocaleLowerCase("es");
     const categoryQuery = catalogCategoryFilter?.value || "";
