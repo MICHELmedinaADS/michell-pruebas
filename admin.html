@@ -226,7 +226,7 @@
                 </section>
               </div>
               <div id="productDetailBackdrop" class="product-detail-backdrop" hidden></div>
-              <dialog id="productDetailModal" class="product-detail-modal" aria-labelledby="detailProductTitle" hidden>
+              <div id="productDetailModal" class="product-detail-modal" role="dialog" aria-modal="true" aria-labelledby="detailProductTitle" hidden>
                 <button id="productDetailClose" class="drawer-close detail-close" type="button" aria-label="Cerrar detalle del producto">×</button>
                 <div class="detail-layout">
                   <div class="detail-gallery">
@@ -256,7 +256,7 @@
                     </div>
                   </div>
                 </div>
-              </dialog>
+              </div>
             </section>
 
             <section id="ordersPanel" class="dashboard-view panel orders-panel" data-view-panel="orders" aria-labelledby="ordersTitle" hidden>
