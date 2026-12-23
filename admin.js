@@ -317,12 +317,19 @@
     const usdR = getActiveUsdRate();
     const eurR = getActiveEurRate();
     const usdtR = getActiveUsdtRate();
-    const parts = [`Venta: ${formatUsd(usdPrice)}`];
-    if (usdR) parts.push(`USD→Bs: ${formatBs(usdPrice * usdR)}`);
-    if (usdR && eurR) parts.push(`EUR: ${formatEur(usdPrice * (usdR / eurR))}`);
-    if (usdR && usdtR) parts.push(`USDT: ${formatUsdt(usdPrice * (usdR / usdtR))}`);
+    let stepText = "";
+    if (mode === "USDT" && usdtR && usdR) {
+      stepText = `${formatUsdt(enteredPrice)} → ${formatBs(enteredPrice * usdtR)} → ${formatUsd(usdPrice)} (BCV)`;
+    } else if (mode === "EUR" && eurR && usdR) {
+      stepText = `${formatEur(enteredPrice)} → ${formatBs(enteredPrice * eurR)} → ${formatUsd(usdPrice)} (BCV)`;
+    } else if (usdR) {
+      stepText = `${formatUsd(usdPrice)} → ${formatBs(usdPrice * usdR)} (BCV)`;
+    } else {
+      stepText = `Venta: ${formatUsd(usdPrice)}`;
+    }
+    const parts = [stepText];
     if (usdCost !== null && Number.isFinite(usdCost) && usdCost > 0) {
-      parts.push(`Costo USD: ${formatUsd(usdCost)} (ganancia ${formatUsd(usdPrice - usdCost)})`);
+      parts.push(`Costo USD BCV: ${formatUsd(usdCost)} (ganancia ${formatUsd(usdPrice - usdCost)})`);
     }
     editorConversionPreview.textContent = parts.join(" · ");
   }
