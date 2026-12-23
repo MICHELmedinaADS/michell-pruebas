@@ -245,8 +245,16 @@
                     <span id="detailCategory" class="detail-category-pill">Categoría</span>
                     <h2 id="detailProductTitle">Producto</h2>
                     <div class="detail-price-box">
-                      <span class="detail-price-label">Precio total</span>
-                      <div id="detailProductPrice" class="detail-price-value">$0.00</div>
+                      <div class="detail-price-dual">
+                        <div class="detail-price-col">
+                          <span class="detail-price-label">Precio total (BCV)</span>
+                          <div id="detailProductPrice" class="detail-price-value">$0.00</div>
+                        </div>
+                        <div class="detail-price-col detail-promo-col">
+                          <span class="detail-price-label">Precio promo (Divisa / USDT)</span>
+                          <div id="detailPromoPrice" class="detail-price-value detail-promo-value">—</div>
+                        </div>
+                      </div>
                       <div id="detailRateBreakdown" class="detail-rate-breakdown"></div>
                     </div>
                     <p id="detailStockBadge" class="detail-stock-badge">En stock</p>

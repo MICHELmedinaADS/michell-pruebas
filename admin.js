@@ -81,6 +81,7 @@
   const detailCategory = document.getElementById("detailCategory");
   const detailProductTitle = document.getElementById("detailProductTitle");
   const detailProductPrice = document.getElementById("detailProductPrice");
+  const detailPromoPrice = document.getElementById("detailPromoPrice");
   const detailStockBadge = document.getElementById("detailStockBadge");
   const detailProductDescription = document.getElementById("detailProductDescription");
   const detailBuyWhatsapp = document.getElementById("detailBuyWhatsapp");
@@ -1255,12 +1256,25 @@
     const usdtR = getActiveUsdtRate();
     const priceUsd = Number(product.price || 0);
     setDualAmount(detailProductPrice, priceUsd);
+    if (detailPromoPrice) {
+      detailPromoPrice.replaceChildren();
+      if (usdR && usdtR) {
+        const promoUsdt = priceUsd * (usdR / usdtR);
+        const valSpan = document.createElement("span");
+        valSpan.textContent = formatUsdt(promoUsdt);
+        const subSpan = document.createElement("small");
+        subSpan.textContent = "Pago directo en divisa / USDT";
+        detailPromoPrice.append(valSpan, subSpan);
+      } else {
+        detailPromoPrice.textContent = formatUsd(priceUsd);
+      }
+    }
     if (detailRateBreakdown) {
       detailRateBreakdown.replaceChildren();
       const rows = [];
-      if (usdR) rows.push(["USD → Bs (BCV)", formatBs(priceUsd * usdR)]);
-      if (usdR && eurR) rows.push(["Equiv. EUR (BCV)", `${formatEur(priceUsd * (usdR / eurR))} · ${formatBs(priceUsd * usdR)}`]);
-      if (usdR && usdtR) rows.push(["Equiv. USDT (Ref.)", `${formatUsdt(priceUsd * (usdR / usdtR))} · ${formatBs(priceUsd * usdtR)} si se tasa en USDT`]);
+      if (usdR) rows.push([`USD → Bs (${formatBs(usdR)})`, formatBs(priceUsd * usdR)]);
+      if (usdR && eurR) rows.push([`EUR → Bs (${formatBs(eurR)})`, `${formatEur(priceUsd * (usdR / eurR))} (${formatBs(priceUsd * usdR)})`]);
+      if (usdR && usdtR) rows.push([`USDT → Bs (${formatBs(usdtR)})`, `${formatUsdt(priceUsd * (usdR / usdtR))} · ${usdtSourceLabel}`]);
       for (const [label, value] of rows) {
         const r = document.createElement("div");
         r.className = "detail-rate-row";
