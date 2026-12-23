@@ -58,6 +58,7 @@
   const invoiceRefCode = document.getElementById("invoiceRefCode");
   const invoiceDate = document.getElementById("invoiceDate");
   const invoiceChannel = document.getElementById("invoiceChannel");
+  const invoicePaymentMeta = document.getElementById("invoicePaymentMeta");
   const invoiceStatusBadge = document.getElementById("invoiceStatusBadge");
   const invoiceBuyerName = document.getElementById("invoiceBuyerName");
   const invoiceBuyerContact = document.getElementById("invoiceBuyerContact");
@@ -141,6 +142,7 @@
   const maxImageBytes = 5 * 1024 * 1024;
   const bcvRateUrl = "https://ve.dolarapi.com/v1/dolares";
   const bcvEurRateUrl = "https://ve.dolarapi.com/v1/euros/oficial";
+  const binanceP2pRateUrl = "https://criptoya.com/api/binancep2p/usdt/ves/1";
   const bcvOfficialUrl = "https://www.bcv.org.ve/";
   const manualRatesStorageKey = "cctvshop_manual_rates_v1";
   const customCategoriesStorageKey = "cctvshop_custom_categories_v1";
@@ -162,6 +164,9 @@
   let manualRates = { usd: null, eur: null, usdt: null };
   let bcvUpdatedAt = null;
   let bcvRefreshTimer = null;
+  let usdtRefreshTimer = null;
+  let usdtSourceLabel = "Binance P2P";
+  let usdtUpdatedAt = null;
   let bcvLastRefreshDate = null;
   let sales = [];
   let orders = [];
@@ -225,7 +230,16 @@
     if (rateEurCardValue) rateEurCardValue.textContent = eurR ? formatBs(eurR) : "No disponible";
     if (rateEurCardMeta) rateEurCardMeta.textContent = manualRates.eur ? "Tasa manual" : "Oficial BCV";
     if (rateUsdtCardValue) rateUsdtCardValue.textContent = usdtR ? formatBs(usdtR) : "No disponible";
-    if (rateUsdtCardMeta) rateUsdtCardMeta.textContent = manualRates.usdt ? "Tasa manual" : "Paralelo / P2P";
+    if (rateUsdtCardMeta) {
+      if (manualRates.usdt) {
+        rateUsdtCardMeta.textContent = "Tasa manual";
+      } else if (usdtUpdatedAt) {
+        const hhmm = new Intl.DateTimeFormat("es-VE", { hour: "2-digit", minute: "2-digit", timeZone: "America/Caracas" }).format(usdtUpdatedAt);
+        rateUsdtCardMeta.textContent = `${usdtSourceLabel} · ${hhmm} (auto 60s)`;
+      } else {
+        rateUsdtCardMeta.textContent = `${usdtSourceLabel} · auto 60s`;
+      }
+    }
     if (rateValue) rateValue.textContent = usdR ? `Bs ${formatAmount(usdR)}` : "No disponible";
   }
 
@@ -816,13 +830,43 @@
     });
   }
 
+  const salePaymentCurrency = document.getElementById("salePaymentCurrency");
+  const salePaymentTerms = document.getElementById("salePaymentTerms");
+  const salePaymentHint = document.getElementById("salePaymentHint");
+  const paymentCurrencyLabels = { USD: "USD", VES: "Bs", USDT: "USDT", EUR: "EUR" };
+  const paymentTermsLabels = { contado: "Contado", credito: "Crédito" };
+
+  function parseSalePaymentMeta(notes) {
+    const raw = String(notes || "");
+    const match = raw.match(/\[Pago:\s*([A-Z]+)\s*·\s*(Contado|Crédito)\]/i);
+    if (!match) return { currency: "", terms: "", cleanNotes: raw.trim() };
+    const cleanNotes = raw.replace(match[0], "").trim();
+    return {
+      currency: match[1].toUpperCase(),
+      terms: /crédito|credito/i.test(match[2]) ? "Crédito" : "Contado",
+      cleanNotes
+    };
+  }
+
+  function formatPaymentNotesWithMeta(currency, terms, userNotes) {
+    const curLabel = paymentCurrencyLabels[currency] || currency || "USD";
+    const termLabel = paymentTermsLabels[terms] || "Contado";
+    const tag = `[Pago: ${curLabel} · ${termLabel}]`;
+    const clean = String(userNotes || "").trim();
+    return clean ? `${tag} ${clean}` : tag;
+  }
+
   function openSaleInvoice(sale) {
     if (!saleInvoiceModal) return;
     activeInvoiceSale = sale;
     const shortRef = String(sale.id || "").slice(0, 8).toUpperCase() || "S/N";
+    const payMeta = parseSalePaymentMeta(sale.notes);
     invoiceRefCode.textContent = shortRef;
     invoiceDate.textContent = formatSaleDate(sale.sale_date);
     invoiceChannel.textContent = saleChannelLabels[sale.channel] || sale.channel || "Sin especificar";
+    if (invoicePaymentMeta) {
+      invoicePaymentMeta.textContent = payMeta.currency ? `${payMeta.currency} · ${payMeta.terms}` : "No especificado";
+    }
     invoiceStatusBadge.textContent = saleStatusLabels[sale.status] || sale.status;
     invoiceStatusBadge.dataset.status = sale.status;
     invoiceBuyerName.textContent = sale.customer_name || "Consumidor final";
@@ -843,9 +887,9 @@
 
     setDualAmount(invoiceGrandTotal, Number(sale.total_usd || 0));
     invoiceProfit.textContent = formatUsd(Number(sale.profit_usd || 0));
-    const hasNotes = Boolean(sale.notes && sale.notes.trim());
+    const hasNotes = Boolean(payMeta.cleanNotes);
     invoiceNotesWrap.hidden = !hasNotes;
-    if (hasNotes) invoiceNotes.textContent = sale.notes.trim();
+    if (hasNotes) invoiceNotes.textContent = payMeta.cleanNotes;
 
     const contactDigits = String(sale.customer_contact || "").replace(/\D+/g, "");
     if (contactDigits.length >= 7) {
@@ -949,7 +993,9 @@
       const qtyCell = document.createElement("td");
       qtyCell.textContent = String(sale.quantity || 0);
       const channelCell = document.createElement("td");
-      channelCell.textContent = saleChannelLabels[sale.channel] || sale.channel || "—";
+      const payMeta = parseSalePaymentMeta(sale.notes);
+      const channelLabel = saleChannelLabels[sale.channel] || sale.channel || "—";
+      channelCell.textContent = payMeta.currency ? `${channelLabel} · ${payMeta.currency} (${payMeta.terms})` : channelLabel;
       const statusCell = document.createElement("td");
       const badge = document.createElement("span");
       badge.className = "sale-status";
@@ -1375,15 +1421,43 @@
     }
   }
 
+  async function refreshBinanceUsdtRate() {
+    try {
+      const res = await fetch(binanceP2pRateUrl, { headers: { Accept: "application/json" }, cache: "no-store" });
+      if (!res.ok) return false;
+      const data = await res.json();
+      const rate = Number(data?.ask ?? data?.totalAsk ?? data?.bid);
+      if (Number.isFinite(rate) && rate > 0) {
+        usdtRate = rate;
+        usdtSourceLabel = "Binance P2P";
+        usdtUpdatedAt = new Date();
+        renderRateCards();
+        updateEditorConversionPreview();
+        return true;
+      }
+    } catch { /* fallback below */ }
+    return false;
+  }
+
+  function startUsdtAutoRefresh() {
+    if (usdtRefreshTimer) window.clearInterval(usdtRefreshTimer);
+    usdtRefreshTimer = window.setInterval(() => {
+      if (!document.hidden && !manualRates.usdt) {
+        refreshBinanceUsdtRate();
+      }
+    }, 60000);
+  }
+
   async function refreshBcvRate() {
     refreshRateButton.disabled = true;
     rateStatus.classList.remove("error");
-    rateStatus.textContent = "Consultando tasas USD, EUR y USDT…";
+    rateStatus.textContent = "Consultando tasas Binance P2P, EUR y USD BCV…";
     let fetchError = null;
     try {
-      const [usdRes, eurRes] = await Promise.all([
+      const [usdRes, eurRes, binanceOk] = await Promise.all([
         fetch(bcvRateUrl, { headers: { Accept: "application/json" }, cache: "no-store" }),
-        fetch(bcvEurRateUrl, { headers: { Accept: "application/json" }, cache: "no-store" })
+        fetch(bcvEurRateUrl, { headers: { Accept: "application/json" }, cache: "no-store" }),
+        refreshBinanceUsdtRate()
       ]);
       if (usdRes.ok) {
         const list = await usdRes.json();
@@ -1391,8 +1465,14 @@
         const paralelo = Array.isArray(list) ? list.find((item) => /paralelo/i.test(String(item.fuente || ""))) : null;
         const rUsd = Number(oficial?.venta ?? oficial?.promedio);
         if (Number.isFinite(rUsd) && rUsd > 0) bcvRate = rUsd;
-        const rUsdt = Number(paralelo?.venta ?? paralelo?.promedio);
-        if (Number.isFinite(rUsdt) && rUsdt > 0) usdtRate = rUsdt;
+        if (!binanceOk) {
+          const rUsdt = Number(paralelo?.venta ?? paralelo?.promedio);
+          if (Number.isFinite(rUsdt) && rUsdt > 0) {
+            usdtRate = rUsdt;
+            usdtSourceLabel = "Ref. Paralelo";
+            usdtUpdatedAt = new Date();
+          }
+        }
       } else {
         fetchError = `USD API ${usdRes.status}`;
       }
@@ -1629,6 +1709,7 @@
     if (postSaleDrawer.classList.contains("is-open")) closePostSaleDrawer();
     await Promise.all([loadProducts(), loadSales(), loadOrders(), refreshBcvRate()]);
     scheduleDailyBcvRefresh();
+    startUsdtAutoRefresh();
   }
 
   loginForm.addEventListener("submit", async (event) => {
@@ -1755,6 +1836,14 @@
     saleForm.reset();
     saleDate.value = getCaracasDateKey();
     document.getElementById("saleQuantity").value = "1";
+    if (salePaymentCurrency) salePaymentCurrency.value = "USD";
+    if (salePaymentTerms) salePaymentTerms.value = "contado";
+    if (salePaymentHint) salePaymentHint.hidden = true;
+  }
+  if (salePaymentTerms && salePaymentHint) {
+    salePaymentTerms.addEventListener("change", () => {
+      salePaymentHint.hidden = salePaymentTerms.value !== "credito";
+    });
   }
 
   postSaleToggle.addEventListener("click", openPostSaleDrawer);
@@ -1798,7 +1887,11 @@
       sale_status: String(formData.get("status")),
       sale_date: String(formData.get("sale_date")),
       sale_channel: String(formData.get("channel")) || null,
-      sale_notes: String(formData.get("notes")).trim() || null
+      sale_notes: formatPaymentNotesWithMeta(
+        String(formData.get("payment_currency") || "USD"),
+        String(formData.get("payment_terms") || "contado"),
+        String(formData.get("notes") || "")
+      )
     });
     saveSaleButton.disabled = false;
     if (error) {
