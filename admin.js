@@ -29,6 +29,28 @@
   const historyEmptyState = document.getElementById("historyEmptyState");
   const historySalesTable = document.getElementById("historySalesTable");
   const historyTableWrap = historySalesTable?.closest(".table-wrap");
+  const historySearch = document.getElementById("historySearch");
+  const historyStatusFilter = document.getElementById("historyStatusFilter");
+  const historyChannelFilter = document.getElementById("historyChannelFilter");
+  const exportHistoryCsvButton = document.getElementById("exportHistoryCsvButton");
+  const newSaleFromHistoryButton = document.getElementById("newSaleFromHistoryButton");
+  const saleInvoiceBackdrop = document.getElementById("saleInvoiceBackdrop");
+  const saleInvoiceModal = document.getElementById("saleInvoiceModal");
+  const saleInvoiceClose = document.getElementById("saleInvoiceClose");
+  const invoiceRefCode = document.getElementById("invoiceRefCode");
+  const invoiceDate = document.getElementById("invoiceDate");
+  const invoiceChannel = document.getElementById("invoiceChannel");
+  const invoiceStatusBadge = document.getElementById("invoiceStatusBadge");
+  const invoiceBuyerName = document.getElementById("invoiceBuyerName");
+  const invoiceBuyerContact = document.getElementById("invoiceBuyerContact");
+  const invoiceItemsBody = document.getElementById("invoiceItemsBody");
+  const invoiceGrandTotal = document.getElementById("invoiceGrandTotal");
+  const invoiceProfit = document.getElementById("invoiceProfit");
+  const invoiceNotesWrap = document.getElementById("invoiceNotesWrap");
+  const invoiceNotes = document.getElementById("invoiceNotes");
+  const invoicePrintButton = document.getElementById("invoicePrintButton");
+  const invoiceWhatsappLink = document.getElementById("invoiceWhatsappLink");
+  const invoiceReturnButton = document.getElementById("invoiceReturnButton");
   const productDetailBackdrop = document.getElementById("productDetailBackdrop");
   const productDetailModal = document.getElementById("productDetailModal");
   const productDetailClose = document.getElementById("productDetailClose");
@@ -127,6 +149,7 @@
   let detailProduct = null;
   let detailImages = [];
   let detailImageIndex = 0;
+  let activeInvoiceSale = null;
 
   const saleChannelLabels = {
     whatsapp: "WhatsApp",
@@ -577,14 +600,131 @@
     return { from: "", to: "", label: "Mostrando todo el historial de ventas registrado." };
   }
 
+  function getFilteredHistorySales() {
+    const range = getHistoryRange(activeHistoryPeriod);
+    const searchQuery = (historySearch?.value || "").trim().toLocaleLowerCase("es");
+    const statusQuery = historyStatusFilter?.value || "";
+    const channelQuery = historyChannelFilter?.value || "";
+
+    return sales.filter((sale) => {
+      if (range.from && range.to && (sale.sale_date < range.from || sale.sale_date > range.to)) return false;
+      if (statusQuery && sale.status !== statusQuery) return false;
+      if (channelQuery && (sale.channel || "") !== channelQuery) return false;
+      if (searchQuery) {
+        const haystack = `${sale.product_name || ""} ${sale.customer_name || ""} ${sale.customer_contact || ""} ${sale.notes || ""}`.toLocaleLowerCase("es");
+        if (!haystack.includes(searchQuery)) return false;
+      }
+      return true;
+    });
+  }
+
+  function openSaleInvoice(sale) {
+    if (!saleInvoiceModal) return;
+    activeInvoiceSale = sale;
+    const shortRef = String(sale.id || "").slice(0, 8).toUpperCase() || "S/N";
+    invoiceRefCode.textContent = shortRef;
+    invoiceDate.textContent = formatSaleDate(sale.sale_date);
+    invoiceChannel.textContent = saleChannelLabels[sale.channel] || sale.channel || "Sin especificar";
+    invoiceStatusBadge.textContent = saleStatusLabels[sale.status] || sale.status;
+    invoiceStatusBadge.dataset.status = sale.status;
+    invoiceBuyerName.textContent = sale.customer_name || "Consumidor final";
+    invoiceBuyerContact.textContent = sale.customer_contact || "Sin contacto";
+
+    invoiceItemsBody.replaceChildren();
+    const row = document.createElement("tr");
+    const prodCell = document.createElement("td");
+    prodCell.textContent = sale.product_name || "Producto";
+    const qtyCell = document.createElement("td");
+    qtyCell.textContent = String(sale.quantity || 0);
+    const unitCell = document.createElement("td");
+    setDualCell(unitCell, Number(sale.unit_price || 0));
+    const totalCell = document.createElement("td");
+    setDualCell(totalCell, Number(sale.total_usd || 0));
+    row.append(prodCell, qtyCell, unitCell, totalCell);
+    invoiceItemsBody.append(row);
+
+    setDualAmount(invoiceGrandTotal, Number(sale.total_usd || 0));
+    invoiceProfit.textContent = formatUsd(Number(sale.profit_usd || 0));
+    const hasNotes = Boolean(sale.notes && sale.notes.trim());
+    invoiceNotesWrap.hidden = !hasNotes;
+    if (hasNotes) invoiceNotes.textContent = sale.notes.trim();
+
+    const contactDigits = String(sale.customer_contact || "").replace(/\D+/g, "");
+    if (contactDigits.length >= 7) {
+      const priceUsd = formatUsd(Number(sale.total_usd || 0));
+      const priceBs = bcvRate ? ` (${formatBs(Number(sale.total_usd || 0) * bcvRate)})` : "";
+      const waText = `Hola ${sale.customer_name || ""}, te compartimos tu comprobante de compra en CCTVComShop.\nRef.: ${shortRef}\nProducto: ${sale.product_name} × ${sale.quantity}\nTotal: ${priceUsd}${priceBs}\nFecha: ${formatSaleDate(sale.sale_date)}`;
+      invoiceWhatsappLink.href = `https://wa.me/${contactDigits}?text=${encodeURIComponent(waText)}`;
+      invoiceWhatsappLink.hidden = false;
+    } else {
+      invoiceWhatsappLink.hidden = true;
+    }
+
+    saleInvoiceBackdrop.hidden = false;
+    saleInvoiceModal.hidden = false;
+    saleInvoiceClose.focus();
+  }
+
+  function closeSaleInvoice() {
+    if (!saleInvoiceModal) return;
+    saleInvoiceModal.hidden = true;
+    saleInvoiceBackdrop.hidden = true;
+    activeInvoiceSale = null;
+  }
+
+  function printSaleInvoice() {
+    document.body.classList.add("printing-invoice");
+    const cleanup = () => {
+      document.body.classList.remove("printing-invoice");
+      window.removeEventListener("afterprint", cleanup);
+    };
+    window.addEventListener("afterprint", cleanup);
+    window.print();
+    window.setTimeout(cleanup, 1000);
+  }
+
+  function exportHistoryCsv() {
+    const rows = getFilteredHistorySales();
+    if (!rows.length) {
+      setMessage(dashboardMessage, "No hay ventas en el filtro actual para exportar.", "error");
+      return;
+    }
+    const escapeCsv = (val) => `"${String(val ?? "").replace(/"/g, '""')}"`;
+    const headers = ["Fecha", "Ref", "Producto", "Cliente", "Contacto", "Cantidad", "Precio unitario USD", "Total USD", "Ganancia USD", "Canal", "Estado", "Notas"];
+    const csvLines = [headers.map(escapeCsv).join(",")];
+    for (const sale of rows) {
+      csvLines.push([
+        sale.sale_date,
+        String(sale.id || "").slice(0, 8).toUpperCase(),
+        sale.product_name || "",
+        sale.customer_name || "",
+        sale.customer_contact || "",
+        sale.quantity || 0,
+        Number(sale.unit_price || 0).toFixed(2),
+        Number(sale.total_usd || 0).toFixed(2),
+        Number(sale.profit_usd || 0).toFixed(2),
+        saleChannelLabels[sale.channel] || sale.channel || "",
+        saleStatusLabels[sale.status] || sale.status || "",
+        sale.notes || ""
+      ].map(escapeCsv).join(","));
+    }
+    const blob = new Blob(["\uFEFF" + csvLines.join("\r\n")], { type: "text/csv;charset=utf-8;" });
+    const url = URL.createObjectURL(blob);
+    const link = document.createElement("a");
+    link.href = url;
+    link.download = `cctvcomshop-ventas-${activeHistoryPeriod}-${getCaracasDateKey()}.csv`;
+    document.body.append(link);
+    link.click();
+    link.remove();
+    URL.revokeObjectURL(url);
+    setMessage(dashboardMessage, `Historial exportado (${rows.length} venta(s)).`, "success");
+  }
+
   function renderSalesHistory() {
     if (!historySalesTable) return;
     const range = getHistoryRange(activeHistoryPeriod);
     historyPeriodLabel.textContent = range.label;
-    const filteredSales = sales.filter((sale) => {
-      if (!range.from || !range.to) return true;
-      return sale.sale_date >= range.from && sale.sale_date <= range.to;
-    });
+    const filteredSales = getFilteredHistorySales();
 
     const totalUnits = filteredSales.reduce((sum, sale) => sum + Number(sale.quantity || 0), 0);
     const totalRevenue = filteredSales.reduce((sum, sale) => sum + Number(sale.total_usd || 0), 0);
@@ -619,7 +759,21 @@
       statusCell.append(badge);
       const totalCell = document.createElement("td");
       setDualCell(totalCell, Number(sale.total_usd || 0));
-      row.append(dateCell, productCell, customerCell, qtyCell, channelCell, statusCell, totalCell);
+      const actionsCell = document.createElement("td");
+      const actions = document.createElement("div");
+      actions.className = "history-row-actions";
+      const invoiceBtn = document.createElement("button");
+      invoiceBtn.type = "button";
+      invoiceBtn.textContent = "Factura";
+      invoiceBtn.addEventListener("click", () => openSaleInvoice(sale));
+      const returnBtn = document.createElement("button");
+      returnBtn.type = "button";
+      returnBtn.className = "return-button";
+      returnBtn.textContent = "Devolver";
+      returnBtn.addEventListener("click", () => deleteSale(sale));
+      actions.append(invoiceBtn, returnBtn);
+      actionsCell.append(actions);
+      row.append(dateCell, productCell, customerCell, qtyCell, channelCell, statusCell, totalCell, actionsCell);
       historySalesTable.append(row);
     }
   }
@@ -1452,6 +1606,26 @@
 
   if (catalogSearch) catalogSearch.addEventListener("input", renderProducts);
   if (catalogCategoryFilter) catalogCategoryFilter.addEventListener("change", renderProducts);
+
+  if (historySearch) historySearch.addEventListener("input", renderSalesHistory);
+  if (historyStatusFilter) historyStatusFilter.addEventListener("change", renderSalesHistory);
+  if (historyChannelFilter) historyChannelFilter.addEventListener("change", renderSalesHistory);
+  if (exportHistoryCsvButton) exportHistoryCsvButton.addEventListener("click", exportHistoryCsv);
+  if (newSaleFromHistoryButton) newSaleFromHistoryButton.addEventListener("click", openPostSaleDrawer);
+  if (saleInvoiceClose) saleInvoiceClose.addEventListener("click", closeSaleInvoice);
+  if (saleInvoiceBackdrop) saleInvoiceBackdrop.addEventListener("click", closeSaleInvoice);
+  if (invoicePrintButton) invoicePrintButton.addEventListener("click", printSaleInvoice);
+  if (invoiceReturnButton) {
+    invoiceReturnButton.addEventListener("click", async () => {
+      if (!activeInvoiceSale) return;
+      const saleToReturn = activeInvoiceSale;
+      closeSaleInvoice();
+      await deleteSale(saleToReturn);
+    });
+  }
+  document.addEventListener("keydown", (event) => {
+    if (event.key === "Escape" && saleInvoiceModal && !saleInvoiceModal.hidden) closeSaleInvoice();
+  });
 
   if (productDetailClose) productDetailClose.addEventListener("click", closeProductDetail);
   if (productDetailBackdrop) productDetailBackdrop.addEventListener("click", closeProductDetail);

@@ -165,16 +165,39 @@
               <section id="salesHistoryPanel" class="panel sales-history-panel" aria-labelledby="salesHistoryTitle">
                 <div class="section-heading sales-history-header">
                   <div>
-                    <p class="eyebrow">REGISTRO DE VENTAS</p>
+                    <p class="eyebrow">PUNTO DE VENTA Y REGISTRO</p>
                     <h2 id="salesHistoryTitle">Historial de ventas</h2>
                   </div>
-                  <div class="history-tabs" role="tablist" aria-label="Periodo del historial de ventas">
-                    <button class="history-tab is-active" type="button" data-history-period="day" aria-selected="true">Diario</button>
-                    <button class="history-tab" type="button" data-history-period="week" aria-selected="false">Semanal</button>
-                    <button class="history-tab" type="button" data-history-period="month" aria-selected="false">Mensual</button>
-                    <button class="history-tab" type="button" data-history-period="year" aria-selected="false">Anual</button>
-                    <button class="history-tab" type="button" data-history-period="all" aria-selected="false">Todo</button>
+                  <div class="history-header-actions">
+                    <div class="history-tabs" role="tablist" aria-label="Periodo del historial de ventas">
+                      <button class="history-tab is-active" type="button" data-history-period="day" aria-selected="true">Diario</button>
+                      <button class="history-tab" type="button" data-history-period="week" aria-selected="false">Semanal</button>
+                      <button class="history-tab" type="button" data-history-period="month" aria-selected="false">Mensual</button>
+                      <button class="history-tab" type="button" data-history-period="year" aria-selected="false">Anual</button>
+                      <button class="history-tab" type="button" data-history-period="all" aria-selected="false">Todo</button>
+                    </div>
                   </div>
+                </div>
+                <div class="history-toolbar">
+                  <input id="historySearch" class="history-search" type="search" placeholder="Buscar por cliente, producto o contacto…" aria-label="Buscar en historial de ventas" />
+                  <select id="historyStatusFilter" class="history-select" aria-label="Filtrar por estado">
+                    <option value="">Todos los estados</option>
+                    <option value="sold">Vendida</option>
+                    <option value="delivered">Entregada</option>
+                    <option value="follow_up">Seguimiento</option>
+                    <option value="completed">Completada</option>
+                    <option value="warranty">Garantía</option>
+                  </select>
+                  <select id="historyChannelFilter" class="history-select" aria-label="Filtrar por canal">
+                    <option value="">Todos los canales</option>
+                    <option value="whatsapp">WhatsApp</option>
+                    <option value="instagram">Instagram</option>
+                    <option value="web">Web</option>
+                    <option value="walk_in">Presencial</option>
+                    <option value="other">Otro</option>
+                  </select>
+                  <button id="exportHistoryCsvButton" class="button button-secondary" type="button">Exportar CSV</button>
+                  <button id="newSaleFromHistoryButton" class="button button-primary" type="button">+ Nueva venta</button>
                 </div>
                 <p id="historyPeriodLabel" class="history-period-label">Mostrando ventas de hoy.</p>
                 <div class="history-summary-grid" aria-label="Totales del historial de ventas">
@@ -195,6 +218,7 @@
                         <th>Canal</th>
                         <th>Estado</th>
                         <th>Total</th>
+                        <th>Acciones</th>
                       </tr>
                     </thead>
                     <tbody id="historySalesTable"></tbody>
@@ -255,6 +279,64 @@
                       <button id="detailEditProduct" class="button button-secondary" type="button" hidden>Editar producto</button>
                     </div>
                   </div>
+                </div>
+              </div>
+              <div id="saleInvoiceBackdrop" class="product-detail-backdrop" hidden></div>
+              <div id="saleInvoiceModal" class="sale-invoice-modal" role="dialog" aria-modal="true" aria-labelledby="invoiceModalTitle" hidden>
+                <button id="saleInvoiceClose" class="drawer-close detail-close" type="button" aria-label="Cerrar comprobante">×</button>
+                <div class="invoice-sheet">
+                  <div class="invoice-header">
+                    <div>
+                      <p class="eyebrow">CCTVCOMSHOP · cctvcom.work.gd</p>
+                      <h2 id="invoiceModalTitle">Comprobante de venta</h2>
+                      <p class="invoice-ref">Ref.: <strong id="invoiceRefCode">—</strong></p>
+                    </div>
+                    <div class="invoice-meta">
+                      <span>Fecha: <strong id="invoiceDate">—</strong></span>
+                      <span>Canal: <strong id="invoiceChannel">—</strong></span>
+                      <span id="invoiceStatusBadge" class="sale-status">—</span>
+                    </div>
+                  </div>
+                  <div class="invoice-buyer-box">
+                    <h3>Datos del comprador</h3>
+                    <div class="invoice-buyer-grid">
+                      <div><span>Nombre</span><strong id="invoiceBuyerName">—</strong></div>
+                      <div><span>Contacto</span><strong id="invoiceBuyerContact">—</strong></div>
+                    </div>
+                  </div>
+                  <div class="table-wrap invoice-table-wrap">
+                    <table>
+                      <thead>
+                        <tr>
+                          <th>Producto</th>
+                          <th>Cant.</th>
+                          <th>Precio unit.</th>
+                          <th>Total</th>
+                        </tr>
+                      </thead>
+                      <tbody id="invoiceItemsBody"></tbody>
+                    </table>
+                  </div>
+                  <div class="invoice-totals">
+                    <div class="invoice-total-row invoice-grand-total">
+                      <span>Total pagado</span>
+                      <div id="invoiceGrandTotal">$0.00</div>
+                    </div>
+                    <div class="invoice-total-row invoice-admin-profit">
+                      <span>Ganancia estimada (solo admin)</span>
+                      <strong id="invoiceProfit">$0.00</strong>
+                    </div>
+                  </div>
+                  <div id="invoiceNotesWrap" class="invoice-notes" hidden>
+                    <span>Notas</span>
+                    <p id="invoiceNotes"></p>
+                  </div>
+                  <p class="invoice-disclaimer">Comprobante interno / nota de venta. No constituye factura fiscal homologada.</p>
+                </div>
+                <div class="invoice-actions">
+                  <button id="invoicePrintButton" class="button button-primary" type="button">Imprimir / PDF</button>
+                  <a id="invoiceWhatsappLink" class="button button-whatsapp" href="#" target="_blank" rel="noopener noreferrer" hidden>Enviar por WhatsApp</a>
+                  <button id="invoiceReturnButton" class="button button-danger" type="button">Devolver al stock</button>
                 </div>
               </div>
             </section>
