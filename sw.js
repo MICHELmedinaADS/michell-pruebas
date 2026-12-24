@@ -1,4 +1,4 @@
-const CACHE_NAME = "cctvcomshop-shell-v2";
+const CACHE_NAME = "cctvcomshop-shell-v3";
 const STATIC_ASSETS = [
   "./",
   "./index.html",
@@ -10,8 +10,8 @@ const STATIC_ASSETS = [
   "./assets/apple-touch-icon.png",
   "./assets/icon-192.png",
   "./assets/icon-512.png",
-  "./assets/hero-ptz.jpg",
-  "./assets/bento-cctv.jpg",
+  "./assets/hero-ecommerce.jpg",
+  "./assets/bento-catalog.jpg",
   "./assets/bento-commerce.jpg"
 ];
 

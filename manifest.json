@@ -1,7 +1,7 @@
 {
   "name": "CCTVComShop",
   "short_name": "CCTVComShop",
-  "description": "Catálogo de productos, sistemas de seguridad CCTV y panel administrativo CCTVComShop.",
+  "description": "Tienda online, catálogo de productos y panel administrativo CCTVComShop.",
   "lang": "es",
   "start_url": "./index.html",
   "scope": "./",
