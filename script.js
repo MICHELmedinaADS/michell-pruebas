@@ -111,6 +111,9 @@
   const passwordInput = document.getElementById("accountPassword");
   const submitButton = document.getElementById("accountSubmitButton");
   const signUpButton = document.getElementById("signUpButton");
+  const authTabLogin = document.getElementById("authTabLogin");
+  const authTabRegister = document.getElementById("authTabRegister");
+  const authModalEl = document.getElementById("authModal");
   const oauthButtons = document.querySelectorAll("[data-oauth-provider]");
   const kycForm = document.getElementById("accountKycForm");
   const kycEditToggleBtn = document.getElementById("kycEditToggleBtn");
@@ -145,32 +148,37 @@
     }
   }
 
-  function bindPreview(inputEl, imgEl, onSelect) {
+  function bindPreview(inputEl, imgEl, onSelect, statusEl) {
     inputEl?.addEventListener("change", () => {
       const f = inputEl.files?.[0] || null;
       if (typeof onSelect === "function") onSelect(f);
       if (f && imgEl) {
         const reader = new FileReader();
-        reader.onload = () => { imgEl.src = String(reader.result || ""); imgEl.hidden = false; };
+        reader.onload = () => {
+          const src = String(reader.result || "");
+          if (window.CCTVSHOP_SELFIE_GUIDE?.setKycCardPreview) {
+            window.CCTVSHOP_SELFIE_GUIDE.setKycCardPreview(imgEl, src, statusEl);
+          } else {
+            imgEl.src = src;
+            imgEl.hidden = false;
+          }
+        };
         reader.readAsDataURL(f);
       } else if (imgEl) {
-        imgEl.hidden = true;
+        window.CCTVSHOP_SELFIE_GUIDE?.setKycCardPreview?.(imgEl, "", statusEl);
       }
     });
   }
   bindPreview(cedulaFileInput, cedulaPreview);
   bindPreview(selfieFileInput, selfiePreview, (f) => { if (f) capturedSelfieFile = f; });
-  bindPreview(kycCedulaFile, kycCedulaPreview);
-  bindPreview(kycSelfieFile, kycSelfiePreview, (f) => { if (f) capturedKycSelfieFile = f; });
+  bindPreview(kycCedulaFile, kycCedulaPreview, null, kycCedulaStatus);
+  bindPreview(kycSelfieFile, kycSelfiePreview, (f) => { if (f) capturedKycSelfieFile = f; }, kycSelfieStatus);
 
   kycSelfieGuideBtn?.addEventListener("click", () => {
     window.CCTVSHOP_SELFIE_GUIDE?.openSelfieGuide({
       onCapture: (file, dataUrl) => {
         capturedKycSelfieFile = file;
-        if (kycSelfiePreview) {
-          kycSelfiePreview.src = dataUrl;
-          kycSelfiePreview.hidden = false;
-        }
+        window.CCTVSHOP_SELFIE_GUIDE?.setKycCardPreview?.(kycSelfiePreview, dataUrl, kycSelfieStatus);
         setAuthMessage("Selfie capturada. Pulsa «Guardar registro y verificación».", "success");
       }
     });
@@ -179,17 +187,15 @@
   kycEditToggleBtn?.addEventListener("click", () => {
     if (!kycForm) return;
     kycForm.hidden = !kycForm.hidden;
+    authModalEl?.classList.toggle("is-expanded", !kycForm.hidden);
   });
 
   selfieGuideBtn?.addEventListener("click", () => {
     window.CCTVSHOP_SELFIE_GUIDE?.openSelfieGuide({
       onCapture: (file, dataUrl) => {
         capturedSelfieFile = file;
-        if (selfiePreview) {
-          selfiePreview.src = dataUrl;
-          selfiePreview.hidden = false;
-        }
-        setAuthMessage("Selfie capturada correctamente.", "success");
+        window.CCTVSHOP_SELFIE_GUIDE?.setKycCardPreview?.(selfiePreview, dataUrl);
+        setAuthMessage("Selfie verificada y lista para tu registro.", "success");
       }
     });
   });
@@ -197,14 +203,20 @@
   function setRegistrationMode(enabled) {
     isRegistration = enabled;
     registrationFields.hidden = !enabled;
+    authTabLogin?.classList.toggle("is-active", !enabled);
+    authTabRegister?.classList.toggle("is-active", enabled);
+    authModalEl?.classList.toggle("is-expanded", enabled);
     nameInput.required = enabled;
     phoneInput.required = enabled;
     if (cedulaInput) cedulaInput.required = enabled;
     if (addressInput) addressInput.required = enabled;
-    submitButton.textContent = enabled ? "Crear cuenta" : "Iniciar sesión";
+    submitButton.textContent = enabled ? "Crear cuenta verificada" : "Iniciar sesión";
     signUpButton.textContent = enabled ? "Ya tengo cuenta" : "Crear cuenta";
     passwordInput.autocomplete = enabled ? "new-password" : "current-password";
   }
+
+  authTabLogin?.addEventListener("click", () => { setRegistrationMode(false); setAuthMessage(""); });
+  authTabRegister?.addEventListener("click", () => { setRegistrationMode(true); setAuthMessage(""); });
 
   async function getUserRole(user) {
     const { data: admin, error: adminError } = await supabaseClient
@@ -280,7 +292,14 @@
     const needsKyc = !p.phone || !p.cedula || !p.address || !p.cedula_photo_path || !p.selfie_path;
     window.CCTVSHOP_NEEDS_KYC = needsKyc;
     kycForm.hidden = !needsKyc;
+    authModalEl?.classList.toggle("is-expanded", needsKyc);
     if (kycEditToggleBtn) kycEditToggleBtn.hidden = needsKyc;
+    window.CCTVSHOP_SELFIE_GUIDE?.hydrateSavedKycPreviews?.(supabaseClient, p, {
+      cedulaImg: kycCedulaPreview,
+      cedulaStatus: kycCedulaStatus,
+      selfieImg: kycSelfiePreview,
+      selfieStatus: kycSelfieStatus
+    });
     return needsKyc;
   }
 

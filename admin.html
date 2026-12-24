@@ -599,8 +599,9 @@
                 <table>
                   <thead>
                     <tr>
-                      <th>Nombre / ID</th>
+                      <th>Usuario / Datos</th>
                       <th>Teléfono</th>
+                      <th>Fotos KYC (Cédula / Selfie)</th>
                       <th>Rol</th>
                       <th>Acciones</th>
                     </tr>
@@ -660,6 +661,37 @@
           </details>
           <details class="sales-list-disclosure" open><summary>Ventas registradas</summary><div id="salesEmpty" class="empty-state" hidden>Aún no hay ventas registradas.</div><div id="salesList" class="sales-list"></div></details>
         </aside>
+        <div id="userKycBackdrop" class="product-detail-backdrop" hidden></div>
+        <div id="userKycModal" class="product-detail-modal user-kyc-modal" role="dialog" aria-modal="true" aria-labelledby="userKycTitle" hidden>
+          <button id="userKycClose" class="detail-close" type="button" aria-label="Cerrar expediente de usuario">×</button>
+          <div class="user-kyc-head">
+            <p class="eyebrow">EXPEDIENTE DE VERIFICACIÓN</p>
+            <h2 id="userKycTitle">Usuario</h2>
+            <p id="userKycMeta" class="user-kyc-meta"></p>
+          </div>
+          <div class="user-kyc-grid">
+            <article class="user-kyc-card">
+              <div class="user-kyc-card-head">
+                <strong>Documento de identidad (Cédula)</strong>
+                <a id="userKycCedulaLink" class="button button-secondary" href="#" target="_blank" rel="noopener noreferrer" hidden>Abrir en navegador ↗</a>
+              </div>
+              <div class="user-kyc-frame">
+                <img id="userKycCedulaImg" alt="Foto de cédula del usuario" hidden />
+                <p id="userKycCedulaEmpty" class="user-kyc-empty">El usuario aún no ha subido foto de su cédula.</p>
+              </div>
+            </article>
+            <article class="user-kyc-card">
+              <div class="user-kyc-card-head">
+                <strong>Biometría facial (Selfie)</strong>
+                <a id="userKycSelfieLink" class="button button-secondary" href="#" target="_blank" rel="noopener noreferrer" hidden>Abrir en navegador ↗</a>
+              </div>
+              <div class="user-kyc-frame">
+                <img id="userKycSelfieImg" alt="Selfie de verificación del usuario" hidden />
+                <p id="userKycSelfieEmpty" class="user-kyc-empty">El usuario aún no ha subido su selfie de verificación.</p>
+              </div>
+            </article>
+          </div>
+        </div>
       </section>
     </main>
   </body>

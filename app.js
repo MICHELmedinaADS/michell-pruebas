@@ -905,9 +905,11 @@
     const img = document.getElementById("appRegCedulaPreview");
     if (f && img) {
       const r = new FileReader();
-      r.onload = () => { img.src = String(r.result || ""); img.hidden = false; };
+      r.onload = () => {
+        window.CCTVSHOP_SELFIE_GUIDE?.setKycCardPreview?.(img, String(r.result || ""));
+      };
       r.readAsDataURL(f);
-    } else if (img) img.hidden = true;
+    } else if (img) window.CCTVSHOP_SELFIE_GUIDE?.setKycCardPreview?.(img, "");
   });
 
   document.getElementById("appRegSelfieFile")?.addEventListener("change", (e) => {
@@ -916,9 +918,11 @@
     const img = document.getElementById("appRegSelfiePreview");
     if (f && img) {
       const r = new FileReader();
-      r.onload = () => { img.src = String(r.result || ""); img.hidden = false; };
+      r.onload = () => {
+        window.CCTVSHOP_SELFIE_GUIDE?.setKycCardPreview?.(img, String(r.result || ""));
+      };
       r.readAsDataURL(f);
-    } else if (img) img.hidden = true;
+    } else if (img) window.CCTVSHOP_SELFIE_GUIDE?.setKycCardPreview?.(img, "");
   });
 
   document.getElementById("appRegSelfieGuideBtn")?.addEventListener("click", () => {
@@ -926,11 +930,8 @@
       onCapture: (file, dataUrl) => {
         capturedAppSelfieFile = file;
         const img = document.getElementById("appRegSelfiePreview");
-        if (img) {
-          img.src = dataUrl;
-          img.hidden = false;
-        }
-        showToast("Selfie capturada correctamente.", "success");
+        window.CCTVSHOP_SELFIE_GUIDE?.setKycCardPreview?.(img, dataUrl);
+        showToast("Selfie verificada y lista.", "success");
       }
     });
   });
@@ -1027,6 +1028,12 @@
     if (kycAlert) kycAlert.hidden = !needsKyc;
     if (cedStatus) cedStatus.hidden = !profile.cedula_photo_path;
     if (selfStatus) selfStatus.hidden = !profile.selfie_path;
+    window.CCTVSHOP_SELFIE_GUIDE?.hydrateSavedKycPreviews?.(supabaseClient, profile, {
+      cedulaImg: document.getElementById("appProfCedulaPreview"),
+      cedulaStatus: cedStatus,
+      selfieImg: document.getElementById("appProfSelfiePreview"),
+      selfieStatus: selfStatus
+    });
     if (needsKyc) {
       switchTab("account");
     }
@@ -1131,22 +1138,28 @@
   document.getElementById("appProfCedulaFile")?.addEventListener("change", (e) => {
     const f = e.target.files?.[0];
     const img = document.getElementById("appProfCedulaPreview");
+    const st = document.getElementById("appProfCedulaStatus");
     if (f && img) {
       const r = new FileReader();
-      r.onload = () => { img.src = String(r.result || ""); img.hidden = false; };
+      r.onload = () => {
+        window.CCTVSHOP_SELFIE_GUIDE?.setKycCardPreview?.(img, String(r.result || ""), st);
+      };
       r.readAsDataURL(f);
-    } else if (img) img.hidden = true;
+    } else if (img) window.CCTVSHOP_SELFIE_GUIDE?.setKycCardPreview?.(img, "", st);
   });
 
   document.getElementById("appProfSelfieFile")?.addEventListener("change", (e) => {
     const f = e.target.files?.[0] || null;
     if (f) capturedProfSelfieFile = f;
     const img = document.getElementById("appProfSelfiePreview");
+    const st = document.getElementById("appProfSelfieStatus");
     if (f && img) {
       const r = new FileReader();
-      r.onload = () => { img.src = String(r.result || ""); img.hidden = false; };
+      r.onload = () => {
+        window.CCTVSHOP_SELFIE_GUIDE?.setKycCardPreview?.(img, String(r.result || ""), st);
+      };
       r.readAsDataURL(f);
-    } else if (img) img.hidden = true;
+    } else if (img) window.CCTVSHOP_SELFIE_GUIDE?.setKycCardPreview?.(img, "", st);
   });
 
   document.getElementById("appProfSelfieGuideBtn")?.addEventListener("click", () => {
@@ -1154,11 +1167,9 @@
       onCapture: (file, dataUrl) => {
         capturedProfSelfieFile = file;
         const img = document.getElementById("appProfSelfiePreview");
-        if (img) {
-          img.src = dataUrl;
-          img.hidden = false;
-        }
-        showToast("Selfie capturada. Pulsa «Guardar datos y verificación».", "success");
+        const st = document.getElementById("appProfSelfieStatus");
+        window.CCTVSHOP_SELFIE_GUIDE?.setKycCardPreview?.(img, dataUrl, st);
+        showToast("Selfie verificada. Pulsa «Guardar datos y verificación».", "success");
       }
     });
   });

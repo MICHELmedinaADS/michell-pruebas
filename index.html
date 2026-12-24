@@ -429,39 +429,88 @@
       </div>
       <p id="authModalMessage" class="auth-modal-message" role="status" aria-live="polite" hidden></p>
       <form id="accountForm" class="auth-form">
+        <div class="auth-seg-tabs" role="tablist" aria-label="Modo de acceso">
+          <button id="authTabLogin" class="auth-seg-tab is-active" type="button">Iniciar sesión</button>
+          <button id="authTabRegister" class="auth-seg-tab" type="button">Crear cuenta</button>
+        </div>
+
         <div id="accountRegistrationFields" class="auth-reg-fields" hidden>
-          <label for="accountName">Nombre completo</label>
-          <input id="accountName" name="full_name" type="text" maxlength="120" autocomplete="name" placeholder="Tu nombre y apellido" />
-          <div class="form-two">
-            <div>
-              <label for="accountPhone">Teléfono / WhatsApp</label>
-              <input id="accountPhone" name="phone" type="tel" maxlength="40" autocomplete="tel" placeholder="Ej. 0412-0000000" />
+          <div class="reg-section-block">
+            <div class="reg-section-head">
+              <span class="reg-section-tag"><i></i> Datos principales</span>
+              <span class="reg-section-sub">Perfil verificado</span>
             </div>
-            <div>
-              <label for="accountCedula">Cédula</label>
-              <input id="accountCedula" name="cedula" type="text" maxlength="30" placeholder="Ej. V-12345678" />
+            <label for="accountName">Nombre y apellido</label>
+            <input id="accountName" name="full_name" type="text" maxlength="120" autocomplete="name" placeholder="Ej. Alejandro Martínez" />
+            <div class="form-two">
+              <div>
+                <label for="accountPhone">Teléfono / WhatsApp</label>
+                <input id="accountPhone" name="phone" type="tel" maxlength="40" autocomplete="tel" placeholder="0412-0000000" />
+              </div>
+              <div>
+                <label for="accountCedula">Cédula de identidad</label>
+                <input id="accountCedula" name="cedula" type="text" maxlength="30" placeholder="V-12345678" />
+              </div>
             </div>
-          </div>
-          <label for="accountAddress">Dirección</label>
-          <input id="accountAddress" name="address" type="text" maxlength="300" autocomplete="street-address" placeholder="Ciudad, sector o dirección" />
-
-          <div class="kyc-box">
-            <label for="accountCedulaFile">Foto de la cédula</label>
-            <div class="kyc-row-actions">
-              <input id="accountCedulaFile" type="file" accept="image/*" capture="environment" />
-              <img id="accountCedulaPreview" class="kyc-preview" alt="Vista previa de cédula" hidden />
-            </div>
+            <label for="accountAddress">Dirección principal</label>
+            <input id="accountAddress" name="address" type="text" maxlength="300" autocomplete="street-address" placeholder="Ciudad, zona o dirección de entrega" />
           </div>
 
-          <div class="kyc-box">
-            <label for="accountSelfieFile">Selfie de verificación (subir o guía en vivo)</label>
-            <div class="kyc-row-actions">
-              <button id="accountSelfieGuideBtn" class="kyc-guide-btn" type="button">📷 Selfie guiada (Quieto / Derecha / Izquierda)</button>
-              <input id="accountSelfieFile" type="file" accept="image/*" capture="user" />
-              <img id="accountSelfiePreview" class="kyc-preview" alt="Vista previa de selfie" hidden />
+          <div class="reg-section-block">
+            <div class="reg-section-head">
+              <span class="reg-section-tag"><i></i> Verificación biométrica</span>
+              <span class="reg-section-sub">Cédula + Selfie</span>
+            </div>
+
+            <div class="kyc-cards-grid">
+              <div class="kyc-media-card">
+                <div class="kyc-card-top">
+                  <span class="kyc-card-step">01 · Documento</span>
+                  <span class="kyc-pending-pill">Requerido</span>
+                </div>
+                <label class="kyc-viewport" for="accountCedulaFile" style="margin:0;">
+                  <span class="kyc-empty-state">
+                    <span class="kyc-icon-ring" aria-hidden="true">
+                      <svg viewBox="0 0 24 24" width="19" height="19" fill="none" stroke="currentColor" stroke-width="1.9" stroke-linecap="round" stroke-linejoin="round"><rect x="3" y="5" width="18" height="14" rx="2.5"/><circle cx="9" cy="11" r="2"/><path d="M6.5 16c.6-1.4 1.6-2 2.5-2s1.9.6 2.5 2"/><line x1="14" y1="10" x2="18" y2="10"/><line x1="14" y1="14" x2="17" y2="14"/></svg>
+                    </span>
+                    <span class="kyc-empty-title">Foto de cédula</span>
+                    <span class="kyc-empty-hint">Toca para capturar o subir</span>
+                  </span>
+                  <img id="accountCedulaPreview" class="kyc-preview" alt="Vista previa de cédula" hidden />
+                  <span class="kyc-preview-caption"><span>✓ Cédula lista</span><span>Cambiar</span></span>
+                </label>
+                <input id="accountCedulaFile" class="kyc-file-hidden" type="file" accept="image/*" capture="environment" />
+                <div class="kyc-card-actions">
+                  <label class="kyc-action-btn" for="accountCedulaFile" style="margin:0;">Subir o tomar foto</label>
+                </div>
+              </div>
+
+              <div class="kyc-media-card">
+                <div class="kyc-card-top">
+                  <span class="kyc-card-step">02 · Biometría</span>
+                  <span class="kyc-pending-pill">En vivo</span>
+                </div>
+                <div class="kyc-viewport" data-trigger-btn="accountSelfieGuideBtn">
+                  <span class="kyc-empty-state">
+                    <span class="kyc-icon-ring" aria-hidden="true">
+                      <svg viewBox="0 0 24 24" width="19" height="19" fill="none" stroke="currentColor" stroke-width="1.9" stroke-linecap="round" stroke-linejoin="round"><path d="M4 8V6a2 2 0 0 1 2-2h2"/><path d="M16 4h2a2 2 0 0 1 2 2v2"/><path d="M20 16v2a2 2 0 0 1-2 2h-2"/><path d="M8 20H6a2 2 0 0 1-2-2v-2"/><circle cx="12" cy="10" r="2.6"/><path d="M8.5 16.5c.9-1.8 2.1-2.6 3.5-2.6s2.6.8 3.5 2.6"/></svg>
+                    </span>
+                    <span class="kyc-empty-title">Selfie verificada</span>
+                    <span class="kyc-empty-hint">Quieto · Derecha · Izquierda</span>
+                  </span>
+                  <img id="accountSelfiePreview" class="kyc-preview" alt="Vista previa de selfie" hidden />
+                  <span class="kyc-preview-caption"><span>✓ Selfie lista</span><span>Repetir</span></span>
+                </div>
+                <input id="accountSelfieFile" class="kyc-file-hidden" type="file" accept="image/*" capture="user" />
+                <div class="kyc-card-actions is-dual">
+                  <button id="accountSelfieGuideBtn" class="kyc-action-btn is-primary" type="button">Escaneo guiado</button>
+                  <label class="kyc-action-btn" for="accountSelfieFile" style="margin:0;">Subir</label>
+                </div>
+              </div>
             </div>
           </div>
         </div>
+
         <label for="accountEmail">Correo electrónico</label>
         <input id="accountEmail" name="email" type="email" autocomplete="email" placeholder="tu@correo.com" required />
         <label for="accountPassword">Contraseña</label>
@@ -479,44 +528,82 @@
 
       <form id="accountKycForm" class="auth-form" hidden>
         <div id="kycPromptBanner" class="kyc-alert-banner">
-          <strong>Completa tus datos principales y verificación</strong><br />
-          Guarda tus datos, foto de cédula y selfie guiada para dejar tu cuenta 100% verificada.
-        </div>
-        <label for="kycName">Nombre completo</label>
-        <input id="kycName" type="text" maxlength="120" required />
-        <div class="form-two">
-          <div>
-            <label for="kycPhone">Teléfono / WhatsApp</label>
-            <input id="kycPhone" type="tel" maxlength="40" placeholder="Ej. 0412-0000000" required />
-          </div>
-          <div>
-            <label for="kycCedula">Cédula</label>
-            <input id="kycCedula" type="text" maxlength="30" placeholder="Ej. V-12345678" required />
-          </div>
-        </div>
-        <label for="kycAddress">Dirección</label>
-        <input id="kycAddress" type="text" maxlength="300" placeholder="Ciudad, sector o dirección" required />
-
-        <div class="kyc-box">
-          <div class="kyc-row-actions">
-            <label for="kycCedulaFile" style="margin:0;">Foto de la cédula</label>
-            <span id="kycCedulaStatus" class="kyc-status-pill" hidden>✓ Guardada</span>
-          </div>
-          <div class="kyc-row-actions">
-            <input id="kycCedulaFile" type="file" accept="image/*" capture="environment" />
-            <img id="kycCedulaPreview" class="kyc-preview" alt="Vista previa de cédula" hidden />
-          </div>
+          <strong>Completa tu expediente de cliente verificado</strong><br />
+          Registra tus datos principales junto a tu documento de identidad y selfie biométrica.
         </div>
 
-        <div class="kyc-box">
-          <div class="kyc-row-actions">
-            <label for="kycSelfieFile" style="margin:0;">Selfie de verificación</label>
-            <span id="kycSelfieStatus" class="kyc-status-pill" hidden>✓ Guardada</span>
+        <div class="reg-section-block">
+          <div class="reg-section-head">
+            <span class="reg-section-tag"><i></i> Datos principales</span>
+            <span class="reg-section-sub">Sincronizado</span>
           </div>
-          <div class="kyc-row-actions">
-            <button id="kycSelfieGuideBtn" class="kyc-guide-btn" type="button">📷 Selfie guiada (Quieto / Derecha / Izquierda)</button>
-            <input id="kycSelfieFile" type="file" accept="image/*" capture="user" />
-            <img id="kycSelfiePreview" class="kyc-preview" alt="Vista previa de selfie" hidden />
+          <label for="kycName">Nombre y apellido</label>
+          <input id="kycName" type="text" maxlength="120" required />
+          <div class="form-two">
+            <div>
+              <label for="kycPhone">Teléfono / WhatsApp</label>
+              <input id="kycPhone" type="tel" maxlength="40" placeholder="0412-0000000" required />
+            </div>
+            <div>
+              <label for="kycCedula">Cédula de identidad</label>
+              <input id="kycCedula" type="text" maxlength="30" placeholder="V-12345678" required />
+            </div>
+          </div>
+          <label for="kycAddress">Dirección principal</label>
+          <input id="kycAddress" type="text" maxlength="300" placeholder="Ciudad, zona o dirección de entrega" required />
+        </div>
+
+        <div class="reg-section-block">
+          <div class="reg-section-head">
+            <span class="reg-section-tag"><i></i> Verificación biométrica</span>
+            <span class="reg-section-sub">Cédula + Selfie</span>
+          </div>
+
+          <div class="kyc-cards-grid">
+            <div class="kyc-media-card">
+              <div class="kyc-card-top">
+                <span class="kyc-card-step">01 · Documento</span>
+                <span id="kycCedulaStatus" class="kyc-status-pill" hidden>✓ Guardada</span>
+              </div>
+              <label class="kyc-viewport" for="kycCedulaFile" style="margin:0;">
+                <span class="kyc-empty-state">
+                  <span class="kyc-icon-ring" aria-hidden="true">
+                    <svg viewBox="0 0 24 24" width="19" height="19" fill="none" stroke="currentColor" stroke-width="1.9" stroke-linecap="round" stroke-linejoin="round"><rect x="3" y="5" width="18" height="14" rx="2.5"/><circle cx="9" cy="11" r="2"/><path d="M6.5 16c.6-1.4 1.6-2 2.5-2s1.9.6 2.5 2"/><line x1="14" y1="10" x2="18" y2="10"/><line x1="14" y1="14" x2="17" y2="14"/></svg>
+                  </span>
+                  <span class="kyc-empty-title">Foto de cédula</span>
+                  <span class="kyc-empty-hint">Toca para capturar o subir</span>
+                </span>
+                <img id="kycCedulaPreview" class="kyc-preview" alt="Vista previa de cédula" hidden />
+                <span class="kyc-preview-caption"><span>✓ Cédula lista</span><span>Cambiar</span></span>
+              </label>
+              <input id="kycCedulaFile" class="kyc-file-hidden" type="file" accept="image/*" capture="environment" />
+              <div class="kyc-card-actions">
+                <label class="kyc-action-btn" for="kycCedulaFile" style="margin:0;">Subir o tomar foto</label>
+              </div>
+            </div>
+
+            <div class="kyc-media-card">
+              <div class="kyc-card-top">
+                <span class="kyc-card-step">02 · Biometría</span>
+                <span id="kycSelfieStatus" class="kyc-status-pill" hidden>✓ Guardada</span>
+              </div>
+              <div class="kyc-viewport" data-trigger-btn="kycSelfieGuideBtn">
+                <span class="kyc-empty-state">
+                  <span class="kyc-icon-ring" aria-hidden="true">
+                    <svg viewBox="0 0 24 24" width="19" height="19" fill="none" stroke="currentColor" stroke-width="1.9" stroke-linecap="round" stroke-linejoin="round"><path d="M4 8V6a2 2 0 0 1 2-2h2"/><path d="M16 4h2a2 2 0 0 1 2 2v2"/><path d="M20 16v2a2 2 0 0 1-2 2h-2"/><path d="M8 20H6a2 2 0 0 1-2-2v-2"/><circle cx="12" cy="10" r="2.6"/><path d="M8.5 16.5c.9-1.8 2.1-2.6 3.5-2.6s2.6.8 3.5 2.6"/></svg>
+                  </span>
+                  <span class="kyc-empty-title">Selfie verificada</span>
+                  <span class="kyc-empty-hint">Quieto · Derecha · Izquierda</span>
+                </span>
+                <img id="kycSelfiePreview" class="kyc-preview" alt="Vista previa de selfie" hidden />
+                <span class="kyc-preview-caption"><span>✓ Selfie lista</span><span>Repetir</span></span>
+              </div>
+              <input id="kycSelfieFile" class="kyc-file-hidden" type="file" accept="image/*" capture="user" />
+              <div class="kyc-card-actions is-dual">
+                <button id="kycSelfieGuideBtn" class="kyc-action-btn is-primary" type="button">Escaneo guiado</button>
+                <label class="kyc-action-btn" for="kycSelfieFile" style="margin:0;">Subir</label>
+              </div>
+            </div>
           </div>
         </div>
 

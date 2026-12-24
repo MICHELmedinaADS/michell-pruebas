@@ -992,13 +992,68 @@
     renderDashboardMetrics();
   }
 
+  let userDocUrls = new Map();
+  const userKycModal = document.getElementById("userKycModal");
+  const userKycBackdrop = document.getElementById("userKycBackdrop");
+  const userKycClose = document.getElementById("userKycClose");
+  const userKycTitle = document.getElementById("userKycTitle");
+  const userKycMeta = document.getElementById("userKycMeta");
+  const userKycCedulaImg = document.getElementById("userKycCedulaImg");
+  const userKycCedulaEmpty = document.getElementById("userKycCedulaEmpty");
+  const userKycCedulaLink = document.getElementById("userKycCedulaLink");
+  const userKycSelfieImg = document.getElementById("userKycSelfieImg");
+  const userKycSelfieEmpty = document.getElementById("userKycSelfieEmpty");
+  const userKycSelfieLink = document.getElementById("userKycSelfieLink");
+
+  function closeUserKycModal() {
+    if (userKycModal) userKycModal.hidden = true;
+    if (userKycBackdrop) userKycBackdrop.hidden = true;
+  }
+  userKycClose?.addEventListener("click", closeUserKycModal);
+  userKycBackdrop?.addEventListener("click", closeUserKycModal);
+
+  function openUserKycModal(profile, cedulaUrl, selfieUrl) {
+    if (!userKycModal || !userKycBackdrop) return;
+    const displayName = profile.full_name?.trim() || `Usuario ${String(profile.user_id || "").slice(0, 8)}`;
+    if (userKycTitle) userKycTitle.textContent = displayName;
+    const metaParts = [
+      profile.cedula ? `Cédula: ${profile.cedula}` : null,
+      profile.phone ? `Tel: ${profile.phone}` : null,
+      profile.address ? `Dirección: ${profile.address}` : null
+    ].filter(Boolean);
+    if (userKycMeta) userKycMeta.textContent = metaParts.join(" · ") || `ID: ${profile.user_id}`;
+
+    if (cedulaUrl) {
+      if (userKycCedulaImg) { userKycCedulaImg.src = cedulaUrl; userKycCedulaImg.hidden = false; }
+      if (userKycCedulaEmpty) userKycCedulaEmpty.hidden = true;
+      if (userKycCedulaLink) { userKycCedulaLink.href = cedulaUrl; userKycCedulaLink.hidden = false; }
+    } else {
+      if (userKycCedulaImg) { userKycCedulaImg.removeAttribute("src"); userKycCedulaImg.hidden = true; }
+      if (userKycCedulaEmpty) userKycCedulaEmpty.hidden = false;
+      if (userKycCedulaLink) userKycCedulaLink.hidden = true;
+    }
+
+    if (selfieUrl) {
+      if (userKycSelfieImg) { userKycSelfieImg.src = selfieUrl; userKycSelfieImg.hidden = false; }
+      if (userKycSelfieEmpty) userKycSelfieEmpty.hidden = true;
+      if (userKycSelfieLink) { userKycSelfieLink.href = selfieUrl; userKycSelfieLink.hidden = false; }
+    } else {
+      if (userKycSelfieImg) { userKycSelfieImg.removeAttribute("src"); userKycSelfieImg.hidden = true; }
+      if (userKycSelfieEmpty) userKycSelfieEmpty.hidden = false;
+      if (userKycSelfieLink) userKycSelfieLink.hidden = true;
+    }
+
+    userKycBackdrop.hidden = false;
+    userKycModal.hidden = false;
+  }
+
   async function loadUsers() {
     if (!usersTable || currentRole !== "admin") return;
     if (refreshUsersButton) refreshUsersButton.disabled = true;
-    setMessage(usersMessage, "Cargando perfiles de usuario…");
+    setMessage(usersMessage, "Cargando perfiles y documentos de usuario…");
     const { data, error } = await supabaseClient
       .from("profiles")
-      .select("user_id, full_name, phone, role")
+      .select("user_id, full_name, phone, cedula, address, rif, role, cedula_photo_path, selfie_path, documentation_path")
       .order("role", { ascending: true });
     if (refreshUsersButton) refreshUsersButton.disabled = false;
     if (error) {
@@ -1006,6 +1061,22 @@
       return;
     }
     userProfiles = data || [];
+    userDocUrls = new Map();
+    const docPaths = [...new Set(
+      userProfiles.flatMap((u) => [u.cedula_photo_path, u.selfie_path, u.documentation_path]).filter(Boolean)
+    )];
+    if (docPaths.length) {
+      try {
+        const { data: signed } = await supabaseClient.storage
+          .from("customer-documents")
+          .createSignedUrls(docPaths, 3600);
+        if (Array.isArray(signed)) {
+          signed.forEach((item) => {
+            if (item?.path && item?.signedUrl) userDocUrls.set(item.path, item.signedUrl);
+          });
+        }
+      } catch {}
+    }
     renderUsers();
     setMessage(usersMessage, "");
   }
@@ -1028,10 +1099,80 @@
     const roleLabels = { admin: "Administrador", employee: "Empleado", vendedor: "Vendedor", cliente: "Cliente", customer: "Cliente" };
     for (const profile of userProfiles) {
       const row = document.createElement("tr");
+      const displayName = profile.full_name?.trim() || `Usuario ${String(profile.user_id || "").slice(0, 8)}`;
+
       const nameCell = document.createElement("td");
-      nameCell.textContent = profile.full_name?.trim() || `Usuario ${String(profile.user_id || "").slice(0, 8)}`;
+      const nameStack = document.createElement("div");
+      nameStack.className = "user-name-stack";
+      const strongName = document.createElement("strong");
+      strongName.textContent = displayName;
+      const subMeta = document.createElement("small");
+      const metaBits = [
+        profile.cedula ? `C.I. ${profile.cedula}` : null,
+        profile.address ? profile.address : null
+      ].filter(Boolean);
+      subMeta.textContent = metaBits.join(" · ") || `ID: ${String(profile.user_id || "").slice(0, 8)}`;
+      nameStack.append(strongName, subMeta);
+      nameCell.append(nameStack);
+
       const phoneCell = document.createElement("td");
       phoneCell.textContent = profile.phone || "—";
+
+      const kycCell = document.createElement("td");
+      const kycWrap = document.createElement("div");
+      kycWrap.className = "kyc-admin-cell";
+      const cedulaPath = profile.cedula_photo_path || profile.documentation_path || "";
+      const selfiePath = profile.selfie_path || "";
+      const cedulaUrl = cedulaPath ? userDocUrls.get(cedulaPath) : null;
+      const selfieUrl = selfiePath ? userDocUrls.get(selfiePath) : null;
+
+      if (cedulaUrl) {
+        const aCed = document.createElement("a");
+        aCed.className = "kyc-admin-chip";
+        aCed.href = cedulaUrl;
+        aCed.target = "_blank";
+        aCed.rel = "noopener noreferrer";
+        aCed.title = "Abrir foto de la cédula directamente en el navegador";
+        const thumb = document.createElement("img");
+        thumb.src = cedulaUrl;
+        thumb.alt = "Cédula";
+        const lbl = document.createElement("span");
+        lbl.textContent = "Cédula ↗";
+        aCed.append(thumb, lbl);
+        kycWrap.append(aCed);
+      }
+
+      if (selfieUrl) {
+        const aSelf = document.createElement("a");
+        aSelf.className = "kyc-admin-chip";
+        aSelf.href = selfieUrl;
+        aSelf.target = "_blank";
+        aSelf.rel = "noopener noreferrer";
+        aSelf.title = "Abrir foto selfie directamente en el navegador";
+        const thumb = document.createElement("img");
+        thumb.src = selfieUrl;
+        thumb.alt = "Selfie";
+        const lbl = document.createElement("span");
+        lbl.textContent = "Selfie ↗";
+        aSelf.append(thumb, lbl);
+        kycWrap.append(aSelf);
+      }
+
+      if (cedulaUrl || selfieUrl) {
+        const viewBtn = document.createElement("button");
+        viewBtn.type = "button";
+        viewBtn.className = "kyc-admin-view-btn";
+        viewBtn.textContent = "Ver fotos";
+        viewBtn.addEventListener("click", () => openUserKycModal(profile, cedulaUrl, selfieUrl));
+        kycWrap.append(viewBtn);
+      } else {
+        const emptyBadge = document.createElement("span");
+        emptyBadge.className = "kyc-admin-empty";
+        emptyBadge.textContent = profile.role === "admin" ? "Cuenta admin" : "Sin fotos aún";
+        kycWrap.append(emptyBadge);
+      }
+      kycCell.append(kycWrap);
+
       const roleCell = document.createElement("td");
       const badge = document.createElement("span");
       badge.className = "sale-status";
@@ -1039,6 +1180,7 @@
       else if (profile.role === "cliente" || profile.role === "customer" || profile.role === "vendedor") badge.dataset.status = "warranty";
       badge.textContent = roleLabels[profile.role] || profile.role || "Sin rol";
       roleCell.append(badge);
+
       const actCell = document.createElement("td");
       if (profile.role === "admin" || profile.user_id === currentUserId) {
         actCell.textContent = "Protegido";
@@ -1052,7 +1194,7 @@
         toggleBtn.textContent = isEmp ? "Quitar acceso empleado" : "Dar acceso empleado";
         toggleBtn.addEventListener("click", async () => {
           const nextRole = isEmp ? "cliente" : "employee";
-          if (!window.confirm(`¿Cambiar el rol de “${nameCell.textContent}” a ${roleLabels[nextRole]}?`)) return;
+          if (!window.confirm(`¿Cambiar el rol de “${displayName}” a ${roleLabels[nextRole]}?`)) return;
           toggleBtn.disabled = true;
           const { error } = await supabaseClient.from("profiles").update({ role: nextRole }).eq("user_id", profile.user_id);
           toggleBtn.disabled = false;
@@ -1065,7 +1207,7 @@
         });
         actCell.append(toggleBtn);
       }
-      row.append(nameCell, phoneCell, roleCell, actCell);
+      row.append(nameCell, phoneCell, kycCell, roleCell, actCell);
       usersTable.append(row);
     }
   }
