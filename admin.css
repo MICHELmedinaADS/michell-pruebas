@@ -299,7 +299,9 @@ textarea { min-height: 80px; resize: vertical; }
 
 /* Sale Invoice / Receipt Modal */
 .sale-invoice-modal { position: fixed; inset: 50% auto auto 50%; z-index: 100; width: min(680px, calc(100% - 28px)); max-height: calc(100vh - 36px); overflow-y: auto; margin: 0; border: 1px solid var(--line); border-radius: 20px; background: #fff; box-shadow: 0 28px 70px rgba(15,23,42,.32); padding: 26px; color: var(--ink); transform: translate(-50%, -50%); }
-.invoice-sheet { clear: both; display: flex; flex-direction: column; gap: 16px; }
+.invoice-sheet { position: relative; overflow: hidden; clear: both; display: flex; flex-direction: column; gap: 16px; }
+.invoice-sheet::before { content: ""; position: absolute; inset: 0; background: url("assets/cctvcomshop-logo.png") center / 240px no-repeat; opacity: .045; pointer-events: none; z-index: 0; }
+.invoice-sheet > * { position: relative; z-index: 1; }
 .invoice-header { display: flex; flex-wrap: wrap; justify-content: space-between; align-items: flex-start; gap: 12px; border-bottom: 1px solid var(--line); padding-bottom: 14px; }
 .invoice-brand-row { display: flex; align-items: center; gap: 13px; }
 .invoice-logo { width: 56px; height: 56px; flex: 0 0 56px; border-radius: 50%; object-fit: cover; display: block; box-shadow: 0 4px 12px rgba(15,23,42,.14); }
