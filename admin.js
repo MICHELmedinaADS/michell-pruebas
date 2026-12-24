@@ -503,20 +503,33 @@
     existingGalleryItems.forEach((item, index) => {
       const card = document.createElement("div");
       card.className = "gallery-preview-item";
-      const img = document.createElement("img");
-      img.src = item.url;
-      img.alt = "Imagen de galería";
+      if (isVideoUrl(item.url)) {
+        const vid = document.createElement("video");
+        vid.src = item.url;
+        vid.muted = true;
+        vid.playsInline = true;
+        vid.preload = "metadata";
+        const badge = document.createElement("span");
+        badge.className = "gallery-preview-video-badge";
+        badge.textContent = "VIDEO";
+        card.append(vid, badge);
+      } else {
+        const img = document.createElement("img");
+        img.src = item.url;
+        img.alt = "Imagen de galería";
+        card.append(img);
+      }
       const btn = document.createElement("button");
       btn.type = "button";
       btn.className = "gallery-preview-remove";
-      btn.setAttribute("aria-label", "Quitar imagen de galería");
+      btn.setAttribute("aria-label", "Quitar archivo de galería");
       btn.textContent = "×";
       btn.addEventListener("click", () => {
         if (item.path) removedGalleryPaths.push(item.path);
         existingGalleryItems.splice(index, 1);
         renderGalleryPreviews();
       });
-      card.append(img, btn);
+      card.append(btn);
       galleryPreviewList.append(card);
     });
 
@@ -525,19 +538,32 @@
       newGalleryObjectUrls.push(url);
       const card = document.createElement("div");
       card.className = "gallery-preview-item";
-      const img = document.createElement("img");
-      img.src = url;
-      img.alt = "Nueva imagen de galería";
+      if (file.type && file.type.startsWith("video/")) {
+        const vid = document.createElement("video");
+        vid.src = url;
+        vid.muted = true;
+        vid.playsInline = true;
+        vid.preload = "metadata";
+        const badge = document.createElement("span");
+        badge.className = "gallery-preview-video-badge";
+        badge.textContent = "VIDEO";
+        card.append(vid, badge);
+      } else {
+        const img = document.createElement("img");
+        img.src = url;
+        img.alt = "Nueva imagen de galería";
+        card.append(img);
+      }
       const btn = document.createElement("button");
       btn.type = "button";
       btn.className = "gallery-preview-remove";
-      btn.setAttribute("aria-label", "Quitar nueva imagen");
+      btn.setAttribute("aria-label", "Quitar nuevo archivo");
       btn.textContent = "×";
       btn.addEventListener("click", () => {
         newGalleryFiles.splice(index, 1);
         renderGalleryPreviews();
       });
-      card.append(img, btn);
+      card.append(btn);
       galleryPreviewList.append(card);
     });
   }
@@ -1641,7 +1667,7 @@
       : supabaseClient.from("products").select(selectCols(withGallery)).order("created_at", { ascending: false });
 
     let { data, error } = await runQuery(supportsGalleryColumns);
-    if (error && supportsGalleryColumns && /gallery_urls|gallery_paths|42703/i.test(`${error.message || ""} ${error.code || ""}`)) {
+    if (error && supportsGalleryColumns && /gallery_urls|gallery_paths|42703|PGRST204/i.test(`${error.message || ""} ${error.code || ""}`)) {
       supportsGalleryColumns = false;
       ({ data, error } = await runQuery(false));
     }
