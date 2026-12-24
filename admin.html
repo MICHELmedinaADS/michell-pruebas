@@ -56,6 +56,7 @@
             <button class="nav-item" type="button" data-view="products"><span class="nav-icon" aria-hidden="true"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M3 9l1.5-5h15L21 9"/><path d="M4 9v10a1 1 0 0 0 1 1h14a1 1 0 0 0 1-1V9"/><path d="M9 20v-6h6v6"/><path d="M3 9h18"/></svg></span>Megabodega</button>
             <button class="nav-item" type="button" data-view="orders"><span class="nav-icon" aria-hidden="true"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><line x1="9" y1="7" x2="20" y2="7"/><line x1="9" y1="12" x2="20" y2="12"/><line x1="9" y1="17" x2="20" y2="17"/><circle cx="5" cy="7" r="1.2" fill="currentColor" stroke="none"/><circle cx="5" cy="12" r="1.2" fill="currentColor" stroke="none"/><circle cx="5" cy="17" r="1.2" fill="currentColor" stroke="none"/></svg></span>Pedidos e inventario<span class="nav-count" id="pendingOrderCount" hidden>0</span></button>
             <button class="nav-item" type="button" data-view="clients"><span class="nav-icon" aria-hidden="true"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M16 20v-1.5a3.5 3.5 0 0 0-3.5-3.5h-5A3.5 3.5 0 0 0 4 18.5V20"/><circle cx="10" cy="8.5" r="3.2"/><path d="M20 20v-1.5a3 3 0 0 0-2.2-2.9"/><path d="M15.8 5.6a3 3 0 0 1 0 5.8"/></svg></span>Mis clientes</button>
+            <button class="nav-item" type="button" data-view="cashflow"><span class="nav-icon" aria-hidden="true"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M12 2v20"/><path d="M17 5H9.5a3.5 3.5 0 0 0 0 7h5a3.5 3.5 0 0 1 0 7H6"/></svg></span>Ingresos y Egresos</button>
             <button class="nav-item" type="button" data-view="integrations"><span class="nav-icon" aria-hidden="true"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M9 3v4"/><path d="M15 3v4"/><path d="M7 7h10v4a5 5 0 0 1-10 0V7z"/><path d="M12 16v5"/></svg></span>Mis Integraciones</button>
             <button class="nav-item" type="button" data-view="users"><span class="nav-icon" aria-hidden="true"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><circle cx="9" cy="8" r="3"/><path d="M3 19v-1a4 4 0 0 1 4-4h4"/><circle cx="17" cy="16" r="2.2"/><path d="M17 12.2v1M17 18.8v1M13.2 16h1M19.8 16h1"/></svg></span>Mis Usuarios</button>
             <button class="nav-item" type="button" data-view="devices"><span class="nav-icon" aria-hidden="true"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><rect x="3" y="5" width="13" height="10" rx="2"/><rect x="14" y="10" width="7" height="10" rx="1.5"/></svg></span>Dispositivos Confiables</button>
@@ -568,7 +569,7 @@
               </div>
               <p class="intro">Clientes registrados manualmente y compradores identificados en tus ventas.</p>
               <div id="clientsEmpty" class="empty-state">Todavía no hay clientes registrados. Crea el primero o registra una venta.</div>
-              <div class="table-wrap"><table><thead><tr><th>Cliente</th><th>Contacto</th><th>Cédula / RIF</th><th>Compras</th><th>Última compra</th><th>Total vendido</th><th>Acciones</th></tr></thead><tbody id="clientsTable"></tbody></table></div>
+              <div class="table-wrap"><table><thead><tr><th>Cliente</th><th>Contacto</th><th>Cédula / RIF</th><th>Compras (S / M / A)</th><th>Deuda pendiente</th><th>Última compra</th><th>Total vendido</th><th>Acciones</th></tr></thead><tbody id="clientsTable"></tbody></table></div>
               <div id="clientEditorBackdrop" class="product-detail-backdrop" hidden></div>
               <div id="clientEditorModal" class="rates-editor-modal" role="dialog" aria-modal="true" aria-labelledby="clientEditorTitle" hidden>
                 <button id="clientEditorClose" class="drawer-close detail-close" type="button" aria-label="Cerrar formulario de cliente">×</button>
@@ -581,8 +582,10 @@
                     <div><label for="clientPhoneInput">Teléfono / WhatsApp</label><input id="clientPhoneInput" type="text" maxlength="60" placeholder="Ej. 0412-0000000" /></div>
                     <div><label for="clientIdDocInput">Cédula / RIF</label><input id="clientIdDocInput" type="text" maxlength="40" placeholder="Ej. V-12345678" /></div>
                   </div>
-                  <label for="clientEmailInput">Correo electrónico</label>
-                  <input id="clientEmailInput" type="email" maxlength="120" placeholder="cliente@correo.com" />
+                  <div class="form-row">
+                    <div><label for="clientEmailInput">Correo electrónico</label><input id="clientEmailInput" type="email" maxlength="120" placeholder="cliente@correo.com" /></div>
+                    <div><label for="clientDebtInput">Deuda manual (USD)</label><input id="clientDebtInput" type="number" min="0" step="0.01" inputmode="decimal" placeholder="0.00" /></div>
+                  </div>
                   <label for="clientAddressInput">Dirección</label>
                   <textarea id="clientAddressInput" rows="2" maxlength="400" placeholder="Dirección de entrega o referencia"></textarea>
                   <label for="clientNotesInput">Notas</label>
@@ -591,6 +594,41 @@
                     <button class="button button-primary" type="submit">Guardar cliente</button>
                   </div>
                 </form>
+              </div>
+            </section>
+
+            <section class="dashboard-view panel" data-view-panel="cashflow" hidden aria-labelledby="cashflowTitle">
+              <div class="section-heading">
+                <div><p class="eyebrow">ADMINISTRACIÓN Y CAJA</p><h1 id="cashflowTitle">Ingresos y Egresos</h1></div>
+                <button id="refreshCashflowButton" class="button button-secondary" type="button">Actualizar caja</button>
+              </div>
+              <p id="cashflowMessage" class="message" role="status" aria-live="polite"></p>
+              <div class="history-summary-grid" aria-label="Resumen de caja">
+                <article class="history-stat"><span>Ingresos por ventas</span><strong id="cfSalesIncome">$0.00</strong></article>
+                <article class="history-stat"><span>Otros ingresos</span><strong id="cfOtherIncome">$0.00</strong></article>
+                <article class="history-stat"><span>Egresos / Gastos</span><strong id="cfTotalExpense">$0.00</strong></article>
+                <article class="history-stat"><span>Balance neto</span><strong id="cfNetBalance">$0.00</strong><small id="cfNetBalanceBs" style="display:block;font-size:11px;color:var(--muted);">—</small></article>
+              </div>
+              <form id="cashflowForm" class="form-stack" style="margin:16px 0;padding:16px;border:1px solid var(--line);border-radius:14px;background:#f8fafc;">
+                <h2 style="margin:0 0 4px;font-size:15px;">Registrar movimiento de caja</h2>
+                <div class="form-row">
+                  <div><label for="cfType">Tipo</label><select id="cfType" required><option value="ingreso">Ingreso (entrada)</option><option value="egreso" selected>Egreso (gasto / salida)</option></select></div>
+                  <div><label for="cfCategory">Categoría</label><select id="cfCategory"><option value="Gasto operativo">Gasto operativo</option><option value="Delivery / Envío">Delivery / Envío</option><option value="Compra inventario">Compra inventario</option><option value="Nómina / Comisión">Nómina / Comisión</option><option value="Alquiler / Servicios">Alquiler / Servicios</option><option value="Abono cliente">Abono cliente</option><option value="Otro ingreso">Otro ingreso</option><option value="General">General</option></select></div>
+                  <div><label for="cfAmount">Monto (USD)</label><input id="cfAmount" type="number" min="0.01" step="0.01" inputmode="decimal" placeholder="0.00" required /></div>
+                </div>
+                <div class="form-row">
+                  <div><label for="cfMethod">Método</label><select id="cfMethod"><option value="Efectivo USD">Efectivo USD</option><option value="Pago Móvil Bs">Pago Móvil Bs</option><option value="USDT Binance">USDT Binance</option><option value="Zelle">Zelle</option><option value="Transferencia">Transferencia</option><option value="EUR">EUR</option></select></div>
+                  <div><label for="cfDate">Fecha</label><input id="cfDate" type="date" required /></div>
+                  <div><label for="cfDesc">Descripción</label><input id="cfDesc" type="text" maxlength="200" placeholder="Ej. Pago de delivery, alquiler, abono…" required /></div>
+                </div>
+                <button id="cfSaveButton" class="button button-primary" type="submit" style="justify-self:start;">Registrar movimiento</button>
+              </form>
+              <div id="cashflowEmpty" class="empty-state" hidden>Aún no hay movimientos de caja registrados.</div>
+              <div class="table-wrap">
+                <table>
+                  <thead><tr><th>Fecha</th><th>Tipo</th><th>Categoría</th><th>Descripción</th><th>Método</th><th>Monto USD</th><th>Acciones</th></tr></thead>
+                  <tbody id="cashflowTable"></tbody>
+                </table>
               </div>
             </section>
 
@@ -684,7 +722,14 @@
                 <button id="saleBarcodeBtn" class="button button-secondary" type="button">Buscar</button>
               </div>
               <label for="saleProduct">Producto vendido</label><select id="saleProduct" name="product_id" required><option value="">Selecciona un producto</option></select>
-              <div class="form-row"><div><label for="saleCustomer">Cliente</label><input id="saleCustomer" name="customer_name" type="text" maxlength="120" required /></div><div><label for="saleContact">Contacto</label><input id="saleContact" name="customer_contact" type="text" maxlength="120" /></div></div>
+              <label for="saleClientSelect">Cliente (Directorio)</label>
+              <div class="barcode-scan-row">
+                <select id="saleClientSelect" name="client_picker" required><option value="">Selecciona un cliente</option></select>
+                <button id="saleNewClientBtn" class="button button-secondary" type="button">+ Nuevo</button>
+              </div>
+              <input id="saleCustomer" name="customer_name" type="hidden" />
+              <input id="saleContact" name="customer_contact" type="hidden" />
+              <p id="saleClientInfoHint" class="field-hint" hidden></p>
               <div class="form-row"><div><label for="saleQuantity">Cantidad</label><input id="saleQuantity" name="quantity" type="number" min="1" step="1" value="1" required /></div><div><label id="salePriceLabel" for="salePrice">Precio unitario (USD)</label><input id="salePrice" name="unit_price" type="number" min="0" step="0.01" inputmode="decimal" required /></div></div>
               <p id="salePriceHint" class="field-hint" hidden></p>
               <div class="form-row"><div><label for="saleDate">Fecha</label><input id="saleDate" name="sale_date" type="date" required /></div><div><label for="saleStatus">Estado postventa</label><select id="saleStatus" name="status" required><option value="sold">Vendida</option><option value="delivered">Entregada</option><option value="follow_up">Seguimiento</option><option value="completed">Completada</option><option value="warranty">Garantía</option></select></div></div>
@@ -727,6 +772,18 @@
                 <p id="userKycSelfieEmpty" class="user-kyc-empty">El usuario aún no ha subido su selfie de verificación.</p>
               </div>
             </article>
+          </div>
+        </div>
+        <div id="salePostPrintBackdrop" class="product-detail-backdrop" hidden></div>
+        <div id="salePostPrintModal" class="rates-editor-modal" role="dialog" aria-modal="true" aria-labelledby="salePostPrintTitle" hidden>
+          <button id="salePostPrintClose" class="drawer-close detail-close" type="button" aria-label="Cerrar">×</button>
+          <p class="eyebrow">VENTA REGISTRADA</p>
+          <h2 id="salePostPrintTitle">¿Deseas imprimir Factura o Nota de Entrega?</h2>
+          <p id="salePostPrintMeta" class="field-hint" style="margin-bottom:14px;">El stock y el historial del cliente ya fueron actualizados.</p>
+          <div style="display:grid;gap:8px;">
+            <button id="salePostPrintLetterBtn" class="button button-primary" type="button">🖨 Imprimir Nota de Entrega / Factura (Hoja Carta)</button>
+            <button id="salePostPrintPosBtn" class="button button-secondary" type="button">🧾 Imprimir Ticket POS (80mm / Térmica)</button>
+            <button id="salePostPrintSkipBtn" class="button button-secondary" type="button">Solo registrar (no imprimir)</button>
           </div>
         </div>
       </section>

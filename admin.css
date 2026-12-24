@@ -589,8 +589,8 @@ td { color: #444555; line-height: 1.45; }
 .sale-card-actions { display: flex; gap: 7px; margin-top: 10px; }
 .sale-card-actions select, .sale-card-actions button { width: auto; min-height: 33px; padding: 5px 8px; font-size: 10px; }
 .sale-card-actions button { border: 1px solid #efd6d2; border-radius: 8px; background: #fff; color: var(--danger); }
-/* Role-based panels: Admin (all), Employee (first 3 + POS/Postventa), Client (Megabodega only) */
-.employee-session .nav-item[data-view="clients"],
+/* Role-based panels: Admin (all), Employee (first 4 + POS/Postventa), Client (Megabodega only) */
+.employee-session .nav-item[data-view="cashflow"],
 .employee-session .nav-item[data-view="integrations"],
 .employee-session .nav-item[data-view="users"],
 .employee-session .nav-item[data-view="devices"],
@@ -608,6 +608,7 @@ td { color: #444555; line-height: 1.45; }
 .client-session .nav-item[data-view="overview"],
 .client-session .nav-item[data-view="orders"],
 .client-session .nav-item[data-view="clients"],
+.client-session .nav-item[data-view="cashflow"],
 .client-session .nav-item[data-view="integrations"],
 .client-session .nav-item[data-view="users"],
 .client-session .nav-item[data-view="devices"],

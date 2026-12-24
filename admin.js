@@ -905,6 +905,8 @@
 
   function getMergedClientsList() {
     const clientMap = new Map();
+    const todayMs = new Date(`${getCaracasDateKey()}T23:59:59Z`).getTime();
+    const dayMs = 24 * 60 * 60 * 1000;
     for (const mc of manualClients) {
       const cleanName = String(mc.name || "").trim();
       if (!cleanName) continue;
@@ -919,7 +921,13 @@
         idDoc: mc.idDoc || "",
         address: mc.address || "",
         notes: mc.notes || "",
+        manualDebt: Number(mc.debtUsd) || 0,
+        creditDebt: 0,
+        debt: Number(mc.debtUsd) || 0,
         count: 0,
+        weekCount: 0,
+        monthCount: 0,
+        yearCount: 0,
         total: 0,
         lastSale: ""
       });
@@ -938,12 +946,31 @@
         idDoc: "",
         address: "",
         notes: "",
+        manualDebt: 0,
+        creditDebt: 0,
+        debt: 0,
         count: 0,
+        weekCount: 0,
+        monthCount: 0,
+        yearCount: 0,
         total: 0,
         lastSale: sale.sale_date
       };
+      const saleUsd = Number(sale.total_usd || 0);
       existing.count += 1;
-      existing.total += Number(sale.total_usd || 0);
+      existing.total += saleUsd;
+      const sMs = new Date(`${String(sale.sale_date || "").slice(0, 10)}T12:00:00Z`).getTime();
+      if (Number.isFinite(sMs)) {
+        const diffDays = (todayMs - sMs) / dayMs;
+        if (diffDays <= 7) existing.weekCount += 1;
+        if (diffDays <= 30) existing.monthCount += 1;
+        if (diffDays <= 365) existing.yearCount += 1;
+      }
+      const pMeta = parseSalePaymentMeta(sale.notes);
+      if (pMeta.terms === "Crédito" && sale.status !== "completed") {
+        existing.creditDebt += saleUsd;
+      }
+      existing.debt = existing.manualDebt + existing.creditDebt;
       if (!existing.lastSale || sale.sale_date > existing.lastSale) {
         existing.lastSale = sale.sale_date;
         if (!existing.manual && sale.customer_contact) existing.contact = sale.customer_contact;
@@ -953,6 +980,66 @@
     return [...clientMap.values()].sort((a, b) => a.name.localeCompare(b.name, "es"));
   }
 
+  let selectClientAfterSave = false;
+  const clientDebtInput = document.getElementById("clientDebtInput");
+  const saleClientSelect = document.getElementById("saleClientSelect");
+  const saleClientInfoHint = document.getElementById("saleClientInfoHint");
+  const saleNewClientBtn = document.getElementById("saleNewClientBtn");
+
+  function syncSaleClientSelect(preferredName = "") {
+    if (!saleClientSelect) return;
+    const prev = preferredName || saleClientSelect.value || "";
+    const clients = getMergedClientsList();
+    saleClientSelect.replaceChildren();
+    const ph = document.createElement("option");
+    ph.value = "";
+    ph.textContent = clients.length ? "Selecciona un cliente del directorio" : "Sin clientes (pulsa + Nuevo)";
+    saleClientSelect.append(ph);
+    for (const c of clients) {
+      const opt = document.createElement("option");
+      opt.value = c.name;
+      opt.textContent = `${c.name}${c.phone ? ` · ${c.phone}` : ""}${c.debt > 0 ? ` (Debe ${formatUsd(c.debt)})` : ""}`;
+      opt.dataset.contact = c.phone || c.email || "";
+      opt.dataset.doc = c.idDoc || "";
+      opt.dataset.debt = String(c.debt || 0);
+      saleClientSelect.append(opt);
+    }
+    if (prev && [...saleClientSelect.options].some((o) => o.value === prev)) {
+      saleClientSelect.value = prev;
+    }
+    applySelectedSaleClient();
+  }
+
+  function applySelectedSaleClient() {
+    if (!saleClientSelect) return;
+    const nameEl = document.getElementById("saleCustomer");
+    const contactEl = document.getElementById("saleContact");
+    const opt = saleClientSelect.selectedOptions?.[0];
+    if (!opt || !opt.value) {
+      if (nameEl) nameEl.value = "";
+      if (contactEl) contactEl.value = "";
+      if (saleClientInfoHint) saleClientInfoHint.hidden = true;
+      return;
+    }
+    if (nameEl) nameEl.value = opt.value;
+    if (contactEl) contactEl.value = opt.dataset.contact || "";
+    if (saleClientInfoHint) {
+      const debt = Number(opt.dataset.debt || 0);
+      const bits = [
+        opt.dataset.contact ? `Contacto: ${opt.dataset.contact}` : null,
+        opt.dataset.doc ? `C.I./RIF: ${opt.dataset.doc}` : null,
+        debt > 0 ? `⚠️ Deuda pendiente: ${formatUsd(debt)}` : "✓ Al día"
+      ].filter(Boolean);
+      saleClientInfoHint.textContent = bits.join(" · ");
+      saleClientInfoHint.hidden = false;
+    }
+  }
+  saleClientSelect?.addEventListener("change", applySelectedSaleClient);
+  saleNewClientBtn?.addEventListener("click", () => {
+    selectClientAfterSave = true;
+    openClientEditor(null);
+  });
+
   function openClientEditor(client = null) {
     if (!clientEditorModal) return;
     editingClientId = client?.manual ? client.id : null;
@@ -961,6 +1048,7 @@
     clientPhoneInput.value = client?.phone || (client?.contact && client.contact !== "—" ? client.contact : "");
     clientIdDocInput.value = client?.idDoc || "";
     clientEmailInput.value = client?.email || "";
+    if (clientDebtInput) clientDebtInput.value = client?.manualDebt ? String(client.manualDebt) : "";
     clientAddressInput.value = client?.address || "";
     clientNotesInput.value = client?.notes || "";
     clientEditorBackdrop.hidden = false;
@@ -980,14 +1068,33 @@
     const clients = getMergedClientsList();
     const table = document.getElementById("clientsTable");
     const empty = document.getElementById("clientsEmpty");
+    const totalBadge = document.getElementById("clientsTotal");
     const tableWrap = table.closest(".table-wrap");
+    if (totalBadge) totalBadge.textContent = `${clients.length} cliente${clients.length === 1 ? "" : "s"}`;
     table.replaceChildren();
     empty.hidden = clients.length > 0;
     tableWrap.hidden = clients.length === 0;
     for (const client of clients) {
       const row = document.createElement("tr");
       const lastDateText = client.lastSale ? formatSaleDate(client.lastSale) : "Sin compras";
-      for (const value of [client.name, client.contact || "—", client.idDoc || "—", String(client.count), lastDateText, formatUsd(client.total)]) {
+      const smaText = `S: ${client.weekCount} · M: ${client.monthCount} · A: ${client.yearCount}`;
+      for (const value of [client.name, client.contact || "—", client.idDoc || "—", smaText]) {
+        const cell = document.createElement("td");
+        cell.textContent = value;
+        row.append(cell);
+      }
+      const debtCell = document.createElement("td");
+      const debtBadge = document.createElement("span");
+      debtBadge.className = "sale-status";
+      if (client.debt > 0) {
+        debtBadge.dataset.status = "warranty";
+        debtBadge.textContent = `Debe ${formatUsd(client.debt)}`;
+      } else {
+        debtBadge.textContent = "Al día";
+      }
+      debtCell.append(debtBadge);
+      row.append(debtCell);
+      for (const value of [lastDateText, formatUsd(client.total)]) {
         const cell = document.createElement("td");
         cell.textContent = value;
         row.append(cell);
@@ -995,12 +1102,20 @@
       const actCell = document.createElement("td");
       const acts = document.createElement("div");
       acts.className = "row-actions";
+      const sellBtn = document.createElement("button");
+      sellBtn.type = "button";
+      sellBtn.textContent = "+ Vender";
+      sellBtn.addEventListener("click", () => {
+        openPostSaleDrawer();
+        syncSaleClientSelect(client.name);
+      });
+      acts.append(sellBtn);
       const editBtn = document.createElement("button");
       editBtn.type = "button";
       editBtn.textContent = client.manual ? "Editar" : "Completar";
       editBtn.addEventListener("click", () => openClientEditor(client));
       acts.append(editBtn);
-      if (client.manual) {
+      if (client.manual && currentRole === "admin") {
         const delBtn = document.createElement("button");
         delBtn.type = "button";
         delBtn.className = "delete-button";
@@ -1017,6 +1132,7 @@
       row.append(actCell);
       table.append(row);
     }
+    syncSaleClientSelect();
     renderDashboardMetrics();
   }
 
@@ -1271,7 +1387,7 @@
 
   function setActiveView(view) {
     if (currentRole === "client" && view !== "products") view = "products";
-    if (currentRole === "employee" && !["overview", "products", "orders"].includes(view)) view = "products";
+    if (currentRole === "employee" && !["overview", "products", "orders", "clients"].includes(view)) view = "products";
     const target = document.querySelector(`[data-view-panel="${view}"]`);
     if (!target) return;
     document.querySelectorAll("[data-view-panel]").forEach((panel) => { panel.hidden = panel !== target; });
@@ -1742,6 +1858,7 @@
     renderClients();
     renderSalesHistory();
     updateEmployeeEarningsCard();
+    if (currentRole === "admin") renderCashflow();
 
     for (const sale of sales) {
       const card = document.createElement("article");
@@ -2711,7 +2828,7 @@
     initializeDashboard();
     setActiveView("overview");
     if (postSaleDrawer.classList.contains("is-open")) closePostSaleDrawer();
-    await Promise.all([loadProducts(), loadSales(), loadOrders(), loadUsers(), refreshBcvRate()]);
+    await Promise.all([loadProducts(), loadSales(), loadOrders(), loadUsers(), loadCashflow(), refreshBcvRate()]);
     scheduleDailyBcvRefresh();
     startUsdtAutoRefresh();
     updateEmployeeEarningsCard();
@@ -3290,32 +3407,49 @@
       setMessage(postSaleMessage, "La cantidad supera el stock disponible.", "error");
       return;
     }
+    const builtNotes = formatPaymentNotesWithMeta(
+      String(formData.get("payment_currency") || "USD"),
+      String(formData.get("payment_terms") || "contado"),
+      String(formData.get("notes") || ""),
+      String(formData.get("delivery_status") || "pendiente"),
+      String(formData.get("delivery_cost") || "")
+    );
+    const saleDateVal = String(formData.get("sale_date"));
+    const saleStatusVal = String(formData.get("status"));
+    const saleContactVal = String(formData.get("customer_contact")).trim() || null;
     const { error } = await supabaseClient.rpc("register_sale", {
       sale_product_id: productId,
       sale_customer_name: customerName,
-      sale_customer_contact: String(formData.get("customer_contact")).trim() || null,
+      sale_customer_contact: saleContactVal,
       sale_quantity: quantity,
       sale_unit_price: unitPrice,
-      sale_status: String(formData.get("status")),
-      sale_date: String(formData.get("sale_date")),
+      sale_status: saleStatusVal,
+      sale_date: saleDateVal,
       sale_channel: String(formData.get("channel")) || null,
-      sale_notes: formatPaymentNotesWithMeta(
-        String(formData.get("payment_currency") || "USD"),
-        String(formData.get("payment_terms") || "contado"),
-        String(formData.get("notes") || ""),
-        String(formData.get("delivery_status") || "pendiente"),
-        String(formData.get("delivery_cost") || "")
-      )
+      sale_notes: builtNotes
     });
     saveSaleButton.disabled = false;
     if (error) {
       setMessage(postSaleMessage, `No se pudo registrar la venta: ${error.message}`, "error");
       return;
     }
+    const justRegisteredSale = {
+      id: `POS-${Date.now().toString(36).toUpperCase()}`,
+      product_name: product.name,
+      customer_name: customerName,
+      customer_contact: saleContactVal,
+      quantity,
+      unit_price: unitPrice,
+      total_usd: roundCurrency(unitPrice * quantity),
+      sale_date: saleDateVal,
+      status: saleStatusVal,
+      notes: builtNotes
+    };
     resetSaleForm();
     await Promise.all([loadProducts(), loadSales()]);
     broadcastLiveSync("catalog");
     setMessage(postSaleMessage, "Venta registrada y stock actualizado.", "success");
+    openSalePostPrintModal(justRegisteredSale);
   });
 
   categorySelect.addEventListener("change", () => {
@@ -3481,6 +3615,7 @@
         phone: clientPhoneInput.value.trim(),
         idDoc: clientIdDocInput.value.trim(),
         email: clientEmailInput.value.trim(),
+        debtUsd: Math.max(0, Number(clientDebtInput?.value || 0) || 0),
         address: clientAddressInput.value.trim(),
         notes: clientNotesInput.value.trim()
       };
@@ -3492,9 +3627,155 @@
       saveManualClients();
       closeClientEditor();
       renderClients();
+      if (selectClientAfterSave) {
+        selectClientAfterSave = false;
+        syncSaleClientSelect(name);
+      }
       setMessage(dashboardMessage, `Cliente «${name}» guardado.`, "success");
     });
   }
+
+  // Post-sale print prompt modal
+  let lastPrintableSale = null;
+  const salePostPrintModal = document.getElementById("salePostPrintModal");
+  const salePostPrintBackdrop = document.getElementById("salePostPrintBackdrop");
+  const salePostPrintMeta = document.getElementById("salePostPrintMeta");
+  function closeSalePostPrintModal() {
+    if (salePostPrintModal) salePostPrintModal.hidden = true;
+    if (salePostPrintBackdrop) salePostPrintBackdrop.hidden = true;
+  }
+  function openSalePostPrintModal(sale) {
+    lastPrintableSale = sale;
+    if (!salePostPrintModal || !salePostPrintBackdrop) return;
+    if (salePostPrintMeta) {
+      salePostPrintMeta.textContent = `${sale.customer_name} · ${sale.product_name} (x${sale.quantity}) · Total ${formatUsd(sale.total_usd)}`;
+    }
+    salePostPrintBackdrop.hidden = false;
+    salePostPrintModal.hidden = false;
+  }
+  document.getElementById("salePostPrintClose")?.addEventListener("click", closeSalePostPrintModal);
+  document.getElementById("salePostPrintSkipBtn")?.addEventListener("click", closeSalePostPrintModal);
+  salePostPrintBackdrop?.addEventListener("click", closeSalePostPrintModal);
+  document.getElementById("salePostPrintLetterBtn")?.addEventListener("click", () => {
+    if (lastPrintableSale) printDeliveryNote(lastPrintableSale, "letter");
+    closeSalePostPrintModal();
+  });
+  document.getElementById("salePostPrintPosBtn")?.addEventListener("click", () => {
+    if (lastPrintableSale) printDeliveryNote(lastPrintableSale, "pos");
+    closeSalePostPrintModal();
+  });
+
+  // Admin Cashflow (Ingresos y Egresos)
+  let cashMovements = [];
+  const cfDateInput = document.getElementById("cfDate");
+  if (cfDateInput && !cfDateInput.value) cfDateInput.value = getCaracasDateKey();
+
+  async function loadCashflow() {
+    if (currentRole !== "admin") return;
+    const msgEl = document.getElementById("cashflowMessage");
+    const { data, error } = await supabaseClient
+      .from("cash_movements")
+      .select("id, type, category, description, amount_usd, payment_method, movement_date, created_at")
+      .order("movement_date", { ascending: false })
+      .order("created_at", { ascending: false });
+    if (error) {
+      setMessage(msgEl, `No se pudo cargar la caja: ${error.message}`, "error");
+      return;
+    }
+    cashMovements = data || [];
+    renderCashflow();
+    setMessage(msgEl, "");
+  }
+
+  function renderCashflow() {
+    const table = document.getElementById("cashflowTable");
+    const empty = document.getElementById("cashflowEmpty");
+    if (!table || currentRole !== "admin") return;
+    const salesInc = sales.reduce((s, r) => s + Number(r.total_usd || 0), 0);
+    const otherInc = cashMovements.filter((m) => m.type === "ingreso").reduce((s, m) => s + Number(m.amount_usd || 0), 0);
+    const totalExp = cashMovements.filter((m) => m.type === "egreso").reduce((s, m) => s + Number(m.amount_usd || 0), 0);
+    const net = salesInc + otherInc - totalExp;
+    const elSales = document.getElementById("cfSalesIncome");
+    const elOther = document.getElementById("cfOtherIncome");
+    const elExp = document.getElementById("cfTotalExpense");
+    const elNet = document.getElementById("cfNetBalance");
+    const elNetBs = document.getElementById("cfNetBalanceBs");
+    if (elSales) elSales.textContent = formatUsd(salesInc);
+    if (elOther) elOther.textContent = formatUsd(otherInc);
+    if (elExp) elExp.textContent = formatUsd(totalExp);
+    if (elNet) {
+      elNet.textContent = formatUsd(net);
+      elNet.style.color = net >= 0 ? "#15803d" : "#b91c1c";
+    }
+    if (elNetBs) elNetBs.textContent = bcvRate ? formatBs(net * bcvRate) : "—";
+
+    table.replaceChildren();
+    if (empty) empty.hidden = cashMovements.length > 0;
+    const wrap = table.closest(".table-wrap");
+    if (wrap) wrap.hidden = cashMovements.length === 0;
+    for (const mov of cashMovements) {
+      const row = document.createElement("tr");
+      const cDate = document.createElement("td"); cDate.textContent = formatSaleDate(mov.movement_date);
+      const cType = document.createElement("td");
+      const badge = document.createElement("span");
+      badge.className = "sale-status";
+      if (mov.type === "egreso") badge.dataset.status = "warranty";
+      badge.textContent = mov.type === "ingreso" ? "Ingreso" : "Egreso";
+      cType.append(badge);
+      const cCat = document.createElement("td"); cCat.textContent = mov.category || "General";
+      const cDesc = document.createElement("td"); cDesc.textContent = mov.description || "—";
+      const cMethod = document.createElement("td"); cMethod.textContent = mov.payment_method || "—";
+      const cAmt = document.createElement("td");
+      cAmt.textContent = `${mov.type === "egreso" ? "-" : "+"}${formatUsd(Number(mov.amount_usd || 0))}`;
+      cAmt.style.fontWeight = "700";
+      cAmt.style.color = mov.type === "egreso" ? "#b91c1c" : "#15803d";
+      const cAct = document.createElement("td");
+      const delBtn = document.createElement("button");
+      delBtn.type = "button";
+      delBtn.className = "delete-button";
+      delBtn.textContent = "Eliminar";
+      delBtn.addEventListener("click", async () => {
+        if (!window.confirm(`¿Eliminar movimiento “${mov.description}”?`)) return;
+        const { error } = await supabaseClient.from("cash_movements").delete().eq("id", mov.id);
+        if (error) {
+          setMessage(document.getElementById("cashflowMessage"), error.message, "error");
+          return;
+        }
+        await loadCashflow();
+      });
+      cAct.append(delBtn);
+      row.append(cDate, cType, cCat, cDesc, cMethod, cAmt, cAct);
+      table.append(row);
+    }
+  }
+
+  document.getElementById("refreshCashflowButton")?.addEventListener("click", loadCashflow);
+  document.getElementById("cashflowForm")?.addEventListener("submit", async (e) => {
+    e.preventDefault();
+    if (currentRole !== "admin") return;
+    const btn = document.getElementById("cfSaveButton");
+    const msgEl = document.getElementById("cashflowMessage");
+    btn.disabled = true;
+    const payload = {
+      type: document.getElementById("cfType").value,
+      category: document.getElementById("cfCategory").value,
+      amount_usd: Number(document.getElementById("cfAmount").value),
+      payment_method: document.getElementById("cfMethod").value,
+      movement_date: document.getElementById("cfDate").value,
+      description: document.getElementById("cfDesc").value.trim(),
+      created_by: currentUserId
+    };
+    const { error } = await supabaseClient.from("cash_movements").insert(payload);
+    btn.disabled = false;
+    if (error) {
+      setMessage(msgEl, `No se pudo guardar: ${error.message}`, "error");
+      return;
+    }
+    document.getElementById("cfAmount").value = "";
+    document.getElementById("cfDesc").value = "";
+    await loadCashflow();
+    setMessage(msgEl, "Movimiento registrado en caja.", "success");
+  });
   if (refreshUsersButton) refreshUsersButton.addEventListener("click", loadUsers);
   document.addEventListener("keydown", (event) => {
     if (event.key === "Escape" && clientEditorModal && !clientEditorModal.hidden) closeClientEditor();
