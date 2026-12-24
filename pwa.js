@@ -103,4 +103,218 @@
       window.setTimeout(closeAuthModal, 320);
     }
   });
+
+  // Social media links (rendered only when real HTTPS URLs are configured in supabase-config.js)
+  const SOCIAL_META = {
+    instagram: {
+      label: "Instagram",
+      svg: '<svg viewBox="0 0 24 24" width="16" height="16" fill="none" stroke="currentColor" stroke-width="1.9" stroke-linecap="round" stroke-linejoin="round"><rect x="3" y="3" width="18" height="18" rx="5"/><circle cx="12" cy="12" r="4"/><circle cx="17.5" cy="6.5" r="1" fill="currentColor" stroke="none"/></svg>'
+    },
+    tiktok: {
+      label: "TikTok",
+      svg: '<svg viewBox="0 0 24 24" width="16" height="16" fill="none" stroke="currentColor" stroke-width="1.9" stroke-linecap="round" stroke-linejoin="round"><path d="M14 4v11.5a3.5 3.5 0 1 1-3-3.46"/><path d="M14 4c1 2.6 2.8 4 5.5 4.2"/></svg>'
+    },
+    facebook: {
+      label: "Facebook",
+      svg: '<svg viewBox="0 0 24 24" width="16" height="16" fill="none" stroke="currentColor" stroke-width="1.9" stroke-linecap="round" stroke-linejoin="round"><path d="M14 8h3V4h-3a4 4 0 0 0-4 4v3H7v4h3v5h4v-5h3l1-4h-4V8a1 1 0 0 1 1-1Z"/></svg>'
+    },
+    youtube: {
+      label: "YouTube",
+      svg: '<svg viewBox="0 0 24 24" width="16" height="16" fill="none" stroke="currentColor" stroke-width="1.9" stroke-linecap="round" stroke-linejoin="round"><rect x="3" y="6" width="18" height="12" rx="3.5"/><path d="m10 9.5 5 2.5-5 2.5z" fill="currentColor" stroke="none"/></svg>'
+    },
+    telegram: {
+      label: "Telegram",
+      svg: '<svg viewBox="0 0 24 24" width="16" height="16" fill="none" stroke="currentColor" stroke-width="1.9" stroke-linecap="round" stroke-linejoin="round"><path d="m21 4-3 16-6.5-4.5L8 19v-5L21 4Z"/><path d="m21 4-13 10"/></svg>'
+    }
+  };
+
+  function isSafeHttpsUrl(value) {
+    try {
+      const parsed = new URL(String(value || "").trim());
+      return parsed.protocol === "https:" || parsed.protocol === "http:";
+    } catch {
+      return false;
+    }
+  }
+
+  function renderSocialLinks() {
+    const config = window.CCTVSHOP_SOCIAL_LINKS || {};
+    const entries = Object.entries(SOCIAL_META)
+      .filter(([key]) => isSafeHttpsUrl(config[key]))
+      .map(([key, meta]) => ({ url: String(config[key]).trim(), ...meta }));
+
+    ["socialLinksClosing", "socialLinksFooter"].forEach((id) => {
+      const container = document.getElementById(id);
+      if (!container) return;
+      container.replaceChildren();
+      if (!entries.length) {
+        container.hidden = true;
+        return;
+      }
+      entries.forEach(({ url, label, svg }) => {
+        const anchor = document.createElement("a");
+        anchor.className = "social-link";
+        anchor.href = url;
+        anchor.target = "_blank";
+        anchor.rel = "noopener noreferrer";
+        anchor.setAttribute("aria-label", label);
+        anchor.title = label;
+        anchor.innerHTML = svg;
+        container.append(anchor);
+      });
+      container.hidden = false;
+    });
+  }
+  renderSocialLinks();
+
+  // Store assistant widget (live catalog helper + optional server-side AI endpoint)
+  const assistantToggle = document.getElementById("assistantToggle");
+  const assistantPanel = document.getElementById("assistantPanel");
+  const assistantClose = document.getElementById("assistantClose");
+  const assistantMessages = document.getElementById("assistantMessages");
+  const assistantForm = document.getElementById("assistantForm");
+  const assistantInput = document.getElementById("assistantInput");
+  const assistantModeLabel = document.getElementById("assistantModeLabel");
+  const aiEndpoint = isSafeHttpsUrl(window.CCTVSHOP_ASSISTANT_ENDPOINT)
+    ? String(window.CCTVSHOP_ASSISTANT_ENDPOINT).trim()
+    : "";
+  const whatsappPhone = String(window.CCTVSHOP_WHATSAPP_PHONE || "").replace(/\D/g, "");
+  const whatsappHref = /^\d{8,15}$/.test(whatsappPhone)
+    ? `https://wa.me/${whatsappPhone}`
+    : "https://wa.me/message/BCNJFQWW57TFE1";
+  let assistantSeeded = false;
+
+  if (assistantModeLabel && aiEndpoint) {
+    assistantModeLabel.textContent = "Asistente con IA";
+  }
+
+  function appendAssistantMessage(text, role = "bot", link = null) {
+    if (!assistantMessages) return;
+    const bubble = document.createElement("div");
+    bubble.className = `assistant-msg ${role === "user" ? "is-user" : "is-bot"}`;
+    bubble.textContent = text;
+    if (link?.href && link?.label) {
+      bubble.append("\n");
+      const a = document.createElement("a");
+      a.href = link.href;
+      a.target = "_blank";
+      a.rel = "noopener noreferrer";
+      a.textContent = link.label;
+      bubble.append(a);
+    }
+    assistantMessages.append(bubble);
+    assistantMessages.scrollTop = assistantMessages.scrollHeight;
+  }
+
+  function formatUsd(value) {
+    return new Intl.NumberFormat("en-US", { style: "currency", currency: "USD" }).format(Number(value || 0));
+  }
+
+  function getLocalReply(query) {
+    const q = query.toLowerCase().normalize("NFD").replace(/[\u0300-\u036f]/g, "");
+    const catalog = Array.isArray(window.CCTVSHOP_CATALOG_CACHE) ? window.CCTVSHOP_CATALOG_CACHE : [];
+
+    if (/comision|vender|trabajar|afili|revent|ganar/.test(q)) {
+      return {
+        text: "Regístrate desde el botón «Ingresar» (opción Crear cuenta). Podrás ofrecer los productos del catálogo al mismo precio público y ganar comisión por cada venta confirmada. Escríbenos para activar condiciones por producto.",
+        link: { href: whatsappHref, label: "Consultar comisiones por WhatsApp ↗" }
+      };
+    }
+    if (/whatsapp|contacto|asesor|hablar|telefono|numero/.test(q)) {
+      return {
+        text: "Atendemos directamente por WhatsApp para confirmar stock, tasas del día y envíos.",
+        link: { href: whatsappHref, label: "Abrir WhatsApp ↗" }
+      };
+    }
+    if (/comprar|pagar|pago|movil|transfer|envio|pedido|orden/.test(q)) {
+      return {
+        text: "Tienes dos formas rápidas:\n1) En cada producto elige la cantidad y pulsa «Comprar por WhatsApp».\n2) Inicia sesión desde «Ingresar», agrega productos al pedido y envía tu comprobante de pago móvil para validación."
+      };
+    }
+    if (/producto|catalogo|disponible|stock|precio|cuanto/.test(q) && q.split(/\s+/).length <= 4 && catalog.length) {
+      const preview = catalog.slice(0, 4).map((p) => `• ${p.name} — ${formatUsd(p.price)} (${p.stock} disp.)`).join("\n");
+      const extra = catalog.length > 4 ? `\n…y ${catalog.length - 4} más en el catálogo.` : "";
+      return { text: `Productos disponibles ahora:\n${preview}${extra}` };
+    }
+
+    const terms = q.split(/[^a-z0-9]+/).filter((t) => t.length >= 3);
+    if (terms.length && catalog.length) {
+      const matches = catalog.filter((p) => {
+        const hay = `${p.name || ""} ${p.description || ""}`.toLowerCase().normalize("NFD").replace(/[\u0300-\u036f]/g, "");
+        return terms.some((term) => hay.includes(term));
+      }).slice(0, 3);
+      if (matches.length) {
+        const lines = matches.map((p) => `• ${p.name} — ${formatUsd(p.price)} (${p.stock} disp.)`).join("\n");
+        return {
+          text: `Encontré estas opciones en el catálogo:\n${lines}`,
+          link: { href: whatsappHref, label: "Confirmar por WhatsApp ↗" }
+        };
+      }
+    }
+
+    return {
+      text: "Puedo ayudarte a buscar productos del catálogo, explicarte cómo comprar o cómo ganar comisión vendiendo. Si tienes una consulta específica, nuestro equipo responde directo por WhatsApp.",
+      link: { href: whatsappHref, label: "Escribir por WhatsApp ↗" }
+    };
+  }
+
+  async function handleAssistantQuery(rawText) {
+    const text = String(rawText || "").trim();
+    if (!text) return;
+    appendAssistantMessage(text, "user");
+
+    if (aiEndpoint) {
+      const catalog = Array.isArray(window.CCTVSHOP_CATALOG_CACHE)
+        ? window.CCTVSHOP_CATALOG_CACHE.slice(0, 40).map((p) => ({ name: p.name, price: p.price, stock: p.stock }))
+        : [];
+      try {
+        const res = await fetch(aiEndpoint, {
+          method: "POST",
+          headers: { "Content-Type": "application/json" },
+          body: JSON.stringify({ message: text, products: catalog })
+        });
+        if (!res.ok) throw new Error(`HTTP ${res.status}`);
+        const data = await res.json();
+        if (data?.reply) {
+          appendAssistantMessage(String(data.reply), "bot");
+          return;
+        }
+      } catch {
+        // Falls back cleanly to local catalog helper when AI endpoint is unavailable.
+      }
+    }
+
+    const reply = getLocalReply(text);
+    appendAssistantMessage(reply.text, "bot", reply.link);
+  }
+
+  function setAssistantOpen(open) {
+    if (!assistantPanel || !assistantToggle) return;
+    assistantPanel.hidden = !open;
+    assistantToggle.setAttribute("aria-expanded", String(open));
+    if (open && !assistantSeeded) {
+      assistantSeeded = true;
+      appendAssistantMessage("Hola. Soy el asistente de CCTVComShop. Pregúntame por productos, cómo comprar o cómo ganar comisión vendiendo.");
+    }
+    if (open && assistantInput) window.setTimeout(() => assistantInput.focus(), 40);
+  }
+
+  if (assistantToggle) {
+    assistantToggle.addEventListener("click", () => setAssistantOpen(Boolean(assistantPanel?.hidden)));
+  }
+  if (assistantClose) assistantClose.addEventListener("click", () => setAssistantOpen(false));
+  document.addEventListener("keydown", (event) => {
+    if (event.key === "Escape" && assistantPanel && !assistantPanel.hidden) setAssistantOpen(false);
+  });
+  document.querySelectorAll("[data-assistant-prompt]").forEach((chip) => {
+    chip.addEventListener("click", () => handleAssistantQuery(chip.dataset.assistantPrompt));
+  });
+  if (assistantForm && assistantInput) {
+    assistantForm.addEventListener("submit", (event) => {
+      event.preventDefault();
+      const val = assistantInput.value;
+      assistantInput.value = "";
+      handleAssistantQuery(val);
+    });
+  }
 })();

@@ -244,6 +244,7 @@
               <span>Abrir WhatsApp</span>
               <svg viewBox="0 0 24 24" width="15" height="15" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M7 17 17 7"/><path d="M8 7h9v9"/></svg>
             </a>
+            <div id="socialLinksClosing" class="social-links" aria-label="Redes sociales de CCTVComShop" hidden></div>
           </div>
         </div>
       </section>
@@ -261,6 +262,7 @@
           <button id="footerLoginLink" class="footer-link-btn" type="button">Ingresar</button>
           <a href="admin.html">Admin</a>
         </div>
+        <div id="socialLinksFooter" class="social-links footer-social" aria-label="Redes sociales" hidden></div>
         <span class="footer-copy">© 2026 cctvcom.work.gd</span>
       </div>
     </footer>
@@ -274,6 +276,10 @@
         <p class="eyebrow">CCTVCOMSHOP · ACCESO</p>
         <h2 id="accountTitle">Tu cuenta</h2>
         <p id="accountStatus" class="auth-status">Inicia sesión o crea una cuenta para continuar con la compra.</p>
+      </div>
+      <div class="auth-commission-note">
+        <strong>Vende y gana comisión</strong>
+        <span>Al registrarte como cliente puedes comprar o comercializar los productos del catálogo al mismo precio público y ganar comisión por cada venta confirmada.</span>
       </div>
       <p id="authModalMessage" class="auth-modal-message" role="status" aria-live="polite" hidden></p>
       <form id="accountForm" class="auth-form">
@@ -298,5 +304,36 @@
       </div>
       <button id="signOutButton" class="button button-hairline auth-signout" type="button" hidden>Cerrar sesión</button>
     </div>
+
+    <!-- Asistente de tienda (listo para conectar IA en Supabase Edge Function) -->
+    <button id="assistantToggle" class="assistant-fab" type="button" aria-label="Abrir asistente de CCTVComShop" aria-expanded="false" aria-controls="assistantPanel">
+      <svg viewBox="0 0 24 24" width="22" height="22" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M21 15a4 4 0 0 1-4 4H8l-5 3V7a4 4 0 0 1 4-4h10a4 4 0 0 1 4 4z"/></svg>
+      <span>Asistente</span>
+    </button>
+    <aside id="assistantPanel" class="assistant-panel" role="dialog" aria-label="Asistente CCTVComShop" hidden>
+      <header class="assistant-header">
+        <div class="assistant-title">
+          <img src="assets/cctvcomshop-logo.png" width="30" height="30" alt="" />
+          <div>
+            <strong>Asistente CCTVComShop</strong>
+            <small id="assistantModeLabel">Guía rápida del catálogo</small>
+          </div>
+        </div>
+        <button id="assistantClose" class="auth-close assistant-close" type="button" aria-label="Cerrar asistente">×</button>
+      </header>
+      <div id="assistantMessages" class="assistant-messages" aria-live="polite"></div>
+      <div class="assistant-chips" aria-label="Preguntas frecuentes">
+        <button type="button" data-assistant-prompt="Ver productos disponibles">Productos</button>
+        <button type="button" data-assistant-prompt="¿Cómo puedo comprar?">Cómo comprar</button>
+        <button type="button" data-assistant-prompt="¿Cómo gano comisión vendiendo?">Ganar comisión</button>
+        <button type="button" data-assistant-prompt="Hablar por WhatsApp">WhatsApp</button>
+      </div>
+      <form id="assistantForm" class="assistant-form">
+        <input id="assistantInput" type="text" maxlength="240" placeholder="Escribe tu duda o busca un producto…" aria-label="Escribe tu pregunta" autocomplete="off" />
+        <button class="button button-primary" type="submit" aria-label="Enviar mensaje">
+          <svg viewBox="0 0 24 24" width="15" height="15" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="m22 2-7 20-4-9-9-4z"/><path d="M22 2 11 13"/></svg>
+        </button>
+      </form>
+    </aside>
   </body>
 </html>

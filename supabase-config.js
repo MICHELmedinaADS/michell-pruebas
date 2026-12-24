@@ -15,3 +15,15 @@ window.CCTVSHOP_PAYMENT_DETAILS = {
 
 // Número público de WhatsApp en formato internacional, solo dígitos, para enlaces de compra.
 window.CCTVSHOP_WHATSAPP_PHONE = "584127069314";
+
+// Enlaces públicos de redes sociales (deja vacío "" cualquier red que aún no quieras mostrar).
+window.CCTVSHOP_SOCIAL_LINKS = {
+  instagram: "",
+  tiktok: "",
+  facebook: "",
+  youtube: "",
+  telegram: ""
+};
+
+// Endpoint opcional de Supabase Edge Function para IA real (Gemini). Nunca pongas API keys aquí.
+window.CCTVSHOP_ASSISTANT_ENDPOINT = "";

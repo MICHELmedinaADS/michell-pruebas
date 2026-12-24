@@ -191,6 +191,7 @@
       .order("name");
     if (error) throw new Error(`No se pudo cargar el catálogo: ${error.message}`);
     products = data || [];
+    window.CCTVSHOP_CATALOG_CACHE = products;
     for (const productId of cart.keys()) {
       if (!products.some((product) => product.id === productId)) cart.delete(productId);
     }
