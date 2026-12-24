@@ -2390,9 +2390,297 @@
     });
   });
 
-  document.getElementById("exportCatalogButton").addEventListener("click", () => {
+  function getCatalogFilteredProducts() {
+    const searchQuery = (catalogSearch?.value || "").trim().toLocaleLowerCase("es");
+    const categoryQuery = catalogCategoryFilter?.value || "";
+    const onlyFavs = Boolean(catalogOnlyFavorites?.checked);
+    const onlyInStock = Boolean(catalogOnlyInStock?.checked);
+    const minPriceVal = catalogPriceMin?.value.trim() ? Number(catalogPriceMin.value) : null;
+    const maxPriceVal = catalogPriceMax?.value.trim() ? Number(catalogPriceMax.value) : null;
+    const sortMode = catalogSortFilter?.value || "newest";
+
+    const list = products.filter((product) => {
+      if (onlyFavs && !favoriteProductIds.has(product.id)) return false;
+      if (onlyInStock && Number(product.stock || 0) <= 0) return false;
+      const pPrice = Number(product.price || 0);
+      if (minPriceVal !== null && Number.isFinite(minPriceVal) && pPrice < minPriceVal) return false;
+      if (maxPriceVal !== null && Number.isFinite(maxPriceVal) && pPrice > maxPriceVal) return false;
+      if (categoryQuery) {
+        if (categoryQuery.startsWith("custom:")) {
+          const expected = categoryQuery.slice(7).trim().toLocaleLowerCase("es");
+          if (product.category !== "other" || String(product.category_other || "").trim().toLocaleLowerCase("es") !== expected) return false;
+        } else if (product.category !== categoryQuery) {
+          return false;
+        }
+      }
+      if (searchQuery) {
+        const haystack = `${product.name || ""} ${product.description || ""} ${getCategoryName(product)}`.toLocaleLowerCase("es");
+        if (!haystack.includes(searchQuery)) return false;
+      }
+      return true;
+    });
+
+    if (sortMode === "price_asc") list.sort((a, b) => Number(a.price || 0) - Number(b.price || 0));
+    else if (sortMode === "price_desc") list.sort((a, b) => Number(b.price || 0) - Number(a.price || 0));
+    else if (sortMode === "stock_desc") list.sort((a, b) => Number(b.stock || 0) - Number(a.stock || 0));
+    return list;
+  }
+
+  function loadImageDataForPdf(url, maxPx = 420, asPng = false) {
+    return new Promise((resolve) => {
+      if (!url) { resolve(null); return; }
+      const img = new Image();
+      img.crossOrigin = "anonymous";
+      const timer = window.setTimeout(() => resolve(null), 4500);
+      img.onload = () => {
+        window.clearTimeout(timer);
+        try {
+          const ratio = Math.min(1, maxPx / Math.max(img.naturalWidth || 1, img.naturalHeight || 1));
+          const w = Math.max(1, Math.round((img.naturalWidth || 1) * ratio));
+          const h = Math.max(1, Math.round((img.naturalHeight || 1) * ratio));
+          const canvas = document.createElement("canvas");
+          canvas.width = w;
+          canvas.height = h;
+          const ctx = canvas.getContext("2d");
+          if (!asPng) {
+            ctx.fillStyle = "#ffffff";
+            ctx.fillRect(0, 0, w, h);
+          }
+          ctx.drawImage(img, 0, 0, w, h);
+          const dataUrl = canvas.toDataURL(asPng ? "image/png" : "image/jpeg", asPng ? 1 : 0.82);
+          resolve({ dataUrl, w, h, format: asPng ? "PNG" : "JPEG" });
+        } catch {
+          resolve(null);
+        }
+      };
+      img.onerror = () => {
+        window.clearTimeout(timer);
+        resolve(null);
+      };
+      img.src = url;
+    });
+  }
+
+  function isVideoUrl(url) {
+    return /\.(mp4|webm|mov)(\?|$)/i.test(String(url || ""));
+  }
+
+  async function exportCatalogToPdf() {
     setActiveView("products");
-    window.setTimeout(() => window.print(), 50);
+    const items = getCatalogFilteredProducts();
+    if (!items.length) {
+      setMessage(dashboardMessage, "No hay productos en la vista actual para exportar a PDF.", "error");
+      return;
+    }
+    const jsPDFCtor = window.jspdf?.jsPDF;
+    if (!jsPDFCtor) {
+      setMessage(dashboardMessage, "No se pudo cargar el generador PDF; abriendo impresión del navegador.", "error");
+      window.print();
+      return;
+    }
+
+    const btn = document.getElementById("exportCatalogButton");
+    const originalHtml = btn ? btn.innerHTML : "";
+    if (btn) {
+      btn.disabled = true;
+      btn.textContent = "Generando PDF…";
+    }
+    setMessage(dashboardMessage, `Preparando PDF del catálogo (${items.length} productos)…`);
+
+    try {
+      const doc = new jsPDFCtor({ orientation: "portrait", unit: "mm", format: "a4" });
+      const pageW = doc.internal.pageSize.getWidth();
+      const pageH = doc.internal.pageSize.getHeight();
+      const margin = 12;
+      const gap = 6;
+      const cols = 2;
+      const rowsPerPage = 3;
+      const cardsPerPage = cols * rowsPerPage;
+      const cardW = (pageW - margin * 2 - gap) / cols;
+      const headerBottom = 38;
+      const footerTop = pageH - 12;
+      const cardH = (footerTop - headerBottom - gap * (rowsPerPage - 1) - 4) / rowsPerPage;
+
+      const usdR = getActiveUsdRate();
+      const usdtR = getActiveUsdtRate();
+      const eurR = getActiveEurRate();
+      const dateStr = new Date().toLocaleDateString("es-VE");
+      const fileDate = new Date().toISOString().slice(0, 10);
+      const waPhone = String(window.CCTVSHOP_WHATSAPP_PHONE || "").replace(/\D+/g, "");
+
+      const logoData = await loadImageDataForPdf("assets/cctvcomshop-logo.png", 256, true);
+      const thumbs = await Promise.all(
+        items.map((p) => {
+          const imgs = getProductImages(p).filter((u) => !isVideoUrl(u));
+          return imgs.length ? loadImageDataForPdf(imgs[0], 420, false) : Promise.resolve(null);
+        })
+      );
+
+      const drawPageHeader = () => {
+        doc.setFillColor(15, 23, 42);
+        doc.rect(0, 0, pageW, 27, "F");
+        doc.setFillColor(143, 13, 22);
+        doc.rect(0, 27, pageW, 1.8, "F");
+        if (logoData) {
+          doc.addImage(logoData.dataUrl, logoData.format, margin, 4.5, 18, 18);
+        }
+        const tx = logoData ? margin + 22 : margin;
+        doc.setTextColor(255, 255, 255);
+        doc.setFont("helvetica", "bold");
+        doc.setFontSize(16);
+        doc.text("CCTVComShop", tx, 12.5);
+        doc.setFont("helvetica", "normal");
+        doc.setFontSize(9);
+        doc.setTextColor(203, 213, 225);
+        doc.text("Catálogo Megabodega · cctvcom.work.gd", tx, 18.5);
+        doc.setFontSize(8.5);
+        doc.text(`Fecha: ${dateStr}${waPhone ? ` · WhatsApp: +${waPhone}` : ""}`, pageW - margin, 12.5, { align: "right" });
+        doc.text(`${items.length} producto${items.length === 1 ? "" : "s"}`, pageW - margin, 18.5, { align: "right" });
+
+        doc.setFillColor(246, 247, 249);
+        doc.rect(0, 28.8, pageW, 6.2, "F");
+        doc.setFontSize(7.8);
+        doc.setTextColor(71, 85, 105);
+        const rateParts = [
+          usdR ? `USD BCV: ${formatBs(usdR)}` : null,
+          usdtR ? `USDT P2P: ${formatBs(usdtR)}` : null,
+          eurR ? `EUR BCV: ${formatBs(eurR)}` : null
+        ].filter(Boolean);
+        doc.text(rateParts.length ? rateParts.join("   |   ") : "Precios expresados en USD", margin, 33);
+      };
+
+      const totalPages = Math.ceil(items.length / cardsPerPage);
+      for (let i = 0; i < items.length; i += 1) {
+        const pageIdx = Math.floor(i / cardsPerPage);
+        const slot = i % cardsPerPage;
+        if (slot === 0) {
+          if (pageIdx > 0) doc.addPage();
+          drawPageHeader();
+        }
+        const col = slot % cols;
+        const row = Math.floor(slot / cols);
+        const x = margin + col * (cardW + gap);
+        const y = headerBottom + row * (cardH + gap);
+        const p = items[i];
+        const thumb = thumbs[i];
+
+        // Card container
+        doc.setFillColor(255, 255, 255);
+        doc.setDrawColor(226, 232, 240);
+        doc.setLineWidth(0.35);
+        doc.roundedRect(x, y, cardW, cardH, 3, 3, "FD");
+
+        // Image area
+        const imgBoxX = x + 3;
+        const imgBoxY = y + 3;
+        const imgBoxW = cardW - 6;
+        const imgBoxH = 38;
+        doc.setFillColor(248, 250, 252);
+        doc.roundedRect(imgBoxX, imgBoxY, imgBoxW, imgBoxH, 2, 2, "F");
+        if (thumb) {
+          const scale = Math.min((imgBoxW - 2) / thumb.w, (imgBoxH - 2) / thumb.h);
+          const drawW = thumb.w * scale;
+          const drawH = thumb.h * scale;
+          const dx = imgBoxX + (imgBoxW - drawW) / 2;
+          const dy = imgBoxY + (imgBoxH - drawH) / 2;
+          doc.addImage(thumb.dataUrl, thumb.format, dx, dy, drawW, drawH);
+        } else {
+          doc.setFont("helvetica", "normal");
+          doc.setFontSize(8);
+          doc.setTextColor(148, 163, 184);
+          doc.text("Sin imagen", imgBoxX + imgBoxW / 2, imgBoxY + imgBoxH / 2 + 1, { align: "center" });
+        }
+
+        // Category & stock badges
+        const textX = x + 4;
+        const textW = cardW - 8;
+        const badgeY = imgBoxY + imgBoxH + 4.5;
+        const inStock = Number(p.stock || 0) > 0;
+        doc.setFont("helvetica", "bold");
+        doc.setFontSize(6.8);
+        doc.setTextColor(143, 13, 22);
+        doc.text(getCategoryName(p).toUpperCase().slice(0, 26), textX, badgeY);
+        doc.setTextColor(inStock ? 21 : 185, inStock ? 128 : 28, inStock ? 61 : 28);
+        doc.text(inStock ? `Stock: ${p.stock}` : "Agotado", x + cardW - 4, badgeY, { align: "right" });
+
+        // Title
+        doc.setTextColor(15, 23, 42);
+        doc.setFont("helvetica", "bold");
+        doc.setFontSize(9.5);
+        const titleLines = doc.splitTextToSize(String(p.name || "Producto"), textW).slice(0, 2);
+        doc.text(titleLines, textX, badgeY + 5);
+
+        // Description
+        const descStartY = badgeY + 5 + titleLines.length * 4.1;
+        doc.setFont("helvetica", "normal");
+        doc.setFontSize(7.5);
+        doc.setTextColor(100, 116, 139);
+        const cleanDesc = String(p.description || "").replace(/\s+/g, " ").trim();
+        if (cleanDesc) {
+          const descLines = doc.splitTextToSize(cleanDesc, textW).slice(0, 2);
+          doc.text(descLines, textX, descStartY);
+        }
+
+        // Price block (BCV + promo Divisa/USDT — never exposes cost)
+        const priceY = y + cardH - 12;
+        doc.setDrawColor(241, 245, 249);
+        doc.line(textX, priceY - 3, x + cardW - 4, priceY - 3);
+        const priceUsd = Number(p.price || 0);
+        doc.setFont("helvetica", "normal");
+        doc.setFontSize(6.6);
+        doc.setTextColor(100, 116, 139);
+        doc.text("PRECIO (BCV)", textX, priceY + 0.5);
+        doc.setFont("helvetica", "bold");
+        doc.setFontSize(10.5);
+        doc.setTextColor(15, 23, 42);
+        doc.text(formatUsd(priceUsd), textX, priceY + 5.2);
+        if (usdR) {
+          doc.setFont("helvetica", "normal");
+          doc.setFontSize(6.8);
+          doc.setTextColor(100, 116, 139);
+          doc.text(formatBs(priceUsd * usdR), textX, priceY + 8.8);
+        }
+
+        if (usdR && usdtR) {
+          const promoUsdt = priceUsd * (usdR / usdtR);
+          doc.setFont("helvetica", "normal");
+          doc.setFontSize(6.6);
+          doc.setTextColor(21, 128, 61);
+          doc.text("PROMO DIVISA / USDT", x + cardW - 4, priceY + 0.5, { align: "right" });
+          doc.setFont("helvetica", "bold");
+          doc.setFontSize(10.2);
+          doc.text(formatUsdt(promoUsdt), x + cardW - 4, priceY + 5.2, { align: "right" });
+        }
+      }
+
+      // Page footers
+      for (let pNum = 1; pNum <= totalPages; pNum += 1) {
+        doc.setPage(pNum);
+        doc.setDrawColor(226, 232, 240);
+        doc.line(margin, footerTop + 2, pageW - margin, footerTop + 2);
+        doc.setFont("helvetica", "normal");
+        doc.setFontSize(7.2);
+        doc.setTextColor(100, 116, 139);
+        doc.text("Catálogo oficial CCTVComShop · cctvcom.work.gd · Precios sujetos a disponibilidad y tasa del día.", margin, footerTop + 6.5);
+        doc.text(`Página ${pNum} de ${totalPages}`, pageW - margin, footerTop + 6.5, { align: "right" });
+      }
+
+      const fileName = `catalogo-cctvcomshop-${fileDate}.pdf`;
+      doc.save(fileName);
+      setMessage(dashboardMessage, `PDF descargado: ${fileName} (${items.length} producto${items.length === 1 ? "" : "s"}).`, "success");
+    } catch (error) {
+      setMessage(dashboardMessage, `No se pudo generar el PDF automáticamente (${error.message}). Abriendo impresión del navegador.`, "error");
+      window.print();
+    } finally {
+      if (btn) {
+        btn.disabled = false;
+        btn.innerHTML = originalHtml;
+      }
+    }
+  }
+
+  document.getElementById("exportCatalogButton").addEventListener("click", () => {
+    exportCatalogToPdf();
   });
 
   function updateSalePriceLabelAndHint() {

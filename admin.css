@@ -706,12 +706,13 @@ td { color: #444555; line-height: 1.45; }
 .print-catalog-header, .print-catalog-footer { display: none; }
 @media print {
   body { background: #fff; -webkit-print-color-adjust: exact; print-color-adjust: exact; }
-  .admin-sidebar, .workspace-topbar, .workspace-content > :not([data-view-panel="products"]), .editor-panel, .product-editor-drawer, .product-editor-backdrop, .product-detail-modal, .product-detail-backdrop, .rates-editor-modal, .sale-invoice-modal, .sales-history-panel, .dropanas-filter-panel, .catalog-header-actions, .dropanas-fav-btn, .dropanas-card-actions, .detail-market-links, .rate-detail, .page-heading .button, .post-sale-toggle, .post-sale-drawer, .post-sale-backdrop, .plugins-drawer, .plugins-backdrop { display: none !important; }
+  .admin-sidebar, .workspace-topbar, .workspace-content > :not([data-view-panel="products"]), .editor-panel, .product-editor-drawer, .product-editor-backdrop, .product-detail-modal, .product-detail-backdrop, .rates-editor-modal, .sale-invoice-modal, .sales-history-panel, .summary-grid, .dropanas-filter-panel, .catalog-header-actions, .dropanas-fav-btn, .dropanas-card-actions, .detail-market-links, .rate-detail, .page-heading .button, .post-sale-toggle, .post-sale-drawer, .post-sale-backdrop, .plugins-drawer, .plugins-backdrop { display: none !important; }
   .print-catalog-header { display: flex !important; align-items: center; gap: 14px; margin-bottom: 14px; padding-bottom: 12px; border-bottom: 3px solid var(--accent); }
   .print-catalog-header img { width: 52px; height: 52px; border-radius: 50%; object-fit: cover; display: block; }
   .print-catalog-header strong { display: block; font-size: 20px; font-weight: 830; color: var(--ink); letter-spacing: -.03em; }
   .print-catalog-header span { display: block; margin-top: 2px; font-size: 11px; font-weight: 650; color: var(--muted); }
   .print-catalog-footer { display: flex !important; justify-content: space-between; gap: 12px; margin-top: 18px; padding-top: 10px; border-top: 1px solid var(--line); font-size: 9px; color: var(--muted); }
+  body.printing-invoice .print-catalog-header, body.printing-invoice .print-catalog-footer { display: none !important; }
   body.printing-invoice .dashboard-view[data-view-panel="orders"] { display: block !important; }
   body.printing-invoice .workspace-content > :not([data-view-panel="orders"]) { display: none !important; }
   body.printing-invoice .dashboard-view[data-view-panel="orders"] > :not(#saleInvoiceModal) { display: none !important; }
