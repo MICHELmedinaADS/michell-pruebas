@@ -68,7 +68,6 @@
 
   // Universal Android & iPhone App Download / Install Controller
   const installButton = document.getElementById("installAppButton");
-  const downloadAndroidBtn = document.getElementById("downloadAndroidBtn");
   const downloadIosBtn = document.getElementById("downloadIosBtn");
   const shareAppLinkBtn = document.getElementById("shareAppLinkBtn");
   const installModal = document.getElementById("installModal");
@@ -133,7 +132,6 @@
   });
 
   installButton?.addEventListener("click", () => openInstallExperience(isIosDevice));
-  downloadAndroidBtn?.addEventListener("click", () => openInstallExperience(false));
   downloadIosBtn?.addEventListener("click", () => openInstallExperience(true));
   installModalClose?.addEventListener("click", closeInstallModal);
   installBackdrop?.addEventListener("click", closeInstallModal);

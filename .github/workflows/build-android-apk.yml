@@ -1,0 +1,187 @@
+name: Build Native Android APK
+
+on:
+  workflow_dispatch:
+  push:
+    branches: [main]
+    paths:
+      - ".github/workflows/build-android-apk.yml"
+      - "capacitor.config.json"
+      - "assets/cctvcomshop-logo.png"
+      - "assets/icon-512.png"
+
+permissions:
+  contents: write
+
+jobs:
+  build-apk:
+    runs-on: ubuntu-latest
+    steps:
+      - name: Checkout repository
+        uses: actions/checkout@v4
+
+      - name: Set up Node.js 20
+        uses: actions/setup-node@v4
+        with:
+          node-version: "20"
+
+      - name: Set up Java 17
+        uses: actions/setup-java@v4
+        with:
+          distribution: "temurin"
+          java-version: "17"
+
+      - name: Assemble Capacitor project and custom icons
+        run: |
+          set -euo pipefail
+          WORK="/tmp/cap-build"
+          rm -rf "$WORK"
+          mkdir -p "$WORK/www"
+
+          # Copy web app assets into www/
+          cp -r assets "$WORK/www/"
+          for f in app.html app.css app.js index.html styles.css store.js script.js pwa.js sw.js session-timeout.js supabase-config.js manifest.json; do
+            if [ -f "$f" ]; then cp "$f" "$WORK/www/"; fi
+          done
+          cp app.html "$WORK/www/index.html"
+
+          cat > "$WORK/package.json" << 'EOF'
+          {
+            "name": "cctvcomshop-mobile",
+            "version": "1.0.0",
+            "private": true
+          }
+          EOF
+
+          cat > "$WORK/capacitor.config.json" << 'EOF'
+          {
+            "appId": "gd.work.cctvcom.app",
+            "appName": "CCTVComShop",
+            "webDir": "www",
+            "server": {
+              "url": "https://cctvcom.work.gd/app.html",
+              "cleartext": false,
+              "allowNavigation": [
+                "cctvcom.work.gd",
+                "*.supabase.co"
+              ]
+            }
+          }
+          EOF
+
+          cd "$WORK"
+          npm install --no-audit --no-fund @capacitor/core@6.2.0 @capacitor/cli@6.2.0 @capacitor/android@6.2.0
+          npx cap add android
+
+          # Generate official CCTVComShop launcher & adaptive icons across all Android densities
+          python3 -m pip install --quiet pillow
+          python3 - "$GITHUB_WORKSPACE/assets/cctvcomshop-logo.png" "$WORK/android/app/src/main/res" << 'PYEOF'
+          import os, sys
+          from PIL import Image
+
+          logo_path, res_dir = sys.argv[1], sys.argv[2]
+          logo = Image.open(logo_path).convert("RGBA")
+
+          legacy_sizes = {
+              "mipmap-mdpi": 48,
+              "mipmap-hdpi": 72,
+              "mipmap-xhdpi": 96,
+              "mipmap-xxhdpi": 144,
+              "mipmap-xxxhdpi": 192,
+          }
+          fg_sizes = {
+              "mipmap-mdpi": 108,
+              "mipmap-hdpi": 162,
+              "mipmap-xhdpi": 216,
+              "mipmap-xxhdpi": 324,
+              "mipmap-xxxhdpi": 432,
+          }
+
+          for folder, sz in legacy_sizes.items():
+              d = os.path.join(res_dir, folder)
+              os.makedirs(d, exist_ok=True)
+              # Legacy square & round launcher icons
+              canvas_sq = Image.new("RGBA", (sz, sz), (15, 23, 42, 255))
+              pad = max(2, int(round(sz * 0.06)))
+              emblem = logo.resize((sz - pad * 2, sz - pad * 2), Image.Resampling.LANCZOS)
+              canvas_sq.alpha_composite(emblem, (pad, pad))
+              canvas_sq.save(os.path.join(d, "ic_launcher.png"))
+
+              canvas_rd = Image.new("RGBA", (sz, sz), (0, 0, 0, 0))
+              emblem_rd = logo.resize((sz, sz), Image.Resampling.LANCZOS)
+              canvas_rd.alpha_composite(emblem_rd, (0, 0))
+              canvas_rd.save(os.path.join(d, "ic_launcher_round.png"))
+
+          for folder, sz in fg_sizes.items():
+              d = os.path.join(res_dir, folder)
+              os.makedirs(d, exist_ok=True)
+              # Adaptive foreground: 64% safe zone centered on transparent canvas
+              fg = Image.new("RGBA", (sz, sz), (0, 0, 0, 0))
+              inner = int(round(sz * 0.64))
+              offset = (sz - inner) // 2
+              emblem_fg = logo.resize((inner, inner), Image.Resampling.LANCZOS)
+              fg.alpha_composite(emblem_fg, (offset, offset))
+              fg.save(os.path.join(d, "ic_launcher_foreground.png"))
+
+          val_dir = os.path.join(res_dir, "values")
+          os.makedirs(val_dir, exist_ok=True)
+          with open(os.path.join(val_dir, "ic_launcher_background.xml"), "w", encoding="utf-8") as f:
+              f.write('<?xml version="1.0" encoding="utf-8"?>\n<resources>\n    <color name="ic_launcher_background">#0F172A</color>\n</resources>\n')
+          print("Custom Android launcher icons generated successfully.")
+          PYEOF
+
+      - name: Compile and sign Release APK
+        run: |
+          set -euo pipefail
+          WORK="/tmp/cap-build"
+          cd "$WORK/android"
+          chmod +x gradlew
+          ./gradlew assembleRelease --no-daemon
+
+          UNSIGNED_APK="$WORK/android/app/build/outputs/apk/release/app-release-unsigned.apk"
+          test -f "$UNSIGNED_APK"
+
+          KEYSTORE="$WORK/release.keystore"
+          keytool -genkeypair -v \
+            -keystore "$KEYSTORE" \
+            -alias cctvcomshop \
+            -keyalg RSA \
+            -keysize 2048 \
+            -validity 10000 \
+            -storepass cctvcomshop2026 \
+            -keypass cctvcomshop2026 \
+            -dname "CN=CCTVComShop, OU=Mobile, O=CCTVComShop, L=Caracas, S=DC, C=VE"
+
+          BUILD_TOOLS=$(ls -d "$ANDROID_HOME/build-tools/"* | sort -V | tail -n 1)
+          "$BUILD_TOOLS/zipalign" -v -p 4 "$UNSIGNED_APK" "$WORK/CCTVComShop-aligned.apk"
+          "$BUILD_TOOLS/apksigner" sign \
+            --ks "$KEYSTORE" \
+            --ks-key-alias cctvcomshop \
+            --ks-pass pass:cctvcomshop2026 \
+            --key-pass pass:cctvcomshop2026 \
+            --v1-signing-enabled true \
+            --v2-signing-enabled true \
+            --out "$GITHUB_WORKSPACE/CCTVComShop.apk" \
+            "$WORK/CCTVComShop-aligned.apk"
+
+          "$BUILD_TOOLS/apksigner" verify --verbose "$GITHUB_WORKSPACE/CCTVComShop.apk"
+          ls -lh "$GITHUB_WORKSPACE/CCTVComShop.apk"
+
+      - name: Upload APK workflow artifact
+        uses: actions/upload-artifact@v4
+        with:
+          name: CCTVComShop-Android-APK
+          path: CCTVComShop.apk
+
+      - name: Publish APK to GitHub Releases
+        env:
+          GH_TOKEN: ${{ secrets.GITHUB_TOKEN }}
+        run: |
+          TAG="v1.0.0"
+          NOTES="Aplicación nativa oficial de **CCTVComShop** para Android (\`CCTVComShop.apk\`), conectada y sincronizada en tiempo real con \`https://cctvcom.work.gd\` y la base de datos única en Supabase."
+          if gh release view "$TAG" >/dev/null 2>&1; then
+            gh release upload "$TAG" CCTVComShop.apk --clobber
+            gh release edit "$TAG" --latest --title "CCTVComShop App Android ($TAG)" --notes "$NOTES"
+          else
+            gh release create "$TAG" CCTVComShop.apk --latest --title "CCTVComShop App Android ($TAG)" --notes "$NOTES"
+          fi

@@ -1034,7 +1034,9 @@
 
   // Easy Install Engine (Android 1-tap + iPhone visual Safari guide)
   let deferredPrompt = null;
-  const isStandalone = window.matchMedia("(display-mode: standalone)").matches || window.navigator.standalone === true;
+  const isStandalone = window.matchMedia("(display-mode: standalone)").matches
+    || window.navigator.standalone === true
+    || Boolean(window.Capacitor?.isNativePlatform?.());
   const isIos = /iphone|ipad|ipod/i.test(navigator.userAgent)
     || (navigator.platform === "MacIntel" && navigator.maxTouchPoints > 1);
   const topInstallBtn = document.getElementById("appInstallBtn");

@@ -261,10 +261,10 @@
               <h2 id="appDownloadTitle">Descarga la App oficial de CCTVComShop.</h2>
               <p>Instalación directa en segundos sin pasar por tiendas externas. Conectada en tiempo real a nuestra única base de datos: stock, tasas BCV/USDT, carrito y estado de tus pedidos siempre al día.</p>
               <div class="app-download-buttons">
-                <button id="downloadAndroidBtn" class="button button-primary button-lg" type="button">
-                  <svg viewBox="0 0 24 24" width="17" height="17" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M5 16V9a7 7 0 0 1 14 0v7"/><path d="m8 3 1.5 2.5"/><path d="m16 3-1.5 2.5"/><path d="M3 11v4"/><path d="M21 11v4"/><path d="M9 16v4"/><path d="M15 16v4"/></svg>
-                  <span>Descargar en Android</span>
-                </button>
+                <a id="downloadAndroidApkLink" class="button button-primary button-lg" href="https://github.com/MICHELmedinaADS/michell-pruebas/releases/latest/download/CCTVComShop.apk">
+                  <svg viewBox="0 0 24 24" width="17" height="17" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M12 3v12"/><path d="m7 10 5 5 5-5"/><path d="M5 21h14"/></svg>
+                  <span>Descargar APK Android</span>
+                </a>
                 <button id="downloadIosBtn" class="button button-hairline button-lg" type="button">
                   <svg viewBox="0 0 24 24" width="17" height="17" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><rect x="6" y="2" width="12" height="20" rx="3"/><line x1="10" y1="18" x2="14" y2="18"/></svg>
                   <span>Instalar en iPhone</span>
@@ -409,11 +409,12 @@
         <button id="matrixTabIos" class="install-tab-btn" type="button">iPhone / iPad</button>
       </div>
       <div id="matrixPaneAndroid" class="install-steps-box">
-        <button id="matrixDirectInstallBtn" class="button button-primary" type="button" style="width:100%;margin-bottom:10px;" hidden>Instalar ahora con 1 toque</button>
+        <a class="button button-primary" href="https://github.com/MICHELmedinaADS/michell-pruebas/releases/latest/download/CCTVComShop.apk" style="width:100%;margin-bottom:10px;">⬇ Descargar APK nativo (CCTVComShop.apk)</a>
+        <button id="matrixDirectInstallBtn" class="button button-hairline" type="button" style="width:100%;margin-bottom:10px;" hidden>⚡ Instalar Web App en 1 toque</button>
         <ol class="matrix-install-list">
-          <li><strong>1.</strong> Abre esta web en <strong>Chrome</strong> o Edge desde tu Android.</li>
-          <li><strong>2.</strong> Pulsa <strong>«Instalar ahora»</strong> o abre el menú <strong>⋮</strong> del navegador.</li>
-          <li><strong>3.</strong> Toca <strong>«Instalar aplicación»</strong> para agregar el icono oficial a tu inicio.</li>
+          <li><strong>1.</strong> Pulsa <strong>«Descargar APK nativo»</strong> para bajar el instalador <code>CCTVComShop.apk</code> directo a tu teléfono Android.</li>
+          <li><strong>2.</strong> Abre el archivo descargado y acepta instalar desde tu navegador si Android te lo solicita.</li>
+          <li><strong>3.</strong> También puedes instalarla como Web App desde el menú <strong>⋮ → Instalar aplicación</strong> en Chrome.</li>
         </ol>
       </div>
       <div id="matrixPaneIos" class="install-steps-box" hidden>
