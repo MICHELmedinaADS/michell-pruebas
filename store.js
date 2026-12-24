@@ -335,6 +335,7 @@
 
       orderId = data;
       orderSubmitted = true;
+      Promise.resolve(liveChannel?.send({ type: "broadcast", event: "sync", payload: { scope: "orders", ts: Date.now() } })).catch(() => {});
       cart.clear();
       document.getElementById("paymentBank").value = "";
       document.getElementById("paymentReference").value = "";
@@ -368,6 +369,23 @@
   }
   renderPaymentInstructions();
   supabaseClient = window.CCTVSHOP_SUPABASE_CLIENT;
+  let liveChannel = null;
+  try {
+    liveChannel = supabaseClient
+      .channel("cctvcomshop-live")
+      .on("broadcast", { event: "sync" }, ({ payload }) => {
+        if (payload?.scope === "catalog" || payload?.scope === "all") {
+          loadProducts().catch(() => {});
+        }
+      })
+      .on("postgres_changes", { event: "*", schema: "public", table: "products" }, () => {
+        loadProducts().catch(() => {});
+      })
+      .subscribe();
+    document.addEventListener("visibilitychange", () => {
+      if (!document.hidden) loadProducts().catch(() => {});
+    });
+  } catch {}
   loadProducts().catch((error) => setMessage(error.message, "error"));
   supabaseClient.auth.getSession()
     .then(({ data, error }) => {

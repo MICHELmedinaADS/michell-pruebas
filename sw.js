@@ -1,8 +1,11 @@
-const CACHE_NAME = "cctvcomshop-shell-v5";
+const CACHE_NAME = "cctvcomshop-shell-v6";
 const STATIC_ASSETS = [
   "./",
   "./index.html",
   "./styles.css",
+  "./app.html",
+  "./app.css",
+  "./app.js",
   "./manifest.json",
   "./pwa.js",
   "./assets/cctvcomshop-logo.png",
@@ -47,6 +50,6 @@ self.addEventListener("fetch", (event) => {
         }
         return response;
       })
-      .catch(() => caches.match(request).then((cached) => cached || caches.match("./index.html")))
+      .catch(() => caches.match(request).then((cached) => cached || caches.match("./app.html") || caches.match("./index.html")))
   );
 });

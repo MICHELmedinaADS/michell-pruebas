@@ -5,6 +5,10 @@
     <meta name="viewport" content="width=device-width, initial-scale=1.0" />
     <meta name="description" content="CCTVComShop: tienda online, catálogo de productos para venta y reventa con atención directa por WhatsApp." />
     <meta name="theme-color" content="#06070a" />
+    <meta name="mobile-web-app-capable" content="yes" />
+    <meta name="apple-mobile-web-app-capable" content="yes" />
+    <meta name="apple-mobile-web-app-status-bar-style" content="black-translucent" />
+    <meta name="apple-mobile-web-app-title" content="CCTVComShop" />
     <meta property="og:type" content="website" />
     <meta property="og:locale" content="es_VE" />
     <meta property="og:site_name" content="CCTVComShop" />
@@ -54,6 +58,7 @@
           <a href="#catalogo">Catálogo</a>
           <a href="#soluciones">Soluciones</a>
           <a href="#proceso">Proceso</a>
+          <a href="#descargar-app">Descargar App</a>
         </div>
 
         <div class="nav-actions">
@@ -61,9 +66,9 @@
             <span id="themeToggleIcon" aria-hidden="true"></span>
           </button>
 
-          <button id="installAppButton" class="nav-icon-btn nav-install" type="button" aria-label="Instalar aplicación" title="Instalar app" hidden>
+          <button id="installAppButton" class="nav-icon-btn nav-install" type="button" aria-label="Descargar aplicación Android y iPhone" title="Descargar App (Android / iPhone)">
             <svg viewBox="0 0 24 24" width="16" height="16" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M12 3v12"/><path d="m7 10 5 5 5-5"/><path d="M5 21h14"/></svg>
-            <span class="nav-btn-label">App</span>
+            <span class="nav-btn-label">Descargar App</span>
           </button>
 
           <button id="openLoginButton" class="nav-login-btn" type="button" aria-haspopup="dialog" aria-controls="authModal">
@@ -247,6 +252,72 @@
         </div>
       </section>
 
+      <section class="app-download-section" id="descargar-app" aria-labelledby="appDownloadTitle">
+        <div class="container">
+          <div class="app-download-card">
+            <div class="app-download-copy">
+              <p class="eyebrow"><span class="eyebrow-dot"></span> Android &amp; iPhone · Base de datos sincronizada</p>
+              <h2 id="appDownloadTitle">Descarga la App oficial de CCTVComShop.</h2>
+              <p>Instalación directa en segundos sin pasar por tiendas externas. Conectada en tiempo real a nuestra única base de datos: stock, tasas BCV/USDT, carrito y estado de tus pedidos siempre al día.</p>
+              <div class="app-download-buttons">
+                <button id="downloadAndroidBtn" class="button button-primary button-lg" type="button">
+                  <svg viewBox="0 0 24 24" width="17" height="17" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M5 16V9a7 7 0 0 1 14 0v7"/><path d="m8 3 1.5 2.5"/><path d="m16 3-1.5 2.5"/><path d="M3 11v4"/><path d="M21 11v4"/><path d="M9 16v4"/><path d="M15 16v4"/></svg>
+                  <span>Descargar en Android</span>
+                </button>
+                <button id="downloadIosBtn" class="button button-hairline button-lg" type="button">
+                  <svg viewBox="0 0 24 24" width="17" height="17" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><rect x="6" y="2" width="12" height="20" rx="3"/><line x1="10" y1="18" x2="14" y2="18"/></svg>
+                  <span>Instalar en iPhone</span>
+                </button>
+                <a class="button button-hairline button-lg" href="app.html">
+                  <span>Abrir App Web</span>
+                  <svg viewBox="0 0 24 24" width="15" height="15" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M7 17 17 7"/><path d="M8 7h9v9"/></svg>
+                </a>
+              </div>
+              <div class="app-download-meta">
+                <span>✓ Sincronización en vivo con Megabodega</span>
+                <span>✓ Seguimiento de pedidos y Pago Móvil</span>
+                <button id="shareAppLinkBtn" class="text-action" type="button">Compartir enlace de descarga ↗</button>
+              </div>
+            </div>
+
+            <div class="app-phone-preview" aria-hidden="true">
+              <div class="phone-frame">
+                <div class="phone-notch"></div>
+                <div class="phone-top">
+                  <img src="assets/cctvcomshop-logo.png" width="28" height="28" alt="" />
+                  <div>
+                    <strong>CCTVComShop</strong>
+                    <small><i></i> Sincronizado en vivo</small>
+                  </div>
+                </div>
+                <div class="phone-pills">
+                  <span class="is-on">Tienda</span>
+                  <span>Promo USDT</span>
+                  <span>BCV en vivo</span>
+                </div>
+                <div class="phone-cards">
+                  <div class="phone-mini-card">
+                    <b>CATÁLOGO</b>
+                    <span>Stock e imágenes al instante</span>
+                  </div>
+                  <div class="phone-mini-card">
+                    <b>MIS PEDIDOS</b>
+                    <span>Estado aprobado en vivo</span>
+                  </div>
+                </div>
+                <div class="phone-tabbar">
+                  <span class="is-on">Tienda</span>
+                  <span>Favs</span>
+                  <span>Carrito</span>
+                  <span>Pedidos</span>
+                  <span>Cuenta</span>
+                </div>
+              </div>
+            </div>
+          </div>
+        </div>
+      </section>
+
       <section class="closing-section">
         <div class="container">
           <div class="closing-chamber">
@@ -272,6 +343,7 @@
         </a>
         <div class="footer-links">
           <a href="#catalogo">Catálogo</a>
+          <a href="app.html">App Móvil</a>
           <a href="https://wa.me/message/BCNJFQWW57TFE1" target="_blank" rel="noopener noreferrer">WhatsApp</a>
           <button id="footerLoginLink" class="footer-link-btn" type="button">Ingresar</button>
           <a href="admin.html">Admin</a>
@@ -317,6 +389,41 @@
         <button class="button button-oauth" type="button" data-oauth-provider="facebook">Continuar con Facebook</button>
       </div>
       <button id="signOutButton" class="button button-hairline auth-signout" type="button" hidden>Cerrar sesión</button>
+    </div>
+
+    <!-- Universal App Install Modal (Android & iPhone) -->
+    <div id="installBackdrop" class="auth-backdrop" hidden></div>
+    <div id="installModal" class="auth-modal install-modal" role="dialog" aria-modal="true" aria-labelledby="installModalTitle" hidden>
+      <button id="installModalClose" class="auth-close" type="button" aria-label="Cerrar guía de descarga">×</button>
+      <div class="auth-head">
+        <img src="assets/cctvcomshop-logo.png" width="54" height="54" alt="" />
+        <p class="eyebrow">ANDROID &amp; IPHONE · APP SINCRONIZADA</p>
+        <h2 id="installModalTitle">Instalar CCTVComShop</h2>
+        <p class="auth-status">Descarga rápida conectada en tiempo real con la tienda matriz y una sola base de datos.</p>
+      </div>
+      <div class="install-platform-tabs" role="tablist">
+        <button id="matrixTabAndroid" class="install-tab-btn is-active" type="button">Android</button>
+        <button id="matrixTabIos" class="install-tab-btn" type="button">iPhone / iPad</button>
+      </div>
+      <div id="matrixPaneAndroid" class="install-steps-box">
+        <button id="matrixDirectInstallBtn" class="button button-primary" type="button" style="width:100%;margin-bottom:10px;" hidden>Instalar ahora con 1 toque</button>
+        <ol class="matrix-install-list">
+          <li><strong>1.</strong> Abre esta web en <strong>Chrome</strong> o Edge desde tu Android.</li>
+          <li><strong>2.</strong> Pulsa <strong>«Instalar ahora»</strong> o abre el menú <strong>⋮</strong> del navegador.</li>
+          <li><strong>3.</strong> Toca <strong>«Instalar aplicación»</strong> para agregar el icono oficial a tu inicio.</li>
+        </ol>
+      </div>
+      <div id="matrixPaneIos" class="install-steps-box" hidden>
+        <ol class="matrix-install-list">
+          <li><strong>1.</strong> Abre <strong>cctvcom.work.gd/app.html</strong> en <strong>Safari</strong> desde tu iPhone o iPad.</li>
+          <li><strong>2.</strong> Toca el botón <strong>Compartir (↑)</strong> en la barra inferior de Safari.</li>
+          <li><strong>3.</strong> Elige <strong>«Agregar a pantalla de inicio (+)»</strong> y pulsa <strong>Agregar</strong>.</li>
+        </ol>
+      </div>
+      <div class="install-modal-actions">
+        <a class="button button-primary" href="app.html">Abrir App Móvil ahora ↗</a>
+        <button id="matrixCopyAppBtn" class="button button-hairline" type="button">Copiar enlace</button>
+      </div>
     </div>
 
     <!-- Asistente de tienda (listo para conectar IA en Supabase Edge Function) -->

@@ -1,0 +1,10 @@
+{
+  "appId": "gd.work.cctvcom.app",
+  "appName": "CCTVComShop",
+  "webDir": ".",
+  "bundledWebRuntime": false,
+  "server": {
+    "url": "https://cctvcom.work.gd/app.html",
+    "cleartext": false
+  }
+}

@@ -204,6 +204,12 @@
   };
 
   let supabaseClient;
+  let liveSyncChannel = null;
+  function broadcastLiveSync(scope = "all") {
+    try {
+      Promise.resolve(liveSyncChannel?.send({ type: "broadcast", event: "sync", payload: { scope, ts: Date.now() } })).catch(() => {});
+    } catch {}
+  }
   let editingProductId = null;
   let products = [];
   let objectUrl = null;
@@ -1638,6 +1644,7 @@
       return;
     }
     await Promise.all([loadOrders(), loadProducts(), loadSales()]);
+    broadcastLiveSync("all");
     setMessage(ordersMessage, decision === "approved" ? "Pago aprobado y venta registrada." : "Pedido rechazado.", "success");
   }
 
@@ -2200,6 +2207,7 @@
       return;
     }
     await Promise.all([loadProducts(), loadSales()]);
+    broadcastLiveSync("catalog");
     setMessage(postSaleMessage, "Venta eliminada y stock restaurado.", "success");
   }
 
@@ -2376,6 +2384,7 @@
       if (button.dataset.action === "refresh-rate") refreshBcvRate();
       if (button.dataset.action === "open-post-sale") openPostSaleDrawer();
       if (button.dataset.action === "export-catalog") document.getElementById("exportCatalogButton").click();
+      if (button.dataset.action === "open-mobile-app") window.open("app.html", "_blank", "noopener");
     });
   });
 
@@ -2809,6 +2818,7 @@
     }
     resetSaleForm();
     await Promise.all(currentRole === "admin" ? [loadProducts(), loadSales()] : [loadProducts()]);
+    broadcastLiveSync("catalog");
     setMessage(postSaleMessage, "Venta registrada y stock actualizado.", "success");
   });
 
@@ -3201,6 +3211,7 @@
       }
       resetProductForm();
       await loadProducts();
+      broadcastLiveSync("catalog");
       setMessage(dashboardMessage, cleanupWarning || "Producto guardado.", cleanupWarning ? "error" : "success");
     } catch (error) {
       setMessage(dashboardMessage, error.message, "error");
@@ -3235,6 +3246,7 @@
     if (cleanupError) successMessage = `Producto eliminado, pero no se pudo borrar su imagen de Storage: ${cleanupError.message}`;
     if (editingProductId === product.id) resetProductForm();
     await loadProducts();
+    broadcastLiveSync("catalog");
     setMessage(dashboardMessage, successMessage, cleanupError ? "error" : "success");
   }
 
@@ -3252,6 +3264,23 @@
   }
 
   supabaseClient = window.supabase.createClient(config.url, config.anonKey);
+  try {
+    liveSyncChannel = supabaseClient
+      .channel("cctvcomshop-live")
+      .on("broadcast", { event: "sync" }, ({ payload }) => {
+        if (!currentRole) return;
+        if (payload?.scope === "orders" || payload?.scope === "all") {
+          if (currentRole === "admin") loadOrders();
+        }
+        if (payload?.scope === "catalog" || payload?.scope === "all") {
+          loadProducts();
+        }
+      })
+      .on("postgres_changes", { event: "*", schema: "public", table: "payment_orders" }, () => {
+        if (currentRole === "admin") loadOrders();
+      })
+      .subscribe();
+  } catch {}
   supabaseClient.auth.getSession()
     .then(({ data, error }) => {
       if (error) {

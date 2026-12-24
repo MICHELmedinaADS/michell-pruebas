@@ -1,0 +1,473 @@
+<!doctype html>
+<html lang="es">
+  <head>
+    <meta charset="UTF-8" />
+    <meta name="viewport" content="width=device-width, initial-scale=1.0, viewport-fit=cover" />
+    <meta name="description" content="App oficial CCTVComShop para Android y iPhone: catálogo en tiempo real, carrito, pedidos sincronizados y WhatsApp directo." />
+    <meta name="theme-color" content="#06070a" />
+    <meta name="mobile-web-app-capable" content="yes" />
+    <meta name="apple-mobile-web-app-capable" content="yes" />
+    <meta name="apple-mobile-web-app-status-bar-style" content="black-translucent" />
+    <meta name="apple-mobile-web-app-title" content="CCTVComShop" />
+    <meta property="og:type" content="website" />
+    <meta property="og:title" content="CCTVComShop App | Android &amp; iPhone" />
+    <meta property="og:description" content="Instala la App oficial de CCTVComShop sincronizada en tiempo real con nuestro catálogo y pedidos." />
+    <meta property="og:url" content="https://cctvcom.work.gd/app.html" />
+    <meta property="og:image" content="https://cctvcom.work.gd/assets/og-image.jpg" />
+    <title>CCTVComShop App</title>
+    <link rel="preconnect" href="https://fonts.googleapis.com" />
+    <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin />
+    <link href="https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600;700&family=Space+Grotesk:wght@500;600;700&display=swap" rel="stylesheet" />
+    <link rel="icon" type="image/png" href="assets/favicon.png" />
+    <link rel="apple-touch-icon" href="assets/apple-touch-icon.png" />
+    <link rel="manifest" href="manifest.json" />
+    <script>
+      (function () {
+        var mode = "auto";
+        try { mode = localStorage.getItem("cctvshop_theme_mode_v1") || "auto"; } catch (e) {}
+        var hour = new Date().getHours();
+        var resolved = mode === "light" || mode === "dark" ? mode : (hour >= 6 && hour < 19 ? "light" : "dark");
+        document.documentElement.dataset.theme = resolved;
+        document.documentElement.dataset.themeMode = mode;
+      })();
+    </script>
+    <link rel="stylesheet" href="app.css" />
+    <script src="https://cdn.jsdelivr.net/npm/@supabase/supabase-js@2"></script>
+    <script src="supabase-config.js"></script>
+    <script src="app.js" defer></script>
+  </head>
+  <body>
+    <div class="app-shell">
+      <header class="app-topbar">
+        <a class="app-brand" href="index.html" title="Ir a la página matriz">
+          <img src="assets/cctvcomshop-logo.png" width="34" height="34" alt="CCTVComShop" />
+          <div class="app-brand-copy">
+            <strong>CCTVCom<span>Shop</span></strong>
+            <small id="appSyncBadge" class="sync-badge"><i class="sync-dot"></i><span id="appSyncText">Sincronizando…</span></small>
+          </div>
+        </a>
+
+        <div class="app-topbar-actions">
+          <button id="appRatePill" class="rate-pill" type="button" title="Tasas en vivo BCV / USDT">
+            <span id="appRateText">BCV …</span>
+          </button>
+          <button id="appThemeBtn" class="icon-btn" type="button" aria-label="Cambiar tema">
+            <span id="appThemeIcon" aria-hidden="true"></span>
+          </button>
+          <button id="appInstallBtn" class="install-chip" type="button">
+            <svg viewBox="0 0 24 24" width="14" height="14" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M12 3v12"/><path d="m7 10 5 5 5-5"/><path d="M5 21h14"/></svg>
+            <span>Instalar</span>
+          </button>
+        </div>
+      </header>
+
+      <p id="appToast" class="app-toast" role="status" aria-live="polite" hidden></p>
+
+      <main class="app-main">
+        <!-- TAB 1: TIENDA / CATÁLOGO -->
+        <section id="viewCatalog" class="app-view" data-app-view="catalog" aria-label="Catálogo en tiempo real">
+          <div class="search-bar-wrap">
+            <label class="app-search" for="appSearchInput">
+              <svg viewBox="0 0 24 24" width="17" height="17" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><circle cx="11" cy="11" r="7"/><path d="m20 20-3.5-3.5"/></svg>
+              <input id="appSearchInput" type="search" placeholder="Buscar producto en tiempo real…" autocomplete="off" />
+            </label>
+            <button id="appStockToggle" class="stock-chip is-active" type="button" aria-pressed="true">En stock</button>
+          </div>
+
+          <div id="appCategoryChips" class="category-chips" role="tablist" aria-label="Categorías"></div>
+
+          <div id="appCatalogEmpty" class="empty-box" hidden>
+            <strong>Sin coincidencias</strong>
+            <p>Prueba otra búsqueda o cambia la categoría seleccionada.</p>
+            <button id="appResetFiltersBtn" class="btn btn-outline" type="button">Ver todo el catálogo</button>
+          </div>
+
+          <div id="appCatalogGrid" class="product-grid" aria-live="polite"></div>
+        </section>
+
+        <!-- TAB 2: FAVORITOS -->
+        <section id="viewFavorites" class="app-view" data-app-view="favorites" hidden aria-labelledby="favHeading">
+          <div class="view-head">
+            <div>
+              <p class="eyebrow">GUARDADOS</p>
+              <h1 id="favHeading">Mis favoritos</h1>
+            </div>
+          </div>
+          <div id="appFavoritesEmpty" class="empty-box">
+            <strong>Aún no tienes favoritos</strong>
+            <p>Toca el corazón ♥ en cualquier producto para guardarlo aquí y compartirlo o comprarlo rápido.</p>
+          </div>
+          <div id="appFavoritesGrid" class="product-grid"></div>
+        </section>
+
+        <!-- TAB 3: CARRITO Y PAGO SINCRONIZADO -->
+        <section id="viewCart" class="app-view" data-app-view="cart" hidden aria-labelledby="cartHeading">
+          <div class="view-head">
+            <div>
+              <p class="eyebrow">COMPRA RÁPIDA</p>
+              <h1 id="cartHeading">Mi carrito</h1>
+            </div>
+            <button id="appClearCartBtn" class="text-btn" type="button" hidden>Vaciar</button>
+          </div>
+
+          <div id="appCartEmpty" class="empty-box">
+            <strong>Tu carrito está vacío</strong>
+            <p>Agrega productos desde la pestaña Tienda para pedir por WhatsApp o validar tu pago móvil en línea.</p>
+          </div>
+
+          <div id="appCartContent" class="cart-layout" hidden>
+            <div id="appCartList" class="cart-list"></div>
+
+            <div class="cart-summary-card">
+              <div class="summary-row">
+                <span>Total (USD BCV)</span>
+                <strong id="appCartTotalUsd">$0.00</strong>
+              </div>
+              <div class="summary-row summary-sub">
+                <span>Equivalente en Bolívares (BCV)</span>
+                <span id="appCartTotalBs">Consultando…</span>
+              </div>
+              <div class="summary-row summary-promo">
+                <span>Ref. Promo Divisa / USDT</span>
+                <strong id="appCartTotalUsdt">—</strong>
+              </div>
+
+              <div class="cart-cta-stack">
+                <a id="appCartWhatsappBtn" class="btn btn-whatsapp btn-block" href="#" target="_blank" rel="noopener noreferrer">
+                  <span>Enviar pedido por WhatsApp</span>
+                </a>
+                <button id="appToggleCheckoutBtn" class="btn btn-primary btn-block" type="button">
+                  <span>Reportar Pago Móvil en línea</span>
+                </button>
+              </div>
+            </div>
+
+            <div id="appCheckoutGate" class="surface-card" hidden>
+              <strong>Inicia sesión para reportar tu pago</strong>
+              <p>Así tu pedido queda sincronizado con el panel administrativo y podrás ver su estado en vivo en la pestaña Pedidos.</p>
+              <button id="appGoLoginFromCart" class="btn btn-primary" type="button">Ir a Mi cuenta</button>
+            </div>
+
+            <form id="appCheckoutForm" class="surface-card form-stack" hidden>
+              <div class="card-title-row">
+                <h2>Datos de entrega y Pago Móvil</h2>
+              </div>
+              <div id="appPaymentInstructions" class="info-banner" aria-live="polite"></div>
+
+              <label for="appBuyerName">Nombre completo</label>
+              <input id="appBuyerName" name="full_name" type="text" maxlength="120" required />
+
+              <div class="grid-two">
+                <div>
+                  <label for="appBuyerPhone">Teléfono</label>
+                  <input id="appBuyerPhone" name="phone" type="tel" maxlength="40" required />
+                </div>
+                <div>
+                  <label for="appBuyerCedula">Cédula</label>
+                  <input id="appBuyerCedula" name="cedula" type="text" maxlength="30" />
+                </div>
+              </div>
+
+              <label for="appBuyerAddress">Dirección de entrega</label>
+              <textarea id="appBuyerAddress" name="address" rows="2" maxlength="500" required></textarea>
+
+              <div class="grid-two">
+                <div>
+                  <label for="appBuyerRif">RIF (opcional)</label>
+                  <input id="appBuyerRif" name="rif" type="text" maxlength="30" />
+                </div>
+                <div>
+                  <label for="appCustomerDoc">Documento (opcional)</label>
+                  <input id="appCustomerDoc" name="document" type="file" accept="image/jpeg,image/png,image/webp,application/pdf" />
+                </div>
+              </div>
+
+              <label for="appPaymentBank">Banco emisor</label>
+              <input id="appPaymentBank" name="bank_name" type="text" maxlength="100" required />
+
+              <div class="grid-two">
+                <div>
+                  <label for="appPaymentRef">Referencia bancaria</label>
+                  <input id="appPaymentRef" name="bank_reference" type="text" minlength="4" maxlength="80" required />
+                </div>
+                <div>
+                  <label for="appPaymentDate">Fecha del pago</label>
+                  <input id="appPaymentDate" name="payment_date" type="date" required />
+                </div>
+              </div>
+
+              <label for="appPaymentProof">Captura del comprobante (JPG, PNG o WebP, máx. 5 MB)</label>
+              <input id="appPaymentProof" name="proof" type="file" accept="image/jpeg,image/png,image/webp" required />
+
+              <button id="appSubmitOrderBtn" class="btn btn-primary btn-block" type="submit">Enviar pedido sincronizado</button>
+            </form>
+          </div>
+        </section>
+
+        <!-- TAB 4: MIS PEDIDOS EN TIEMPO REAL -->
+        <section id="viewOrders" class="app-view" data-app-view="orders" hidden aria-labelledby="ordersHeading">
+          <div class="view-head">
+            <div>
+              <p class="eyebrow">SEGUIMIENTO EN VIVO</p>
+              <h1 id="ordersHeading">Mis pedidos</h1>
+            </div>
+            <button id="appRefreshOrdersBtn" class="btn btn-outline btn-sm" type="button">Actualizar</button>
+          </div>
+
+          <div id="appOrdersGuest" class="empty-box">
+            <strong>Inicia sesión para ver tus pedidos</strong>
+            <p>Consulta en tiempo real cuando el administrador valide tu pago móvil o actualiza tus entregas.</p>
+            <button id="appGoLoginFromOrders" class="btn btn-primary" type="button">Iniciar sesión</button>
+          </div>
+
+          <div id="appOrdersEmpty" class="empty-box" hidden>
+            <strong>Aún no tienes pedidos registrados</strong>
+            <p>Cuando envíes un pedido con pago móvil desde el carrito aparecerá aquí con su estado en tiempo real.</p>
+          </div>
+
+          <div id="appOrdersList" class="orders-stack" hidden></div>
+        </section>
+
+        <!-- TAB 5: MI CUENTA, PERFIL Y CONEXIÓN MATRIZ -->
+        <section id="viewAccount" class="app-view" data-app-view="account" hidden aria-labelledby="accountHeading">
+          <div class="view-head">
+            <div>
+              <p class="eyebrow">CUENTA SINCRONIZADA</p>
+              <h1 id="accountHeading">Mi cuenta</h1>
+            </div>
+          </div>
+
+          <!-- Auth Card (Logged out) -->
+          <div id="appAuthCard" class="surface-card">
+            <div class="commission-callout">
+              <strong>Compra o vende ganando comisión</strong>
+              <span>Tu misma cuenta funciona en esta App y en la página matriz. Comercializa el catálogo al mismo precio público y gana comisión por venta confirmada.</span>
+            </div>
+
+            <div class="auth-mode-tabs" role="tablist">
+              <button id="appModeLoginBtn" class="mode-tab is-active" type="button">Iniciar sesión</button>
+              <button id="appModeSignupBtn" class="mode-tab" type="button">Crear cuenta</button>
+            </div>
+
+            <form id="appAuthForm" class="form-stack">
+              <div id="appSignupFields" class="form-stack" hidden>
+                <label for="appRegName">Nombre completo</label>
+                <input id="appRegName" type="text" maxlength="120" autocomplete="name" placeholder="Tu nombre y apellido" />
+                <label for="appRegPhone">Teléfono / WhatsApp</label>
+                <input id="appRegPhone" type="tel" maxlength="40" autocomplete="tel" placeholder="Ej. 0412-0000000" />
+              </div>
+
+              <label for="appAuthEmail">Correo electrónico</label>
+              <input id="appAuthEmail" type="email" autocomplete="email" placeholder="tu@correo.com" required />
+
+              <label for="appAuthPassword">Contraseña</label>
+              <input id="appAuthPassword" type="password" minlength="8" autocomplete="current-password" placeholder="Mínimo 8 caracteres" required />
+
+              <button id="appAuthSubmitBtn" class="btn btn-primary btn-block" type="submit">Iniciar sesión</button>
+            </form>
+
+            <div class="oauth-stack">
+              <button class="btn btn-outline btn-block" type="button" data-app-oauth="google">Continuar con Google</button>
+              <button class="btn btn-outline btn-block" type="button" data-app-oauth="facebook">Continuar con Facebook</button>
+            </div>
+          </div>
+
+          <!-- Profile Card (Logged in) -->
+          <div id="appProfileCard" class="account-stack" hidden>
+            <div class="surface-card user-badge-card">
+              <div class="user-avatar" id="appUserInitial">C</div>
+              <div class="user-meta">
+                <strong id="appUserEmail">usuario@correo.com</strong>
+                <span id="appUserRoleBadge" class="role-pill">Cliente</span>
+              </div>
+              <button id="appSignOutBtn" class="btn btn-outline btn-sm" type="button">Salir</button>
+            </div>
+
+            <a id="appAdminLinkCard" class="surface-card admin-jump-card" href="admin.html" hidden>
+              <div>
+                <p class="eyebrow">ACCESO AUTORIZADO</p>
+                <strong>Abrir Panel Administrativo / Postventa ↗</strong>
+                <span>Tu sesión está sincronizada con Megabodega, POS e inventario.</span>
+              </div>
+            </a>
+
+            <form id="appProfileForm" class="surface-card form-stack">
+              <h2>Mis datos de entrega</h2>
+              <label for="appProfName">Nombre completo</label>
+              <input id="appProfName" type="text" maxlength="120" />
+              <div class="grid-two">
+                <div>
+                  <label for="appProfPhone">Teléfono</label>
+                  <input id="appProfPhone" type="tel" maxlength="40" />
+                </div>
+                <div>
+                  <label for="appProfCedula">Cédula</label>
+                  <input id="appProfCedula" type="text" maxlength="30" />
+                </div>
+              </div>
+              <label for="appProfRif">RIF (opcional)</label>
+              <input id="appProfRif" type="text" maxlength="30" />
+              <label for="appProfAddress">Dirección predeterminada</label>
+              <textarea id="appProfAddress" rows="2" maxlength="500"></textarea>
+              <button id="appSaveProfileBtn" class="btn btn-primary" type="submit">Guardar datos sincronizados</button>
+            </form>
+          </div>
+
+          <!-- App & Matrix Links -->
+          <div class="surface-card links-card">
+            <h2>Aplicación y enlaces oficiales</h2>
+            <div class="quick-links-list">
+              <button id="appAccountInstallBtn" class="quick-link-row" type="button">
+                <span>📲 Instalar App en Android / iPhone</span>
+                <span aria-hidden="true">›</span>
+              </button>
+              <button id="appShareBtn" class="quick-link-row" type="button">
+                <span>🔗 Compartir o copiar enlace de descarga</span>
+                <span aria-hidden="true">›</span>
+              </button>
+              <a class="quick-link-row" href="index.html">
+                <span>🌐 Abrir página matriz (cctvcom.work.gd)</span>
+                <span aria-hidden="true">↗</span>
+              </a>
+              <a id="appDirectWhatsappLink" class="quick-link-row" href="https://wa.me/message/BCNJFQWW57TFE1" target="_blank" rel="noopener noreferrer">
+                <span>💬 Atención directa por WhatsApp</span>
+                <span aria-hidden="true">↗</span>
+              </a>
+              <div id="appSocialRow" class="app-social-row" hidden></div>
+            </div>
+          </div>
+        </section>
+      </main>
+
+      <!-- NATIVE BOTTOM TAB BAR -->
+      <nav class="app-tabbar" aria-label="Navegación de la aplicación">
+        <button class="tab-btn is-active" type="button" data-tab-target="catalog" aria-current="page">
+          <svg viewBox="0 0 24 24" width="21" height="21" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M3 9l1.5-5h15L21 9"/><path d="M4 9v10a1 1 0 0 0 1 1h14a1 1 0 0 0 1-1V9"/><path d="M9 20v-6h6v6"/></svg>
+          <span>Tienda</span>
+        </button>
+        <button class="tab-btn" type="button" data-tab-target="favorites">
+          <span class="tab-icon-wrap">
+            <svg viewBox="0 0 24 24" width="21" height="21" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M19 14c1.49-1.46 3-3.21 3-5.5A5.5 5.5 0 0 0 16.5 3c-1.76 0-3 .5-4.5 2-1.5-1.5-2.74-2-4.5-2A5.5 5.5 0 0 0 2 8.5c0 2.3 1.5 4.05 3 5.5l7 7Z"/></svg>
+            <b id="favCountBadge" class="tab-badge" hidden>0</b>
+          </span>
+          <span>Favoritos</span>
+        </button>
+        <button class="tab-btn" type="button" data-tab-target="cart">
+          <span class="tab-icon-wrap">
+            <svg viewBox="0 0 24 24" width="21" height="21" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><circle cx="8" cy="21" r="1"/><circle cx="19" cy="21" r="1"/><path d="M2.05 2.05h2l2.66 12.42a2 2 0 0 0 2 1.58h9.78a2 2 0 0 0 1.95-1.57l1.65-7.43H5.12"/></svg>
+            <b id="cartCountBadge" class="tab-badge" hidden>0</b>
+          </span>
+          <span>Carrito</span>
+        </button>
+        <button class="tab-btn" type="button" data-tab-target="orders">
+          <span class="tab-icon-wrap">
+            <svg viewBox="0 0 24 24" width="21" height="21" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M14 2H6a2 2 0 0 0-2 2v16a2 2 0 0 0 2 2h12a2 2 0 0 0 2-2V8z"/><path d="M14 2v6h6"/><path d="M8 13h8"/><path d="M8 17h5"/></svg>
+            <b id="ordersCountBadge" class="tab-badge" hidden>0</b>
+          </span>
+          <span>Pedidos</span>
+        </button>
+        <button class="tab-btn" type="button" data-tab-target="account">
+          <span class="tab-icon-wrap">
+            <svg viewBox="0 0 24 24" width="21" height="21" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><circle cx="12" cy="8" r="4"/><path d="M5 20a7 7 0 0 1 14 0"/></svg>
+            <i id="accountOnlineDot" class="tab-dot" hidden></i>
+          </span>
+          <span>Cuenta</span>
+        </button>
+      </nav>
+    </div>
+
+    <!-- PRODUCT DETAIL BOTTOM SHEET -->
+    <div id="appSheetBackdrop" class="sheet-backdrop" hidden></div>
+    <section id="appProductSheet" class="bottom-sheet" role="dialog" aria-modal="true" aria-labelledby="sheetTitle" hidden>
+      <div class="sheet-handle" aria-hidden="true"></div>
+      <button id="sheetCloseBtn" class="sheet-close" type="button" aria-label="Cerrar detalle">×</button>
+
+      <div class="sheet-scroll">
+        <div class="sheet-gallery">
+          <button id="sheetPrevMedia" class="gallery-arrow prev" type="button" aria-label="Anterior">‹</button>
+          <img id="sheetMainImg" alt="Producto" />
+          <video id="sheetMainVideo" controls playsinline hidden></video>
+          <button id="sheetNextMedia" class="gallery-arrow next" type="button" aria-label="Siguiente">›</button>
+        </div>
+        <div id="sheetThumbs" class="sheet-thumbs"></div>
+
+        <div class="sheet-body">
+          <div class="sheet-tags">
+            <span id="sheetCategory" class="cat-pill">Categoría</span>
+            <span id="sheetStock" class="stock-pill">En stock</span>
+          </div>
+          <h2 id="sheetTitle">Producto</h2>
+
+          <div class="price-selector" role="radiogroup" aria-label="Modalidad de precio">
+            <button id="sheetOptBcv" class="price-opt is-selected" type="button" role="radio" aria-checked="true">
+              <small>Precio BCV · Bolívares</small>
+              <strong id="sheetPriceBcv">$0.00</strong>
+              <span id="sheetPriceBs">Bs. —</span>
+            </button>
+            <button id="sheetOptUsdt" class="price-opt is-promo" type="button" role="radio" aria-checked="false">
+              <small>Promo · Divisa / USDT</small>
+              <strong id="sheetPriceUsdt">—</strong>
+              <span>Pago directo en divisa</span>
+            </button>
+          </div>
+
+          <p id="sheetDescription" class="sheet-desc"></p>
+
+          <div class="sheet-qty-row">
+            <span>Cantidad</span>
+            <div class="stepper">
+              <button id="sheetQtyMinus" type="button" aria-label="Restar">−</button>
+              <strong id="sheetQtyValue">1</strong>
+              <button id="sheetQtyPlus" type="button" aria-label="Sumar">+</button>
+            </div>
+          </div>
+
+          <div class="sheet-actions">
+            <button id="sheetAddCartBtn" class="btn btn-primary" type="button">Agregar al carrito</button>
+            <a id="sheetWhatsappBtn" class="btn btn-whatsapp" href="#" target="_blank" rel="noopener noreferrer">Comprar por WhatsApp</a>
+          </div>
+        </div>
+      </div>
+    </section>
+
+    <!-- INSTALL GUIDE SHEET (ANDROID & IPHONE) -->
+    <div id="appInstallBackdrop" class="sheet-backdrop" hidden></div>
+    <section id="appInstallSheet" class="bottom-sheet install-sheet" role="dialog" aria-modal="true" aria-labelledby="installSheetTitle" hidden>
+      <div class="sheet-handle" aria-hidden="true"></div>
+      <button id="installSheetClose" class="sheet-close" type="button" aria-label="Cerrar guía de instalación">×</button>
+      <div class="install-head">
+        <img src="assets/cctvcomshop-logo.png" width="56" height="56" alt="CCTVComShop" />
+        <div>
+          <p class="eyebrow">DESCARGA DIRECTA · SIN TIENDAS</p>
+          <h2 id="installSheetTitle">Instalar App CCTVComShop</h2>
+        </div>
+      </div>
+
+      <div class="install-tabs" role="tablist">
+        <button id="installTabAndroid" class="mode-tab is-active" type="button">Android</button>
+        <button id="installTabIos" class="mode-tab" type="button">iPhone / iPad</button>
+      </div>
+
+      <div id="installPaneAndroid" class="install-pane">
+        <button id="androidDirectPromptBtn" class="btn btn-primary btn-block" type="button" hidden>Instalar ahora con 1 toque</button>
+        <ol class="install-steps">
+          <li><strong>1.</strong> Abre esta página en <strong>Google Chrome</strong> o Edge en tu Android.</li>
+          <li><strong>2.</strong> Toca el botón <strong>«Instalar ahora»</strong> o el menú <strong>⋮</strong> arriba a la derecha.</li>
+          <li><strong>3.</strong> Selecciona <strong>«Instalar aplicación»</strong> o <strong>«Agregar a pantalla principal»</strong>.</li>
+        </ol>
+      </div>
+
+      <div id="installPaneIos" class="install-pane" hidden>
+        <ol class="install-steps">
+          <li><strong>1.</strong> Abre <strong>cctvcom.work.gd/app.html</strong> desde <strong>Safari</strong> en tu iPhone o iPad.</li>
+          <li><strong>2.</strong> Toca el icono <strong>Compartir</strong> <span class="ios-badge">↑</span> en la barra inferior de Safari.</li>
+          <li><strong>3.</strong> Desliza hacia abajo y toca <strong>«Agregar a pantalla de inicio»</strong> <span class="ios-badge">＋</span> y luego <strong>Agregar</strong>.</li>
+        </ol>
+      </div>
+
+      <div class="install-footer-actions">
+        <button id="copyAppUrlBtn" class="btn btn-outline btn-block" type="button">Copiar enlace de descarga</button>
+      </div>
+    </section>
+  </body>
+</html>

@@ -1,13 +1,16 @@
 {
+  "id": "./app.html",
   "name": "CCTVComShop",
   "short_name": "CCTVComShop",
-  "description": "Tienda online, catálogo de productos y panel administrativo CCTVComShop.",
+  "description": "App oficial CCTVComShop para Android y iPhone sincronizada en tiempo real con la tienda matriz.",
   "lang": "es",
-  "start_url": "./index.html",
+  "start_url": "./app.html",
   "scope": "./",
   "display": "standalone",
-  "theme_color": "#8f0d16",
-  "background_color": "#0f172a",
+  "orientation": "portrait-primary",
+  "theme_color": "#06070a",
+  "background_color": "#06070a",
+  "categories": ["shopping", "business"],
   "icons": [
     {
       "src": "assets/icon-192.png",
@@ -20,6 +23,32 @@
       "sizes": "512x512",
       "type": "image/png",
       "purpose": "any maskable"
+    }
+  ],
+  "shortcuts": [
+    {
+      "name": "Catálogo en vivo",
+      "short_name": "Tienda",
+      "url": "./app.html?tab=catalog",
+      "icons": [{ "src": "assets/icon-192.png", "sizes": "192x192", "type": "image/png" }]
+    },
+    {
+      "name": "Mi Carrito",
+      "short_name": "Carrito",
+      "url": "./app.html?tab=cart",
+      "icons": [{ "src": "assets/icon-192.png", "sizes": "192x192", "type": "image/png" }]
+    },
+    {
+      "name": "Mis Pedidos",
+      "short_name": "Pedidos",
+      "url": "./app.html?tab=orders",
+      "icons": [{ "src": "assets/icon-192.png", "sizes": "192x192", "type": "image/png" }]
+    },
+    {
+      "name": "Página Matriz",
+      "short_name": "Web",
+      "url": "./index.html",
+      "icons": [{ "src": "assets/icon-192.png", "sizes": "192x192", "type": "image/png" }]
     }
   ]
 }

@@ -66,32 +66,115 @@
     if (currentThemeMode === "auto") applyTheme("auto");
   }, 60000);
 
-  // PWA install button
+  // Universal Android & iPhone App Download / Install Controller
   const installButton = document.getElementById("installAppButton");
+  const downloadAndroidBtn = document.getElementById("downloadAndroidBtn");
+  const downloadIosBtn = document.getElementById("downloadIosBtn");
+  const shareAppLinkBtn = document.getElementById("shareAppLinkBtn");
+  const installModal = document.getElementById("installModal");
+  const installBackdrop = document.getElementById("installBackdrop");
+  const installModalClose = document.getElementById("installModalClose");
+  const matrixTabAndroid = document.getElementById("matrixTabAndroid");
+  const matrixTabIos = document.getElementById("matrixTabIos");
+  const matrixPaneAndroid = document.getElementById("matrixPaneAndroid");
+  const matrixPaneIos = document.getElementById("matrixPaneIos");
+  const matrixDirectInstallBtn = document.getElementById("matrixDirectInstallBtn");
+  const matrixCopyAppBtn = document.getElementById("matrixCopyAppBtn");
+
+  const isStandalone = window.matchMedia("(display-mode: standalone)").matches || window.navigator.standalone === true;
+  const isIosDevice = /iphone|ipad|ipod/i.test(navigator.userAgent)
+    || (navigator.platform === "MacIntel" && navigator.maxTouchPoints > 1);
   let deferredPrompt = null;
-  if (installButton) {
-    window.addEventListener("beforeinstallprompt", (event) => {
-      event.preventDefault();
-      deferredPrompt = event;
-      installButton.hidden = false;
-    });
-    installButton.addEventListener("click", async () => {
-      if (!deferredPrompt) return;
-      installButton.disabled = true;
-      try {
-        deferredPrompt.prompt();
-        await deferredPrompt.userChoice;
-      } finally {
-        deferredPrompt = null;
-        installButton.disabled = false;
-        installButton.hidden = true;
-      }
-    });
-    window.addEventListener("appinstalled", () => {
-      deferredPrompt = null;
-      installButton.hidden = true;
-    });
+
+  if (isStandalone && installButton) installButton.hidden = true;
+
+  function setMatrixInstallTab(ios) {
+    matrixTabAndroid?.classList.toggle("is-active", !ios);
+    matrixTabIos?.classList.toggle("is-active", ios);
+    if (matrixPaneAndroid) matrixPaneAndroid.hidden = ios;
+    if (matrixPaneIos) matrixPaneIos.hidden = !ios;
   }
+
+  function closeInstallModal() {
+    if (installModal) installModal.hidden = true;
+    if (installBackdrop) installBackdrop.hidden = true;
+    document.body.style.overflow = "";
+  }
+
+  async function openInstallExperience(preferIos = isIosDevice) {
+    if (!preferIos && deferredPrompt) {
+      deferredPrompt.prompt();
+      const choice = await deferredPrompt.userChoice;
+      if (choice?.outcome === "accepted") {
+        deferredPrompt = null;
+        return;
+      }
+    }
+    setMatrixInstallTab(preferIos);
+    if (installModal && installBackdrop) {
+      installModal.hidden = false;
+      installBackdrop.hidden = false;
+      document.body.style.overflow = "hidden";
+    }
+  }
+
+  window.addEventListener("beforeinstallprompt", (event) => {
+    event.preventDefault();
+    deferredPrompt = event;
+    if (installButton && !isStandalone) installButton.hidden = false;
+    if (matrixDirectInstallBtn) matrixDirectInstallBtn.hidden = false;
+  });
+
+  window.addEventListener("appinstalled", () => {
+    deferredPrompt = null;
+    if (installButton) installButton.hidden = true;
+    if (matrixDirectInstallBtn) matrixDirectInstallBtn.hidden = true;
+    closeInstallModal();
+  });
+
+  installButton?.addEventListener("click", () => openInstallExperience(isIosDevice));
+  downloadAndroidBtn?.addEventListener("click", () => openInstallExperience(false));
+  downloadIosBtn?.addEventListener("click", () => openInstallExperience(true));
+  installModalClose?.addEventListener("click", closeInstallModal);
+  installBackdrop?.addEventListener("click", closeInstallModal);
+  matrixTabAndroid?.addEventListener("click", () => setMatrixInstallTab(false));
+  matrixTabIos?.addEventListener("click", () => setMatrixInstallTab(true));
+  document.addEventListener("keydown", (event) => {
+    if (event.key === "Escape" && installModal && !installModal.hidden) closeInstallModal();
+  });
+
+  matrixDirectInstallBtn?.addEventListener("click", async () => {
+    if (!deferredPrompt) return;
+    deferredPrompt.prompt();
+    await deferredPrompt.userChoice;
+    deferredPrompt = null;
+    matrixDirectInstallBtn.hidden = true;
+    closeInstallModal();
+  });
+
+  async function shareOrCopyAppLink(btn) {
+    const appUrl = new URL("app.html", window.location.href).href;
+    if (navigator.share) {
+      try {
+        await navigator.share({
+          title: "CCTVComShop App",
+          text: "Instala la App oficial de CCTVComShop para Android y iPhone:",
+          url: appUrl
+        });
+        return;
+      } catch {}
+    }
+    try {
+      await navigator.clipboard.writeText(appUrl);
+      if (btn) {
+        const prev = btn.textContent;
+        btn.textContent = "¡Enlace copiado!";
+        window.setTimeout(() => { btn.textContent = prev; }, 2200);
+      }
+    } catch {}
+  }
+  shareAppLinkBtn?.addEventListener("click", () => shareOrCopyAppLink(shareAppLinkBtn));
+  matrixCopyAppBtn?.addEventListener("click", () => shareOrCopyAppLink(matrixCopyAppBtn));
 
   // Auth modal controls
   const authModal = document.getElementById("authModal");
