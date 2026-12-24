@@ -570,31 +570,6 @@
               <p class="intro">Clientes registrados manualmente y compradores identificados en tus ventas.</p>
               <div id="clientsEmpty" class="empty-state">Todavía no hay clientes registrados. Crea el primero o registra una venta.</div>
               <div class="table-wrap"><table><thead><tr><th>Cliente</th><th>Contacto</th><th>Cédula / RIF</th><th>Compras (S / M / A)</th><th>Deuda pendiente</th><th>Última compra</th><th>Total vendido</th><th>Acciones</th></tr></thead><tbody id="clientsTable"></tbody></table></div>
-              <div id="clientEditorBackdrop" class="product-detail-backdrop" hidden></div>
-              <div id="clientEditorModal" class="rates-editor-modal" role="dialog" aria-modal="true" aria-labelledby="clientEditorTitle" hidden>
-                <button id="clientEditorClose" class="drawer-close detail-close" type="button" aria-label="Cerrar formulario de cliente">×</button>
-                <p class="eyebrow">DIRECTORIO DE CLIENTES</p>
-                <h2 id="clientEditorTitle">Nuevo cliente</h2>
-                <form id="clientEditorForm" class="form-stack">
-                  <label for="clientNameInput">Nombre completo</label>
-                  <input id="clientNameInput" type="text" maxlength="120" required />
-                  <div class="form-row">
-                    <div><label for="clientPhoneInput">Teléfono / WhatsApp</label><input id="clientPhoneInput" type="text" maxlength="60" placeholder="Ej. 0412-0000000" /></div>
-                    <div><label for="clientIdDocInput">Cédula / RIF</label><input id="clientIdDocInput" type="text" maxlength="40" placeholder="Ej. V-12345678" /></div>
-                  </div>
-                  <div class="form-row">
-                    <div><label for="clientEmailInput">Correo electrónico</label><input id="clientEmailInput" type="email" maxlength="120" placeholder="cliente@correo.com" /></div>
-                    <div><label for="clientDebtInput">Deuda manual (USD)</label><input id="clientDebtInput" type="number" min="0" step="0.01" inputmode="decimal" placeholder="0.00" /></div>
-                  </div>
-                  <label for="clientAddressInput">Dirección</label>
-                  <textarea id="clientAddressInput" rows="2" maxlength="400" placeholder="Dirección de entrega o referencia"></textarea>
-                  <label for="clientNotesInput">Notas</label>
-                  <textarea id="clientNotesInput" rows="2" maxlength="400" placeholder="Preferencias, observaciones o crédito"></textarea>
-                  <div class="form-actions">
-                    <button class="button button-primary" type="submit">Guardar cliente</button>
-                  </div>
-                </form>
-              </div>
             </section>
 
             <section class="dashboard-view panel" data-view-panel="cashflow" hidden aria-labelledby="cashflowTitle">
@@ -773,6 +748,31 @@
               </div>
             </article>
           </div>
+        </div>
+        <div id="clientEditorBackdrop" class="product-detail-backdrop" hidden></div>
+        <div id="clientEditorModal" class="rates-editor-modal" role="dialog" aria-modal="true" aria-labelledby="clientEditorTitle" hidden>
+          <button id="clientEditorClose" class="drawer-close detail-close" type="button" aria-label="Cerrar formulario de cliente">×</button>
+          <p class="eyebrow">DIRECTORIO DE CLIENTES</p>
+          <h2 id="clientEditorTitle">Nuevo cliente</h2>
+          <form id="clientEditorForm" class="form-stack">
+            <label for="clientNameInput">Nombre completo</label>
+            <input id="clientNameInput" type="text" maxlength="120" required />
+            <div class="form-row">
+              <div><label for="clientPhoneInput">Teléfono / WhatsApp</label><input id="clientPhoneInput" type="text" maxlength="60" placeholder="Ej. 0412-0000000" /></div>
+              <div><label for="clientIdDocInput">Cédula / RIF</label><input id="clientIdDocInput" type="text" maxlength="40" placeholder="Ej. V-12345678" /></div>
+            </div>
+            <div class="form-row">
+              <div><label for="clientEmailInput">Correo electrónico</label><input id="clientEmailInput" type="email" maxlength="120" placeholder="cliente@correo.com" /></div>
+              <div><label for="clientDebtInput">Deuda manual (USD)</label><input id="clientDebtInput" type="number" min="0" step="0.01" inputmode="decimal" placeholder="0.00" /></div>
+            </div>
+            <label for="clientAddressInput">Dirección</label>
+            <textarea id="clientAddressInput" rows="2" maxlength="400" placeholder="Dirección de entrega o referencia"></textarea>
+            <label for="clientNotesInput">Notas</label>
+            <textarea id="clientNotesInput" rows="2" maxlength="400" placeholder="Preferencias, observaciones o crédito"></textarea>
+            <div class="form-actions">
+              <button class="button button-primary" type="submit">Guardar cliente</button>
+            </div>
+          </form>
         </div>
         <div id="salePostPrintBackdrop" class="product-detail-backdrop" hidden></div>
         <div id="salePostPrintModal" class="rates-editor-modal" role="dialog" aria-modal="true" aria-labelledby="salePostPrintTitle" hidden>
