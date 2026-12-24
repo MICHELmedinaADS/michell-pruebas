@@ -5,6 +5,67 @@
     });
   }
 
+  // Automatic Light/Dark theme engine (Auto by local hour: 06:00-18:59 light, 19:00-05:59 dark)
+  const THEME_KEY = "cctvshop_theme_mode_v1";
+  const themeToggle = document.getElementById("themeToggle");
+  const themeToggleIcon = document.getElementById("themeToggleIcon");
+  const themeMeta = document.querySelector('meta[name="theme-color"]');
+  const THEME_ICONS = {
+    auto: '<svg viewBox="0 0 24 24" width="16" height="16" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><circle cx="12" cy="12" r="9"/><path d="M12 3a9 9 0 0 1 0 18z" fill="currentColor" stroke="none"/></svg>',
+    light: '<svg viewBox="0 0 24 24" width="16" height="16" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><circle cx="12" cy="12" r="4"/><path d="M12 2v2M12 20v2M4.93 4.93l1.41 1.41M17.66 17.66l1.41 1.41M2 12h2M20 12h2M4.93 19.07l1.41-1.41M17.66 6.34l1.41-1.41"/></svg>',
+    dark: '<svg viewBox="0 0 24 24" width="16" height="16" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M21 12.79A9 9 0 1 1 11.21 3 7 7 0 0 0 21 12.79Z"/></svg>'
+  };
+  const THEME_LABELS = {
+    auto: "Tema automático (día blanco / noche negro)",
+    light: "Tema blanco (claro)",
+    dark: "Tema negro (oscuro)"
+  };
+
+  function getSavedThemeMode() {
+    try {
+      const m = localStorage.getItem(THEME_KEY);
+      return m === "light" || m === "dark" || m === "auto" ? m : "auto";
+    } catch {
+      return "auto";
+    }
+  }
+
+  function resolveTheme(mode) {
+    if (mode === "light" || mode === "dark") return mode;
+    const hour = new Date().getHours();
+    return hour >= 6 && hour < 19 ? "light" : "dark";
+  }
+
+  function applyTheme(mode) {
+    const resolved = resolveTheme(mode);
+    document.documentElement.dataset.theme = resolved;
+    document.documentElement.dataset.themeMode = mode;
+    if (themeMeta) themeMeta.setAttribute("content", resolved === "light" ? "#ffffff" : "#06070a");
+    if (themeToggleIcon) themeToggleIcon.innerHTML = THEME_ICONS[mode];
+    if (themeToggle) {
+      themeToggle.title = `${THEME_LABELS[mode]} — clic para cambiar`;
+      themeToggle.setAttribute("aria-label", themeToggle.title);
+    }
+  }
+
+  let currentThemeMode = getSavedThemeMode();
+  applyTheme(currentThemeMode);
+
+  if (themeToggle) {
+    themeToggle.addEventListener("click", () => {
+      const order = ["auto", "light", "dark"];
+      const next = order[(order.indexOf(currentThemeMode) + 1) % order.length];
+      currentThemeMode = next;
+      try { localStorage.setItem(THEME_KEY, next); } catch {}
+      applyTheme(next);
+    });
+  }
+
+  // Re-evaluate automatically every minute while in auto mode
+  window.setInterval(() => {
+    if (currentThemeMode === "auto") applyTheme("auto");
+  }, 60000);
+
   // PWA install button
   const installButton = document.getElementById("installAppButton");
   let deferredPrompt = null;

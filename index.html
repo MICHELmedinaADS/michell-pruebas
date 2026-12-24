@@ -25,6 +25,16 @@
     <link rel="icon" type="image/png" href="assets/favicon.png" />
     <link rel="apple-touch-icon" href="assets/apple-touch-icon.png" />
     <link rel="manifest" href="manifest.json" />
+    <script>
+      (function () {
+        var mode = "auto";
+        try { mode = localStorage.getItem("cctvshop_theme_mode_v1") || "auto"; } catch (e) {}
+        var hour = new Date().getHours();
+        var resolved = mode === "light" || mode === "dark" ? mode : (hour >= 6 && hour < 19 ? "light" : "dark");
+        document.documentElement.dataset.theme = resolved;
+        document.documentElement.dataset.themeMode = mode;
+      })();
+    </script>
     <link rel="stylesheet" href="styles.css" />
     <script src="https://cdn.jsdelivr.net/npm/@supabase/supabase-js@2"></script>
     <script src="supabase-config.js"></script>
@@ -47,6 +57,10 @@
         </div>
 
         <div class="nav-actions">
+          <button id="themeToggle" class="nav-icon-btn nav-theme-btn" type="button" aria-label="Cambiar tema (automático)" title="Tema: Auto (día claro / noche oscuro)">
+            <span id="themeToggleIcon" aria-hidden="true"></span>
+          </button>
+
           <button id="installAppButton" class="nav-icon-btn nav-install" type="button" aria-label="Instalar aplicación" title="Instalar app" hidden>
             <svg viewBox="0 0 24 24" width="16" height="16" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M12 3v12"/><path d="m7 10 5 5 5-5"/><path d="M5 21h14"/></svg>
             <span class="nav-btn-label">App</span>
