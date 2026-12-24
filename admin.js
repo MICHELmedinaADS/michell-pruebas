@@ -47,7 +47,35 @@
   const manualRateUsdt = document.getElementById("manualRateUsdt");
   const clearManualRatesButton = document.getElementById("clearManualRatesButton");
   const editorConversionPreview = document.getElementById("editorConversionPreview");
-  const detailRateBreakdown = document.getElementById("detailRateBreakdown");
+  const addClientButton = document.getElementById("addClientButton");
+  const clientEditorBackdrop = document.getElementById("clientEditorBackdrop");
+  const clientEditorModal = document.getElementById("clientEditorModal");
+  const clientEditorClose = document.getElementById("clientEditorClose");
+  const clientEditorTitle = document.getElementById("clientEditorTitle");
+  const clientEditorForm = document.getElementById("clientEditorForm");
+  const clientNameInput = document.getElementById("clientNameInput");
+  const clientPhoneInput = document.getElementById("clientPhoneInput");
+  const clientIdDocInput = document.getElementById("clientIdDocInput");
+  const clientEmailInput = document.getElementById("clientEmailInput");
+  const clientAddressInput = document.getElementById("clientAddressInput");
+  const clientNotesInput = document.getElementById("clientNotesInput");
+  const refreshUsersButton = document.getElementById("refreshUsersButton");
+  const usersMessage = document.getElementById("usersMessage");
+  const usersTotalCount = document.getElementById("usersTotalCount");
+  const usersAdminCount = document.getElementById("usersAdminCount");
+  const usersEmployeeCount = document.getElementById("usersEmployeeCount");
+  const usersCustomerCount = document.getElementById("usersCustomerCount");
+  const usersEmpty = document.getElementById("usersEmpty");
+  const usersTable = document.getElementById("usersTable");
+  const manualClientsStorageKey = "cctvshop_clients_v1";
+  let manualClients = [];
+  let editingClientId = null;
+  let currentUserId = null;
+  let userProfiles = [];
+  try {
+    const savedClients = JSON.parse(localStorage.getItem(manualClientsStorageKey) || "[]");
+    if (Array.isArray(savedClients)) manualClients = savedClients;
+  } catch { /* ignore */ }
   const emptyState = document.getElementById("emptyState");
   const galleryInput = document.getElementById("productGalleryImages");
   const galleryPreviewList = document.getElementById("galleryPreviewList");
@@ -156,6 +184,9 @@
   const ordersList = document.getElementById("ordersList");
   const ordersEmpty = document.getElementById("ordersEmpty");
   const refreshOrdersButton = document.getElementById("refreshOrdersButton");
+  const ordersInventoryTable = document.getElementById("ordersInventoryTable");
+  const ordersInventoryEmpty = document.getElementById("ordersInventoryEmpty");
+  const ordersInventoryAddButton = document.getElementById("ordersInventoryAddButton");
   const imageBucket = "product-images";
   const maxImageBytes = 5 * 1024 * 1024;
   const bcvRateUrl = "https://ve.dolarapi.com/v1/dolares";
@@ -679,30 +710,89 @@
     walletExpenses.textContent = formatUsd(expenses);
     topWalletUsd.textContent = formatUsd(balance);
     topWalletBs.textContent = usdR ? formatBs(balance * usdR) : "Bs —";
-    document.getElementById("clientsTotal").textContent = `${totalClients.size} ${totalClients.size === 1 ? "cliente" : "clientes"}`;
+    const totalClientsCount = getMergedClientsList().length;
+    document.getElementById("clientsTotal").textContent = `${totalClientsCount} ${totalClientsCount === 1 ? "cliente" : "clientes"}`;
   }
 
-  function renderClients() {
+  function saveManualClients() {
+    try { localStorage.setItem(manualClientsStorageKey, JSON.stringify(manualClients)); } catch { /* ignore */ }
+  }
+
+  function getMergedClientsList() {
     const clientMap = new Map();
+    for (const mc of manualClients) {
+      const cleanName = String(mc.name || "").trim();
+      if (!cleanName) continue;
+      const key = cleanName.toLocaleLowerCase("es");
+      clientMap.set(key, {
+        id: mc.id,
+        manual: true,
+        name: cleanName,
+        contact: mc.phone || mc.email || "—",
+        phone: mc.phone || "",
+        email: mc.email || "",
+        idDoc: mc.idDoc || "",
+        address: mc.address || "",
+        notes: mc.notes || "",
+        count: 0,
+        total: 0,
+        lastSale: ""
+      });
+    }
     for (const sale of sales) {
-      const key = sale.customer_name.trim().toLocaleLowerCase("es");
-      const client = clientMap.get(key) || {
-        name: sale.customer_name.trim(),
+      const cleanName = String(sale.customer_name || "").trim();
+      if (!cleanName) continue;
+      const key = cleanName.toLocaleLowerCase("es");
+      const existing = clientMap.get(key) || {
+        id: null,
+        manual: false,
+        name: cleanName,
         contact: sale.customer_contact || "—",
+        phone: sale.customer_contact || "",
+        email: "",
+        idDoc: "",
+        address: "",
+        notes: "",
         count: 0,
         total: 0,
         lastSale: sale.sale_date
       };
-      client.count += 1;
-      client.total += Number(sale.total_usd);
-      if (sale.sale_date > client.lastSale) {
-        client.lastSale = sale.sale_date;
-        if (sale.customer_contact) client.contact = sale.customer_contact;
+      existing.count += 1;
+      existing.total += Number(sale.total_usd || 0);
+      if (!existing.lastSale || sale.sale_date > existing.lastSale) {
+        existing.lastSale = sale.sale_date;
+        if (!existing.manual && sale.customer_contact) existing.contact = sale.customer_contact;
       }
-      clientMap.set(key, client);
+      clientMap.set(key, existing);
     }
+    return [...clientMap.values()].sort((a, b) => a.name.localeCompare(b.name, "es"));
+  }
 
-    const clients = [...clientMap.values()].sort((a, b) => a.name.localeCompare(b.name, "es"));
+  function openClientEditor(client = null) {
+    if (!clientEditorModal) return;
+    editingClientId = client?.manual ? client.id : null;
+    clientEditorTitle.textContent = editingClientId ? "Editar cliente" : "Nuevo cliente";
+    clientNameInput.value = client?.name || "";
+    clientPhoneInput.value = client?.phone || (client?.contact && client.contact !== "—" ? client.contact : "");
+    clientIdDocInput.value = client?.idDoc || "";
+    clientEmailInput.value = client?.email || "";
+    clientAddressInput.value = client?.address || "";
+    clientNotesInput.value = client?.notes || "";
+    clientEditorBackdrop.hidden = false;
+    clientEditorModal.hidden = false;
+    clientNameInput.focus();
+  }
+
+  function closeClientEditor() {
+    if (!clientEditorModal) return;
+    clientEditorModal.hidden = true;
+    clientEditorBackdrop.hidden = true;
+    editingClientId = null;
+    clientEditorForm.reset();
+  }
+
+  function renderClients() {
+    const clients = getMergedClientsList();
     const table = document.getElementById("clientsTable");
     const empty = document.getElementById("clientsEmpty");
     const tableWrap = table.closest(".table-wrap");
@@ -711,14 +801,116 @@
     tableWrap.hidden = clients.length === 0;
     for (const client of clients) {
       const row = document.createElement("tr");
-      for (const value of [client.name, client.contact, String(client.count), formatSaleDate(client.lastSale), formatUsd(client.total)]) {
+      const lastDateText = client.lastSale ? formatSaleDate(client.lastSale) : "Sin compras";
+      for (const value of [client.name, client.contact || "—", client.idDoc || "—", String(client.count), lastDateText, formatUsd(client.total)]) {
         const cell = document.createElement("td");
         cell.textContent = value;
         row.append(cell);
       }
+      const actCell = document.createElement("td");
+      const acts = document.createElement("div");
+      acts.className = "row-actions";
+      const editBtn = document.createElement("button");
+      editBtn.type = "button";
+      editBtn.textContent = client.manual ? "Editar" : "Completar";
+      editBtn.addEventListener("click", () => openClientEditor(client));
+      acts.append(editBtn);
+      if (client.manual) {
+        const delBtn = document.createElement("button");
+        delBtn.type = "button";
+        delBtn.className = "delete-button";
+        delBtn.textContent = "Eliminar";
+        delBtn.addEventListener("click", () => {
+          if (!window.confirm(`¿Eliminar el registro manual de “${client.name}”? (Sus ventas no se borran).`)) return;
+          manualClients = manualClients.filter((item) => item.id !== client.id);
+          saveManualClients();
+          renderClients();
+        });
+        acts.append(delBtn);
+      }
+      actCell.append(acts);
+      row.append(actCell);
       table.append(row);
     }
     renderDashboardMetrics();
+  }
+
+  async function loadUsers() {
+    if (!usersTable || currentRole !== "admin") return;
+    if (refreshUsersButton) refreshUsersButton.disabled = true;
+    setMessage(usersMessage, "Cargando perfiles de usuario…");
+    const { data, error } = await supabaseClient
+      .from("profiles")
+      .select("user_id, full_name, phone, role")
+      .order("role", { ascending: true });
+    if (refreshUsersButton) refreshUsersButton.disabled = false;
+    if (error) {
+      setMessage(usersMessage, `No se pudieron cargar los usuarios: ${error.message}`, "error");
+      return;
+    }
+    userProfiles = data || [];
+    renderUsers();
+    setMessage(usersMessage, "");
+  }
+
+  function renderUsers() {
+    if (!usersTable) return;
+    const admins = userProfiles.filter((u) => u.role === "admin").length;
+    const employees = userProfiles.filter((u) => u.role === "employee").length;
+    const customers = userProfiles.filter((u) => u.role === "customer").length;
+    if (usersTotalCount) usersTotalCount.textContent = String(userProfiles.length);
+    if (usersAdminCount) usersAdminCount.textContent = String(admins);
+    if (usersEmployeeCount) usersEmployeeCount.textContent = String(employees);
+    if (usersCustomerCount) usersCustomerCount.textContent = String(customers);
+
+    usersTable.replaceChildren();
+    if (usersEmpty) usersEmpty.hidden = userProfiles.length > 0;
+    const wrap = usersTable.closest(".table-wrap");
+    if (wrap) wrap.hidden = userProfiles.length === 0;
+
+    const roleLabels = { admin: "Administrador", employee: "Empleado", customer: "Cliente" };
+    for (const profile of userProfiles) {
+      const row = document.createElement("tr");
+      const nameCell = document.createElement("td");
+      nameCell.textContent = profile.full_name?.trim() || `Usuario ${String(profile.user_id || "").slice(0, 8)}`;
+      const phoneCell = document.createElement("td");
+      phoneCell.textContent = profile.phone || "—";
+      const roleCell = document.createElement("td");
+      const badge = document.createElement("span");
+      badge.className = "sale-status";
+      if (profile.role === "employee") badge.dataset.status = "follow_up";
+      else if (profile.role === "customer") badge.dataset.status = "warranty";
+      badge.textContent = roleLabels[profile.role] || profile.role || "Sin rol";
+      roleCell.append(badge);
+      const actCell = document.createElement("td");
+      if (profile.role === "admin" || profile.user_id === currentUserId) {
+        actCell.textContent = "Protegido";
+      } else {
+        const toggleBtn = document.createElement("button");
+        toggleBtn.type = "button";
+        toggleBtn.className = "button button-secondary";
+        toggleBtn.style.minHeight = "31px";
+        toggleBtn.style.fontSize = "10px";
+        const isEmp = profile.role === "employee";
+        toggleBtn.textContent = isEmp ? "Quitar acceso empleado" : "Dar acceso empleado";
+        toggleBtn.addEventListener("click", async () => {
+          const nextRole = isEmp ? "customer" : "employee";
+          if (!window.confirm(`¿Cambiar el rol de “${nameCell.textContent}” a ${roleLabels[nextRole]}?`)) return;
+          toggleBtn.disabled = true;
+          const { error } = await supabaseClient.from("profiles").update({ role: nextRole }).eq("user_id", profile.user_id);
+          toggleBtn.disabled = false;
+          if (error) {
+            setMessage(usersMessage, `No se pudo cambiar el rol: ${error.message}`, "error");
+            return;
+          }
+          await loadUsers();
+          setMessage(usersMessage, `Rol actualizado a ${roleLabels[nextRole]}.`, "success");
+        });
+        actCell.append(toggleBtn);
+      }
+      row.append(nameCell, phoneCell, roleCell, actCell);
+      usersTable.append(row);
+    }
   }
 
   function setActiveView(view) {
@@ -1131,6 +1323,75 @@
     }
   }
 
+  function renderOrdersInventoryTable() {
+    if (!ordersInventoryTable) return;
+    ordersInventoryTable.replaceChildren();
+    if (ordersInventoryEmpty) ordersInventoryEmpty.hidden = products.length > 0;
+    const wrap = ordersInventoryTable.closest(".table-wrap");
+    if (wrap) wrap.hidden = products.length === 0;
+
+    for (const product of products) {
+      const row = document.createElement("tr");
+      const prodCell = document.createElement("td");
+      prodCell.className = "product-cell";
+      const images = getProductImages(product);
+      if (images.length > 0) {
+        const img = document.createElement("img");
+        img.className = "product-thumbnail";
+        img.src = images[0];
+        img.alt = "";
+        img.loading = "lazy";
+        prodCell.append(img);
+      } else {
+        const ph = document.createElement("span");
+        ph.className = "product-thumbnail image-placeholder";
+        ph.textContent = "—";
+        prodCell.append(ph);
+      }
+      const txt = document.createElement("span");
+      txt.className = "product-cell-text";
+      const nm = document.createElement("span");
+      nm.className = "product-name";
+      nm.textContent = product.name;
+      txt.append(nm);
+      prodCell.append(txt);
+
+      const catCell = document.createElement("td");
+      catCell.textContent = getCategoryName(product);
+      const costCell = document.createElement("td");
+      setDualCell(costCell, Number(product.cost || 0));
+      const priceCell = document.createElement("td");
+      setDualCell(priceCell, Number(product.price || 0));
+      const stockCell = document.createElement("td");
+      const stockBadge = document.createElement("span");
+      const stockNum = Number(product.stock || 0);
+      stockBadge.className = `sale-status${stockNum === 0 ? " is-out" : ""}`;
+      if (stockNum === 0) stockBadge.dataset.status = "warranty";
+      else if (stockNum <= 3) stockBadge.dataset.status = "follow_up";
+      stockBadge.textContent = stockNum === 0 ? "Agotado (0)" : String(stockNum);
+      stockCell.append(stockBadge);
+      const totalCostCell = document.createElement("td");
+      setDualCell(totalCostCell, Number(product.cost || 0) * stockNum);
+      const marginCell = document.createElement("td");
+      setDualCell(marginCell, (Number(product.price || 0) - Number(product.cost || 0)) * stockNum);
+      const actCell = document.createElement("td");
+      if (currentRole === "admin") {
+        const acts = document.createElement("div");
+        acts.className = "row-actions";
+        const editBtn = document.createElement("button");
+        editBtn.type = "button";
+        editBtn.textContent = "Editar";
+        editBtn.addEventListener("click", () => beginEdit(product));
+        acts.append(editBtn);
+        actCell.append(acts);
+      } else {
+        actCell.textContent = "—";
+      }
+      row.append(prodCell, catCell, costCell, priceCell, stockCell, totalCostCell, marginCell, actCell);
+      ordersInventoryTable.append(row);
+    }
+  }
+
   function renderOrders(orders) {
     ordersList.replaceChildren();
     const pendingOrders = orders.filter((order) => order.status === "pending");
@@ -1407,6 +1668,7 @@
     if (heroProductCount) heroProductCount.textContent = String(products.length);
     if (heroInventoryCost) heroInventoryCost.textContent = formatUsd(inventoryCost);
     if (heroInventoryMargin) heroInventoryMargin.textContent = formatUsd(inventoryMargin);
+    renderOrdersInventoryTable();
 
     const searchQuery = (catalogSearch?.value || "").trim().toLocaleLowerCase("es");
     const categoryQuery = catalogCategoryFilter?.value || "";
@@ -1818,9 +2080,11 @@
       return;
     }
     currentRole = role;
+    currentUserId = session.user.id;
     document.body.classList.toggle("employee-session", currentRole === "employee");
     displayDashboard();
     addProductButton.hidden = currentRole !== "admin";
+    if (ordersInventoryAddButton) ordersInventoryAddButton.hidden = currentRole !== "admin";
     if (addCategoryButton) addCategoryButton.hidden = currentRole !== "admin";
     if (editRatesButton) editRatesButton.hidden = currentRole !== "admin";
     syncCategorySelects();
@@ -1846,7 +2110,7 @@
     initializeDashboard();
     setActiveView("overview");
     if (postSaleDrawer.classList.contains("is-open")) closePostSaleDrawer();
-    await Promise.all([loadProducts(), loadSales(), loadOrders(), refreshBcvRate()]);
+    await Promise.all([loadProducts(), loadSales(), loadOrders(), loadUsers(), refreshBcvRate()]);
     scheduleDailyBcvRefresh();
     startUsdtAutoRefresh();
   }
@@ -1902,6 +2166,9 @@
     resetProductForm();
     openProductEditor();
   });
+  if (ordersInventoryAddButton) {
+    ordersInventoryAddButton.addEventListener("click", () => addProductButton.click());
+  }
   productEditorClose.addEventListener("click", closeProductEditor);
   productEditorBackdrop.addEventListener("click", closeProductEditor);
   document.addEventListener("keydown", (event) => {
@@ -2247,6 +2514,39 @@
       });
       renderSalesHistory();
     });
+  });
+
+  if (addClientButton) addClientButton.addEventListener("click", () => openClientEditor(null));
+  if (clientEditorClose) clientEditorClose.addEventListener("click", closeClientEditor);
+  if (clientEditorBackdrop) clientEditorBackdrop.addEventListener("click", closeClientEditor);
+  if (clientEditorForm) {
+    clientEditorForm.addEventListener("submit", (event) => {
+      event.preventDefault();
+      const name = clientNameInput.value.trim();
+      if (!name) return;
+      const entry = {
+        id: editingClientId || (crypto.randomUUID ? crypto.randomUUID() : String(Date.now())),
+        name,
+        phone: clientPhoneInput.value.trim(),
+        idDoc: clientIdDocInput.value.trim(),
+        email: clientEmailInput.value.trim(),
+        address: clientAddressInput.value.trim(),
+        notes: clientNotesInput.value.trim()
+      };
+      if (editingClientId) {
+        manualClients = manualClients.map((item) => (item.id === editingClientId ? entry : item));
+      } else {
+        manualClients.push(entry);
+      }
+      saveManualClients();
+      closeClientEditor();
+      renderClients();
+      setMessage(dashboardMessage, `Cliente «${name}» guardado.`, "success");
+    });
+  }
+  if (refreshUsersButton) refreshUsersButton.addEventListener("click", loadUsers);
+  document.addEventListener("keydown", (event) => {
+    if (event.key === "Escape" && clientEditorModal && !clientEditorModal.hidden) closeClientEditor();
   });
 
   if (catalogSearch) catalogSearch.addEventListener("input", renderProducts);

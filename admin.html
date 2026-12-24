@@ -42,7 +42,7 @@
           <nav class="sidebar-nav" aria-label="Navegación de administración">
             <button class="nav-item is-active" type="button" data-view="overview" aria-current="page"><span class="nav-icon" aria-hidden="true"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M3 3v18h18"/><path d="M7 15l4-4 4 3 5-6"/></svg></span>Dashboard</button>
             <button class="nav-item" type="button" data-view="products"><span class="nav-icon" aria-hidden="true"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M3 9l1.5-5h15L21 9"/><path d="M4 9v10a1 1 0 0 0 1 1h14a1 1 0 0 0 1-1V9"/><path d="M9 20v-6h6v6"/><path d="M3 9h18"/></svg></span>Megabodega</button>
-            <button class="nav-item" type="button" data-view="orders"><span class="nav-icon" aria-hidden="true"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><line x1="9" y1="7" x2="20" y2="7"/><line x1="9" y1="12" x2="20" y2="12"/><line x1="9" y1="17" x2="20" y2="17"/><circle cx="5" cy="7" r="1.2" fill="currentColor" stroke="none"/><circle cx="5" cy="12" r="1.2" fill="currentColor" stroke="none"/><circle cx="5" cy="17" r="1.2" fill="currentColor" stroke="none"/></svg></span>Pedidos<span class="nav-count" id="pendingOrderCount" hidden>0</span></button>
+            <button class="nav-item" type="button" data-view="orders"><span class="nav-icon" aria-hidden="true"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><line x1="9" y1="7" x2="20" y2="7"/><line x1="9" y1="12" x2="20" y2="12"/><line x1="9" y1="17" x2="20" y2="17"/><circle cx="5" cy="7" r="1.2" fill="currentColor" stroke="none"/><circle cx="5" cy="12" r="1.2" fill="currentColor" stroke="none"/><circle cx="5" cy="17" r="1.2" fill="currentColor" stroke="none"/></svg></span>Pedidos e inventario<span class="nav-count" id="pendingOrderCount" hidden>0</span></button>
             <button class="nav-item" type="button" data-view="clients"><span class="nav-icon" aria-hidden="true"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M16 20v-1.5a3.5 3.5 0 0 0-3.5-3.5h-5A3.5 3.5 0 0 0 4 18.5V20"/><circle cx="10" cy="8.5" r="3.2"/><path d="M20 20v-1.5a3 3 0 0 0-2.2-2.9"/><path d="M15.8 5.6a3 3 0 0 1 0 5.8"/></svg></span>Mis clientes</button>
             <button class="nav-item" type="button" data-view="integrations"><span class="nav-icon" aria-hidden="true"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M9 3v4"/><path d="M15 3v4"/><path d="M7 7h10v4a5 5 0 0 1-10 0V7z"/><path d="M12 16v5"/></svg></span>Mis Integraciones</button>
             <button class="nav-item" type="button" data-view="users"><span class="nav-icon" aria-hidden="true"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><circle cx="9" cy="8" r="3"/><path d="M3 19v-1a4 4 0 0 1 4-4h4"/><circle cx="17" cy="16" r="2.2"/><path d="M17 12.2v1M17 18.8v1M13.2 16h1M19.8 16h1"/></svg></span>Mis Usuarios</button>
@@ -389,6 +389,33 @@
                   </table>
                 </div>
               </section>
+              <section id="ordersInventoryPanel" class="panel orders-inventory-panel" aria-labelledby="ordersInventoryTitle">
+                <div class="section-heading">
+                  <div>
+                    <p class="eyebrow">CONTROL DE EXISTENCIAS</p>
+                    <h2 id="ordersInventoryTitle">Inventario actual</h2>
+                  </div>
+                  <button id="ordersInventoryAddButton" class="button button-primary" type="button" hidden>+ Agregar producto</button>
+                </div>
+                <div id="ordersInventoryEmpty" class="empty-state" hidden>No hay productos en inventario todavía.</div>
+                <div class="table-wrap orders-inventory-table-wrap">
+                  <table>
+                    <thead>
+                      <tr>
+                        <th>Producto</th>
+                        <th>Categoría</th>
+                        <th>Costo unit.</th>
+                        <th>Precio venta</th>
+                        <th>Stock</th>
+                        <th>Costo total</th>
+                        <th>Margen</th>
+                        <th>Acciones</th>
+                      </tr>
+                    </thead>
+                    <tbody id="ordersInventoryTable"></tbody>
+                  </table>
+                </div>
+              </section>
               <div id="saleInvoiceBackdrop" class="product-detail-backdrop" hidden></div>
               <div id="saleInvoiceModal" class="sale-invoice-modal" role="dialog" aria-modal="true" aria-labelledby="invoiceModalTitle" hidden>
                 <button id="saleInvoiceClose" class="drawer-close detail-close" type="button" aria-label="Cerrar comprobante">×</button>
@@ -451,8 +478,39 @@
             </section>
 
             <section class="dashboard-view panel" data-view-panel="clients" hidden aria-labelledby="clientsTitle">
-              <div class="section-heading"><div><p class="eyebrow">RELACIONES</p><h1 id="clientsTitle">Mis clientes</h1></div><span class="section-counter" id="clientsTotal">0 clientes</span></div>
-              <p class="intro">Clientes únicos identificados en las ventas registradas.</p><div id="clientsEmpty" class="empty-state">Todavía no hay clientes en las ventas registradas.</div><div class="table-wrap"><table><thead><tr><th>Cliente</th><th>Contacto</th><th>Compras</th><th>Última compra</th><th>Total vendido</th></tr></thead><tbody id="clientsTable"></tbody></table></div>
+              <div class="section-heading">
+                <div><p class="eyebrow">RELACIONES</p><h1 id="clientsTitle">Mis clientes</h1></div>
+                <div class="catalog-header-actions">
+                  <span class="section-counter" id="clientsTotal">0 clientes</span>
+                  <button id="addClientButton" class="button button-primary" type="button">+ Nuevo cliente</button>
+                </div>
+              </div>
+              <p class="intro">Clientes registrados manualmente y compradores identificados en tus ventas.</p>
+              <div id="clientsEmpty" class="empty-state">Todavía no hay clientes registrados. Crea el primero o registra una venta.</div>
+              <div class="table-wrap"><table><thead><tr><th>Cliente</th><th>Contacto</th><th>Cédula / RIF</th><th>Compras</th><th>Última compra</th><th>Total vendido</th><th>Acciones</th></tr></thead><tbody id="clientsTable"></tbody></table></div>
+              <div id="clientEditorBackdrop" class="product-detail-backdrop" hidden></div>
+              <div id="clientEditorModal" class="rates-editor-modal" role="dialog" aria-modal="true" aria-labelledby="clientEditorTitle" hidden>
+                <button id="clientEditorClose" class="drawer-close detail-close" type="button" aria-label="Cerrar formulario de cliente">×</button>
+                <p class="eyebrow">DIRECTORIO DE CLIENTES</p>
+                <h2 id="clientEditorTitle">Nuevo cliente</h2>
+                <form id="clientEditorForm" class="form-stack">
+                  <label for="clientNameInput">Nombre completo</label>
+                  <input id="clientNameInput" type="text" maxlength="120" required />
+                  <div class="form-row">
+                    <div><label for="clientPhoneInput">Teléfono / WhatsApp</label><input id="clientPhoneInput" type="text" maxlength="60" placeholder="Ej. 0412-0000000" /></div>
+                    <div><label for="clientIdDocInput">Cédula / RIF</label><input id="clientIdDocInput" type="text" maxlength="40" placeholder="Ej. V-12345678" /></div>
+                  </div>
+                  <label for="clientEmailInput">Correo electrónico</label>
+                  <input id="clientEmailInput" type="email" maxlength="120" placeholder="cliente@correo.com" />
+                  <label for="clientAddressInput">Dirección</label>
+                  <textarea id="clientAddressInput" rows="2" maxlength="400" placeholder="Dirección de entrega o referencia"></textarea>
+                  <label for="clientNotesInput">Notas</label>
+                  <textarea id="clientNotesInput" rows="2" maxlength="400" placeholder="Preferencias, observaciones o crédito"></textarea>
+                  <div class="form-actions">
+                    <button class="button button-primary" type="submit">Guardar cliente</button>
+                  </div>
+                </form>
+              </div>
             </section>
 
             <section class="dashboard-view panel" data-view-panel="integrations" hidden aria-labelledby="integrationsTitle">
@@ -469,8 +527,32 @@
 
             <section class="dashboard-view panel" data-view-panel="users" hidden aria-labelledby="usersTitle">
               <!-- Los roles actuales vienen de admin_users/profiles; gestionar altas y políticas desde Supabase. -->
-              <div class="section-heading"><div><p class="eyebrow">ACCESO Y PERMISOS</p><h1 id="usersTitle">Mis Usuarios</h1></div></div>
-              <div class="info-card"><span class="info-icon">♙</span><div><h2>Usuarios autorizados</h2><p>El acceso continúa protegido por Supabase Auth y las políticas RLS existentes. Administra usuarios, perfiles y roles desde el panel de autenticación de tu proyecto Supabase.</p><div class="current-user"><span>Sesión actual</span><strong id="currentUserEmail">—</strong><small id="currentUserRole">—</small></div></div></div>
+              <div class="section-heading">
+                <div><p class="eyebrow">ACCESO Y PERMISOS</p><h1 id="usersTitle">Mis Usuarios</h1></div>
+                <button id="refreshUsersButton" class="button button-secondary" type="button">Actualizar usuarios</button>
+              </div>
+              <p id="usersMessage" class="message" role="status" aria-live="polite"></p>
+              <div class="history-summary-grid" aria-label="Resumen de usuarios">
+                <article class="history-stat"><span>Total usuarios</span><strong id="usersTotalCount">0</strong></article>
+                <article class="history-stat"><span>Administradores</span><strong id="usersAdminCount">0</strong></article>
+                <article class="history-stat"><span>Empleados activos</span><strong id="usersEmployeeCount">0</strong></article>
+                <article class="history-stat"><span>Clientes</span><strong id="usersCustomerCount">0</strong></article>
+              </div>
+              <div id="usersEmpty" class="empty-state" hidden>No se encontraron perfiles de usuario en Supabase.</div>
+              <div class="table-wrap users-table-wrap">
+                <table>
+                  <thead>
+                    <tr>
+                      <th>Nombre / ID</th>
+                      <th>Teléfono</th>
+                      <th>Rol</th>
+                      <th>Acciones</th>
+                    </tr>
+                  </thead>
+                  <tbody id="usersTable"></tbody>
+                </table>
+              </div>
+              <div class="info-card" style="margin-top:16px;"><span class="info-icon">♙</span><div><h2>Sesión actual</h2><p>Administra altas de correo/contraseña desde Supabase Authentication. Desde aquí puedes otorgar o retirar el acceso de <strong>Empleado</strong> a cuentas registradas en tiempo real.</p><div class="current-user"><span>Sesión actual</span><strong id="currentUserEmail">—</strong><small id="currentUserRole">—</small></div></div></div>
             </section>
 
             <section class="dashboard-view panel" data-view-panel="devices" hidden aria-labelledby="devicesTitle">
