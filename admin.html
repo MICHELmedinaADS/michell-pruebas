@@ -89,11 +89,22 @@
             <button class="notification-button" type="button" data-view="orders" aria-label="Ver pedidos pendientes">
               <svg aria-hidden="true" viewBox="0 0 24 24"><path d="M18 8a6 6 0 0 0-12 0c0 7-3 7-3 9h18c0-2-3-2-3-9M10 21h4" /></svg><b id="notificationCount" hidden>0</b>
             </button>
+            <button id="enableNotifBtn" class="notif-bell-btn" type="button" title="Activar avisos de producto nuevo">🔔 Avisos</button>
             <div class="profile-chip"><span class="profile-avatar" aria-hidden="true">C</span><span><strong id="profileName">Administrador</strong><small id="profileRole">Administrador</small></span></div>
             <button id="logoutButtonMobile" class="button button-secondary mobile-logout" type="button">Salir</button>
           </header>
 
           <div class="workspace-content">
+            <div id="newProductBanner" class="new-product-banner" hidden role="status" aria-live="polite">
+              <div>
+                <strong id="newProductBannerTitle">🆕 ¡Llegó producto nuevo!</strong>
+                <span id="newProductBannerText">Disponible en Megabodega.</span>
+              </div>
+              <div class="client-welcome-actions">
+                <button id="newProductBannerViewBtn" class="button button-primary" type="button">Ver en Megabodega</button>
+                <button id="newProductBannerCloseBtn" class="button button-secondary" type="button">Cerrar</button>
+              </div>
+            </div>
             <p id="dashboardMessage" class="message" role="status" aria-live="polite"></p>
             <section id="overviewView" class="dashboard-view" data-view-panel="overview" aria-labelledby="dashboardTitle">
               <div class="dashboard-intro"><div><p class="eyebrow">RESUMEN DE TU TIENDA</p><h1 id="dashboardTitle">Dashboard</h1></div><span class="today-label" id="todayLabel"></span></div>
@@ -200,6 +211,16 @@
                   </div>
                 </form>
               </div>
+              <div id="clientWelcomeBanner" class="client-welcome-banner" hidden>
+                <div>
+                  <strong>Bienvenido a Megabodega CCTVComShop</strong>
+                  <span>Consulta stock real y precios actualizados. Para agregar al carrito y pagar, abre la Tienda o tu App Móvil.</span>
+                </div>
+                <div class="client-welcome-actions">
+                  <a class="button button-primary" href="index.html#catalogo">Ir al Carrito / Tienda ↗</a>
+                  <a class="button button-secondary" href="app.html">Abrir App Móvil</a>
+                </div>
+              </div>
               <div class="summary-grid" aria-label="Resumen del inventario">
                 <article class="summary-card"><span>Productos</span><strong id="productCount">0</strong></article>
                 <article class="summary-card"><span>Valor del inventario al costo</span><strong id="inventoryTotalUsd">$0.00</strong></article>
@@ -209,6 +230,10 @@
                   <div class="product-editor-header"><div><p class="eyebrow">CATÁLOGO Y EXISTENCIAS</p><h2 id="formTitle">Agregar producto</h2></div><button id="productEditorClose" class="drawer-close" type="button" aria-label="Cerrar formulario de producto">×</button></div>
                   <form id="productForm" class="form-stack">
                     <label for="productName">Nombre</label><input id="productName" name="name" type="text" maxlength="120" required />
+                    <div class="form-row">
+                      <div><label for="productSku">Código / SKU (escáner)</label><input id="productSku" name="sku" type="text" maxlength="80" placeholder="Ej. 7501234567890" /></div>
+                      <div><label for="productSerial">Serial (opcional)</label><input id="productSerial" name="serial_number" type="text" maxlength="100" placeholder="Ej. SN-001234" /></div>
+                    </div>
                     <label for="productDescription">Descripción</label><textarea id="productDescription" name="description" rows="3" maxlength="2000"></textarea>
                     <label for="productCategory">Categoría</label>
                     <select id="productCategory" name="category" required><option value="resale">Productos para reventa</option><option value="professional_services">Servicios profesionales</option><option value="security">Seguridad CCTV</option><option value="ecommerce_mentoring">Mentoría de e-commerce</option><option value="other">Otra</option></select>
@@ -645,13 +670,25 @@
           </div>
           <p id="postSaleMessage" class="message" role="status" aria-live="polite"></p>
           <div class="post-sale-summary"><article><span>Ventas</span><strong id="saleCount">0</strong></article><article><span>Ingresos</span><strong id="saleRevenue">$0.00</strong></article><article><span>Ganancia</span><strong id="saleProfit">$0.00</strong></article></div>
-          <details class="sale-form-disclosure" open><summary>Registrar una venta</summary>
+          <div id="employeeEarningsCard" class="employee-earnings-card" hidden aria-label="Ganancia diaria de empleado">
+            <article><span>Ventas hoy</span><strong id="empTodayCount">0</strong></article>
+            <article><span>Total vendido hoy</span><strong id="empTodayTotal">$0.00</strong></article>
+            <article><span>Tu % comisión</span><strong id="empCommissionPct">10%</strong></article>
+            <article class="earn-highlight"><span>Ganancia diaria</span><strong id="empTodayEarn">$0.00</strong></article>
+          </div>
+          <details class="sale-form-disclosure" open><summary>Registrar una venta (POS)</summary>
             <form id="saleForm" class="form-stack sale-form">
+              <label for="saleBarcodeInput">Escanear código / SKU / serial</label>
+              <div class="barcode-scan-row">
+                <input id="saleBarcodeInput" type="text" maxlength="100" placeholder="Escanea o escribe código y pulsa Buscar" autocomplete="off" />
+                <button id="saleBarcodeBtn" class="button button-secondary" type="button">Buscar</button>
+              </div>
               <label for="saleProduct">Producto vendido</label><select id="saleProduct" name="product_id" required><option value="">Selecciona un producto</option></select>
               <div class="form-row"><div><label for="saleCustomer">Cliente</label><input id="saleCustomer" name="customer_name" type="text" maxlength="120" required /></div><div><label for="saleContact">Contacto</label><input id="saleContact" name="customer_contact" type="text" maxlength="120" /></div></div>
               <div class="form-row"><div><label for="saleQuantity">Cantidad</label><input id="saleQuantity" name="quantity" type="number" min="1" step="1" value="1" required /></div><div><label id="salePriceLabel" for="salePrice">Precio unitario (USD)</label><input id="salePrice" name="unit_price" type="number" min="0" step="0.01" inputmode="decimal" required /></div></div>
               <p id="salePriceHint" class="field-hint" hidden></p>
               <div class="form-row"><div><label for="saleDate">Fecha</label><input id="saleDate" name="sale_date" type="date" required /></div><div><label for="saleStatus">Estado postventa</label><select id="saleStatus" name="status" required><option value="sold">Vendida</option><option value="delivered">Entregada</option><option value="follow_up">Seguimiento</option><option value="completed">Completada</option><option value="warranty">Garantía</option></select></div></div>
+              <div class="form-row"><div><label for="saleDeliveryStatus">Tracking del pedido</label><select id="saleDeliveryStatus" name="delivery_status"><option value="pendiente">Pendiente por despacho</option><option value="despachado">Despachado / En camino</option><option value="entregado">Entregado</option><option value="devuelto">Devuelto</option></select></div><div><label for="saleDeliveryCost">Gasto delivery (USD)</label><input id="saleDeliveryCost" name="delivery_cost" type="number" min="0" step="0.01" inputmode="decimal" placeholder="0.00" /></div></div>
               <div class="form-row"><div><label for="salePaymentCurrency">Moneda de pago</label><select id="salePaymentCurrency" name="payment_currency" required><option value="USD">USD (Dólares)</option><option value="VES">Bs (Bolívares)</option><option value="USDT">USDT (Binance)</option><option value="EUR">EUR (Euros)</option></select></div><div><label for="salePaymentTerms">Modalidad de pago</label><select id="salePaymentTerms" name="payment_terms" required><option value="contado">Contado</option><option value="credito">Crédito</option></select></div></div>
               <p id="salePaymentHint" class="field-hint" hidden>Venta a crédito: indica en notas la fecha de vencimiento o abono inicial.</p>
               <label for="saleChannel">Canal</label><select id="saleChannel" name="channel"><option value="">Sin especificar</option><option value="whatsapp">WhatsApp</option><option value="instagram">Instagram</option><option value="web">Web</option><option value="walk_in">Presencial</option><option value="other">Otro</option></select>

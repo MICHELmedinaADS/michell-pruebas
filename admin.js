@@ -205,9 +205,37 @@
 
   let supabaseClient;
   let liveSyncChannel = null;
+  let employeeCommissionPct = 10;
+  let supportsSkuColumns = true;
   function broadcastLiveSync(scope = "all") {
     try {
       Promise.resolve(liveSyncChannel?.send({ type: "broadcast", event: "sync", payload: { scope, ts: Date.now() } })).catch(() => {});
+    } catch {}
+  }
+  function broadcastNewProduct(name, price) {
+    try {
+      Promise.resolve(liveSyncChannel?.send({
+        type: "broadcast",
+        event: "new_product",
+        payload: { name, price, ts: Date.now() }
+      })).catch(() => {});
+    } catch {}
+  }
+  function showNewProductBanner(payload) {
+    const banner = document.getElementById("newProductBanner");
+    const title = document.getElementById("newProductBannerTitle");
+    const text = document.getElementById("newProductBannerText");
+    if (!banner || !payload?.name) return;
+    if (title) title.textContent = `🆕 ¡Llegó producto nuevo! ${payload.name}`;
+    if (text) text.textContent = payload.price ? `Ya disponible en Megabodega · Ref. ${formatUsd(Number(payload.price))}` : "Ya disponible en Megabodega.";
+    banner.hidden = false;
+    try {
+      if ("Notification" in window && Notification.permission === "granted") {
+        new Notification("Nuevo producto en CCTVComShop", {
+          body: `${payload.name}${payload.price ? ` — Ref. ${formatUsd(Number(payload.price))}` : ""}`,
+          icon: "assets/cctvcomshop-logo.png"
+        });
+      }
     } catch {}
   }
   let editingProductId = null;
@@ -1053,7 +1081,7 @@
     setMessage(usersMessage, "Cargando perfiles y documentos de usuario…");
     const { data, error } = await supabaseClient
       .from("profiles")
-      .select("user_id, full_name, phone, cedula, address, rif, role, cedula_photo_path, selfie_path, documentation_path")
+      .select("user_id, full_name, phone, cedula, address, rif, role, commission_pct, cedula_photo_path, selfie_path, documentation_path")
       .order("role", { ascending: true });
     if (refreshUsersButton) refreshUsersButton.disabled = false;
     if (error) {
@@ -1206,6 +1234,35 @@
           setMessage(usersMessage, `Rol actualizado a ${roleLabels[nextRole]}.`, "success");
         });
         actCell.append(toggleBtn);
+        if (isEmp) {
+          const commBtn = document.createElement("button");
+          commBtn.type = "button";
+          commBtn.className = "button button-secondary";
+          commBtn.style.minHeight = "31px";
+          commBtn.style.fontSize = "10px";
+          commBtn.style.marginLeft = "4px";
+          const currentPct = Number.isFinite(Number(profile.commission_pct)) ? Number(profile.commission_pct) : 10;
+          commBtn.textContent = `Comisión ${currentPct}%`;
+          commBtn.addEventListener("click", async () => {
+            const raw = window.prompt(`Porcentaje de ganancia diaria para “${displayName}” (0 a 100):`, String(currentPct));
+            if (raw === null) return;
+            const nextPct = Number(raw.replace(",", "."));
+            if (!Number.isFinite(nextPct) || nextPct < 0 || nextPct > 100) {
+              setMessage(usersMessage, "Ingresa un porcentaje válido entre 0 y 100.", "error");
+              return;
+            }
+            commBtn.disabled = true;
+            const { error } = await supabaseClient.from("profiles").update({ commission_pct: nextPct }).eq("user_id", profile.user_id);
+            commBtn.disabled = false;
+            if (error) {
+              setMessage(usersMessage, `No se pudo actualizar la comisión: ${error.message}`, "error");
+              return;
+            }
+            await loadUsers();
+            setMessage(usersMessage, `Comisión de ${displayName} actualizada a ${nextPct}%.`, "success");
+          });
+          actCell.append(commBtn);
+        }
       }
       row.append(nameCell, phoneCell, kycCell, roleCell, actCell);
       usersTable.append(row);
@@ -1213,6 +1270,8 @@
   }
 
   function setActiveView(view) {
+    if (currentRole === "client" && view !== "products") view = "products";
+    if (currentRole === "employee" && !["overview", "products", "orders"].includes(view)) view = "products";
     const target = document.querySelector(`[data-view-panel="${view}"]`);
     if (!target) return;
     document.querySelectorAll("[data-view-panel]").forEach((panel) => { panel.hidden = panel !== target; });
@@ -1386,12 +1445,101 @@
     };
   }
 
-  function formatPaymentNotesWithMeta(currency, terms, userNotes) {
+  function formatPaymentNotesWithMeta(currency, terms, userNotes, deliveryStatus = "", deliveryCost = "") {
     const curLabel = paymentCurrencyLabels[currency] || currency || "USD";
     const termLabel = paymentTermsLabels[terms] || "Contado";
-    const tag = `[Pago: ${curLabel} · ${termLabel}]`;
+    const parts = [`Pago: ${curLabel} · ${termLabel}`];
+    if (deliveryStatus) {
+      const trackLabels = { pendiente: "Pendiente", despachado: "Despachado", entregado: "Entregado", devuelto: "Devuelto" };
+      const dCost = Number(deliveryCost);
+      parts.push(`Tracking: ${trackLabels[deliveryStatus] || deliveryStatus}${Number.isFinite(dCost) && dCost > 0 ? ` · Delivery: $${dCost.toFixed(2)}` : ""}`);
+    }
+    const tag = parts.map((p) => `[${p}]`).join(" ");
     const clean = String(userNotes || "").trim();
     return clean ? `${tag} ${clean}` : tag;
+  }
+
+  function parseSaleTrackingMeta(notes) {
+    const raw = String(notes || "");
+    const m = raw.match(/\[Tracking:\s*([^·\]]+?)(?:\s*·\s*Delivery:\s*\$?([\d.,]+))?\]/i);
+    if (!m) return { status: "", label: "", deliveryCost: 0 };
+    const lbl = m[1].trim();
+    const status = lbl.toLowerCase();
+    const deliveryCost = m[2] ? Number(m[2].replace(",", ".")) || 0 : 0;
+    return { status, label: lbl, deliveryCost };
+  }
+
+  function updateEmployeeEarningsCard() {
+    const card = document.getElementById("employeeEarningsCard");
+    if (!card) return;
+    if (currentRole !== "employee" && currentRole !== "admin") {
+      card.hidden = true;
+      return;
+    }
+    const todayKey = getCaracasDateKey();
+    const todaySales = sales.filter((s) => String(s.sale_date || "").slice(0, 10) === todayKey);
+    const totalToday = todaySales.reduce((acc, s) => acc + (Number(s.total_usd) || 0), 0);
+    const pct = Number.isFinite(employeeCommissionPct) ? employeeCommissionPct : 10;
+    const earn = totalToday * (pct / 100);
+    const elCount = document.getElementById("empTodayCount");
+    const elTotal = document.getElementById("empTodayTotal");
+    const elPct = document.getElementById("empCommissionPct");
+    const elEarn = document.getElementById("empTodayEarn");
+    if (elCount) elCount.textContent = String(todaySales.length);
+    if (elTotal) elTotal.textContent = formatUsd(totalToday);
+    if (elPct) elPct.textContent = `${pct}%`;
+    if (elEarn) elEarn.textContent = formatUsd(earn);
+    card.hidden = false;
+  }
+
+  function printDeliveryNote(sale, format = "letter") {
+    const isPos = format === "pos";
+    const payMeta = parseSalePaymentMeta(sale.notes);
+    const trackMeta = parseSaleTrackingMeta(sale.notes);
+    const ref = String(sale.id || "").slice(0, 8).toUpperCase() || "S/N";
+    const totalUsd = Number(sale.total_usd || 0);
+    const delUsd = trackMeta.deliveryCost || 0;
+    const grandUsd = totalUsd + delUsd;
+    const bsTotal = bcvRate ? formatBs(grandUsd * bcvRate) : "—";
+    const win = window.open("", "_blank", isPos ? "width=360,height=640" : "width=820,height=900");
+    if (!win) {
+      setMessage(postSaleMessage, "Permite ventanas emergentes para imprimir la Nota de Entrega.", "error");
+      return;
+    }
+    const bodyWidth = isPos ? "74mm" : "190mm";
+    const fontSize = isPos ? "11px" : "13px";
+    win.document.write(`<!doctype html><html lang="es"><head><meta charset="utf-8"><title>Nota de Entrega #${ref}</title>
+      <style>
+        body{font-family:Arial,sans-serif;color:#111;margin:0;padding:${isPos ? "8px" : "24px"};font-size:${fontSize};}
+        .sheet{width:${bodyWidth};margin:0 auto;border:${isPos ? "0" : "1px solid #d1d5db"};padding:${isPos ? "0" : "22px"};border-radius:10px;}
+        .hdr{display:flex;align-items:center;justify-content:space-between;border-bottom:2px solid #8f0d16;padding-bottom:10px;margin-bottom:12px;}
+        .hdr strong{font-size:${isPos ? "15px" : "20px"};color:#8f0d16;}
+        .meta p{margin:3px 0;}
+        table{width:100%;border-collapse:collapse;margin:12px 0;}
+        th,td{border-bottom:1px solid #e5e7eb;padding:6px 4px;text-align:left;}
+        .tot{font-size:${isPos ? "13px" : "16px"};font-weight:700;text-align:right;margin-top:8px;}
+        .sig{margin-top:${isPos ? "22px" : "46px"};border-top:1px dashed #6b7280;padding-top:6px;text-align:center;font-size:11px;color:#4b5563;}
+        @media print{.no-print{display:none;}body{padding:0;}}
+      </style></head><body>
+      <div class="sheet">
+        <div class="hdr"><div><strong>CCTVComShop</strong><br><small>Nota de Entrega · #${ref}</small></div><small>${formatSaleDate(sale.sale_date)}</small></div>
+        <div class="meta">
+          <p><strong>Cliente:</strong> ${String(sale.customer_name || "Consumidor final").replace(/</g, "&lt;")}</p>
+          <p><strong>Contacto:</strong> ${String(sale.customer_contact || "—").replace(/</g, "&lt;")}</p>
+          <p><strong>Pago:</strong> ${payMeta.currency || "USD"} · ${payMeta.terms || "Contado"}</p>
+          ${trackMeta.label ? `<p><strong>Tracking:</strong> ${trackMeta.label}</p>` : ""}
+        </div>
+        <table><thead><tr><th>Producto</th><th>Cant.</th><th>Precio</th></tr></thead>
+          <tbody><tr><td>${String(sale.product_name || "Producto").replace(/</g, "&lt;")}</td><td>${sale.quantity}</td><td>${formatUsd(totalUsd)}</td></tr></tbody>
+        </table>
+        ${delUsd > 0 ? `<p class="tot" style="font-size:12px;">Delivery: ${formatUsd(delUsd)}</p>` : ""}
+        <p class="tot">Total USD: ${formatUsd(grandUsd)}<br><small style="font-weight:400;">Total Bs (BCV): ${bsTotal}</small></p>
+        <div class="sig">Firma conforme / Recibido</div>
+        <button class="no-print" onclick="window.print()" style="margin-top:16px;width:100%;padding:10px;background:#8f0d16;color:#fff;border:0;border-radius:8px;cursor:pointer;font-weight:700;">Imprimir ${isPos ? "Ticket POS" : "Nota Carta"}</button>
+      </div>
+      <script>window.addEventListener("load",()=>setTimeout(()=>window.print(),250));</script>
+    </body></html>`);
+    win.document.close();
   }
 
   function openSaleInvoice(sale) {
@@ -1543,6 +1691,28 @@
       const totalCell = document.createElement("td");
       setDualCell(totalCell, Number(sale.total_usd || 0));
       const actionsCell = document.createElement("td");
+      const trackMeta = parseSaleTrackingMeta(sale.notes);
+      if (trackMeta.label) {
+        const trBadge = document.createElement("span");
+        trBadge.className = "sale-tracking-badge";
+        trBadge.dataset.track = trackMeta.status;
+        trBadge.textContent = `🚚 ${trackMeta.label}${trackMeta.deliveryCost > 0 ? ` · Delivery ${formatUsd(trackMeta.deliveryCost)}` : ""}`;
+        card.append(trBadge);
+      }
+
+      const printRow = document.createElement("div");
+      printRow.className = "sale-print-row";
+      const btnLetter = document.createElement("button");
+      btnLetter.type = "button";
+      btnLetter.textContent = "🖨 Nota Carta";
+      btnLetter.addEventListener("click", () => printDeliveryNote(sale, "letter"));
+      const btnPos = document.createElement("button");
+      btnPos.type = "button";
+      btnPos.textContent = "🧾 Ticket POS";
+      btnPos.addEventListener("click", () => printDeliveryNote(sale, "pos"));
+      printRow.append(btnLetter, btnPos);
+      card.append(printRow);
+
       const actions = document.createElement("div");
       actions.className = "history-row-actions";
       const invoiceBtn = document.createElement("button");
@@ -1571,6 +1741,7 @@
     saleProfit.textContent = formatUsd(profit);
     renderClients();
     renderSalesHistory();
+    updateEmployeeEarningsCard();
 
     for (const sale of sales) {
       const card = document.createElement("article");
@@ -1599,6 +1770,28 @@
       } else {
         card.append(header);
       }
+
+      const trackMeta = parseSaleTrackingMeta(sale.notes);
+      if (trackMeta.label) {
+        const trBadge = document.createElement("span");
+        trBadge.className = "sale-tracking-badge";
+        trBadge.dataset.track = trackMeta.status;
+        trBadge.textContent = `🚚 ${trackMeta.label}${trackMeta.deliveryCost > 0 ? ` · Delivery ${formatUsd(trackMeta.deliveryCost)}` : ""}`;
+        card.append(trBadge);
+      }
+
+      const printRow = document.createElement("div");
+      printRow.className = "sale-print-row";
+      const btnLetter = document.createElement("button");
+      btnLetter.type = "button";
+      btnLetter.textContent = "🖨 Nota Carta";
+      btnLetter.addEventListener("click", () => printDeliveryNote(sale, "letter"));
+      const btnPos = document.createElement("button");
+      btnPos.type = "button";
+      btnPos.textContent = "🧾 Ticket POS";
+      btnPos.addEventListener("click", () => printDeliveryNote(sale, "pos"));
+      printRow.append(btnLetter, btnPos);
+      card.append(printRow);
 
       const actions = document.createElement("div");
       actions.className = "sale-card-actions";
@@ -1712,6 +1905,28 @@
       productsList.textContent = (order.payment_order_items || [])
         .map((item) => `${item.product_name} × ${item.quantity} (${formatUsd(Number(item.line_total))})`)
         .join(" · ");
+      const trackMeta = parseSaleTrackingMeta(sale.notes);
+      if (trackMeta.label) {
+        const trBadge = document.createElement("span");
+        trBadge.className = "sale-tracking-badge";
+        trBadge.dataset.track = trackMeta.status;
+        trBadge.textContent = `🚚 ${trackMeta.label}${trackMeta.deliveryCost > 0 ? ` · Delivery ${formatUsd(trackMeta.deliveryCost)}` : ""}`;
+        card.append(trBadge);
+      }
+
+      const printRow = document.createElement("div");
+      printRow.className = "sale-print-row";
+      const btnLetter = document.createElement("button");
+      btnLetter.type = "button";
+      btnLetter.textContent = "🖨 Nota Carta";
+      btnLetter.addEventListener("click", () => printDeliveryNote(sale, "letter"));
+      const btnPos = document.createElement("button");
+      btnPos.type = "button";
+      btnPos.textContent = "🧾 Ticket POS";
+      btnPos.addEventListener("click", () => printDeliveryNote(sale, "pos"));
+      printRow.append(btnLetter, btnPos);
+      card.append(printRow);
+
       const actions = document.createElement("div");
       actions.className = "order-actions";
       const proofButton = document.createElement("button");
@@ -2118,6 +2333,28 @@
 
       priceRow.append(bcvBox, promoBox);
 
+      const trackMeta = parseSaleTrackingMeta(sale.notes);
+      if (trackMeta.label) {
+        const trBadge = document.createElement("span");
+        trBadge.className = "sale-tracking-badge";
+        trBadge.dataset.track = trackMeta.status;
+        trBadge.textContent = `🚚 ${trackMeta.label}${trackMeta.deliveryCost > 0 ? ` · Delivery ${formatUsd(trackMeta.deliveryCost)}` : ""}`;
+        card.append(trBadge);
+      }
+
+      const printRow = document.createElement("div");
+      printRow.className = "sale-print-row";
+      const btnLetter = document.createElement("button");
+      btnLetter.type = "button";
+      btnLetter.textContent = "🖨 Nota Carta";
+      btnLetter.addEventListener("click", () => printDeliveryNote(sale, "letter"));
+      const btnPos = document.createElement("button");
+      btnPos.type = "button";
+      btnPos.textContent = "🧾 Ticket POS";
+      btnPos.addEventListener("click", () => printDeliveryNote(sale, "pos"));
+      printRow.append(btnLetter, btnPos);
+      card.append(printRow);
+
       const actions = document.createElement("div");
       actions.className = "dropanas-card-actions";
       const detailButton = document.createElement("button");
@@ -2270,6 +2507,10 @@
     revokeObjectUrl();
     editingProductId = product.id;
     document.getElementById("productName").value = product.name;
+    const skuEl = document.getElementById("productSku");
+    const serEl = document.getElementById("productSerial");
+    if (skuEl) skuEl.value = product.sku || "";
+    if (serEl) serEl.value = product.serial_number || "";
     document.getElementById("productDescription").value = product.description || "";
     syncCategorySelects();
     if (product.category === "other" && product.category_other && product.category_other.trim()) {
@@ -2309,14 +2550,19 @@
     refreshButton.disabled = true;
     setMessage(dashboardMessage, "Cargando productos…");
     // El admin lee products; el perfil empleado/tienda usa products_catalog sin costos ni márgenes.
-    const selectCols = (withGallery) => currentRole === "employee"
+    const isPublicCatalogRole = currentRole === "employee" || currentRole === "client";
+    const selectCols = (withGallery) => isPublicCatalogRole
       ? `id, name, description, price, stock, category, category_other, image_url${withGallery ? ", gallery_urls" : ""}`
-      : `id, name, description, cost, price, stock, category, category_other, image_url, image_path${withGallery ? ", gallery_urls, gallery_paths" : ""}`;
-    const runQuery = (withGallery) => currentRole === "employee"
+      : `id, name, description, cost, price, stock, category, category_other, image_url, image_path${supportsSkuColumns ? ", sku, serial_number" : ""}${withGallery ? ", gallery_urls, gallery_paths" : ""}`;
+    const runQuery = (withGallery) => isPublicCatalogRole
       ? supabaseClient.from("products_catalog").select(selectCols(withGallery)).order("name")
       : supabaseClient.from("products").select(selectCols(withGallery)).order("created_at", { ascending: false });
 
     let { data, error } = await runQuery(supportsGalleryColumns);
+    if (error && supportsSkuColumns && /\bsku\b|serial_number|42703|PGRST204/i.test(`${error.message || ""} ${error.code || ""}`)) {
+      supportsSkuColumns = false;
+      ({ data, error } = await runQuery(supportsGalleryColumns));
+    }
     if (error && supportsGalleryColumns && /gallery_urls|gallery_paths|42703|PGRST204/i.test(`${error.message || ""} ${error.code || ""}`)) {
       supportsGalleryColumns = false;
       ({ data, error } = await runQuery(false));
@@ -2381,7 +2627,9 @@
     if (!session) {
       currentRole = null;
       currentUserId = null;
-      document.body.classList.remove("employee-session");
+      document.body.classList.remove("employee-session", "client-session");
+      const cwb = document.getElementById("clientWelcomeBanner");
+      if (cwb) cwb.hidden = true;
       displayLogin();
       return;
     }
@@ -2399,31 +2647,25 @@
     let role = adminData ? "admin" : null;
     if (!role) {
       const { data: profile, error: profileError } = await supabaseClient.from("profiles")
-        .select("role").eq("user_id", session.user.id).maybeSingle();
+        .select("role, commission_pct").eq("user_id", session.user.id).maybeSingle();
       if (profileError) {
         displayLogin();
         setMessage(loginMessage, `No se pudo verificar el perfil: ${profileError.message}`, "error");
         return;
       }
-      if (profile?.role === "employee") role = "employee";
-    }
-    if (!role) {
-      // No cerrar la sesión global de cliente para no pelear con index.html o app.html abiertos en otra pestaña.
-      currentRole = null;
-      document.body.classList.remove("employee-session");
-      displayLogin();
-      setMessage(
-        loginMessage,
-        isExplicitLogin
-          ? "Esta cuenta es de cliente y no tiene permisos de administración. Inicia sesión con una cuenta autorizada o vuelve al Inicio."
-          : `Hay una sesión de cliente activa (${session.user.email || "cliente"}). Inicia sesión aquí como administrador o pulsa «Volver al Inicio».`,
-        "error"
-      );
-      return;
+      if (profile?.role === "employee") {
+        role = "employee";
+        employeeCommissionPct = Number.isFinite(Number(profile.commission_pct)) ? Number(profile.commission_pct) : 10;
+      } else {
+        role = "client";
+      }
     }
     currentRole = role;
     currentUserId = session.user.id;
     document.body.classList.toggle("employee-session", currentRole === "employee");
+    document.body.classList.toggle("client-session", currentRole === "client");
+    const cwb = document.getElementById("clientWelcomeBanner");
+    if (cwb) cwb.hidden = currentRole !== "client";
     displayDashboard();
     addProductButton.hidden = currentRole !== "admin";
     if (ordersInventoryAddButton) ordersInventoryAddButton.hidden = currentRole !== "admin";
@@ -2434,27 +2676,45 @@
     const userEmail = session.user.email || "Usuario";
     const userName = userEmail.split("@")[0];
     document.getElementById("profileName").textContent = userName;
-    document.getElementById("profileRole").textContent = currentRole === "admin" ? "Administrador" : "Empleado";
+    const roleTitleMap = { admin: "Administrador", employee: "Empleado", client: "Cliente" };
+    document.getElementById("profileRole").textContent = roleTitleMap[currentRole] || "Cliente";
     document.getElementById("currentUserEmail").textContent = userEmail;
-    document.getElementById("currentUserRole").textContent = currentRole === "admin" ? "Rol: Administrador" : "Rol: Empleado";
+    document.getElementById("currentUserRole").textContent = `Rol: ${roleTitleMap[currentRole] || "Cliente"}`;
     setMessage(loginMessage, "");
     resetSaleForm();
-    if (currentRole === "employee") {
-      document.getElementById("dashboardTitle").textContent = "Registro de ventas";
+
+    if (currentRole === "client") {
       ordersPanel.hidden = true;
-      postSaleToggle.hidden = false;
-      openPostSaleDrawer();
-      await loadProducts();
+      postSaleToggle.hidden = true;
+      if (postSaleDrawer.classList.contains("is-open")) closePostSaleDrawer();
+      setActiveView("products");
+      await Promise.all([loadProducts(), refreshBcvRate()]);
+      startUsdtAutoRefresh();
       return;
     }
-    document.getElementById("dashboardTitle").textContent = "Inventario y productos";
+
+    if (currentRole === "employee") {
+      ordersPanel.hidden = false;
+      postSaleToggle.hidden = false;
+      initializeDashboard();
+      setActiveView("products");
+      if (postSaleDrawer.classList.contains("is-open")) closePostSaleDrawer();
+      await Promise.all([loadProducts(), loadSales(), loadOrders(), refreshBcvRate()]);
+      scheduleDailyBcvRefresh();
+      startUsdtAutoRefresh();
+      updateEmployeeEarningsCard();
+      return;
+    }
+
     ordersPanel.hidden = false;
+    postSaleToggle.hidden = false;
     initializeDashboard();
     setActiveView("overview");
     if (postSaleDrawer.classList.contains("is-open")) closePostSaleDrawer();
     await Promise.all([loadProducts(), loadSales(), loadOrders(), loadUsers(), refreshBcvRate()]);
     scheduleDailyBcvRefresh();
     startUsdtAutoRefresh();
+    updateEmployeeEarningsCard();
   }
 
   loginForm.addEventListener("submit", async (event) => {
@@ -2970,6 +3230,38 @@
 
   saleProduct.addEventListener("change", applySaleProductPriceForCurrency);
 
+  const saleBarcodeInput = document.getElementById("saleBarcodeInput");
+  const saleBarcodeBtn = document.getElementById("saleBarcodeBtn");
+  function lookupProductByBarcode() {
+    const code = String(saleBarcodeInput?.value || "").trim().toLowerCase();
+    if (!code) return;
+    const match = products.find((item) =>
+      String(item.sku || "").trim().toLowerCase() === code
+      || String(item.serial_number || "").trim().toLowerCase() === code
+      || String(item.id || "").trim().toLowerCase() === code
+      || String(item.name || "").trim().toLowerCase().includes(code)
+    );
+    if (!match) {
+      setMessage(postSaleMessage, `No se encontró ningún producto con código/serial “${code}”.`, "error");
+      return;
+    }
+    if (match.stock <= 0) {
+      setMessage(postSaleMessage, `“${match.name}” no tiene stock disponible.`, "error");
+      return;
+    }
+    saleProduct.value = match.id;
+    applySaleProductPriceForCurrency();
+    setMessage(postSaleMessage, `Producto encontrado: ${match.name} (Stock: ${match.stock}).`, "success");
+    if (saleBarcodeInput) saleBarcodeInput.value = "";
+  }
+  saleBarcodeBtn?.addEventListener("click", lookupProductByBarcode);
+  saleBarcodeInput?.addEventListener("keydown", (event) => {
+    if (event.key === "Enter") {
+      event.preventDefault();
+      lookupProductByBarcode();
+    }
+  });
+
   saleForm.addEventListener("submit", async (event) => {
     event.preventDefault();
     saveSaleButton.disabled = true;
@@ -3010,7 +3302,9 @@
       sale_notes: formatPaymentNotesWithMeta(
         String(formData.get("payment_currency") || "USD"),
         String(formData.get("payment_terms") || "contado"),
-        String(formData.get("notes") || "")
+        String(formData.get("notes") || ""),
+        String(formData.get("delivery_status") || "pendiente"),
+        String(formData.get("delivery_cost") || "")
       )
     });
     saveSaleButton.disabled = false;
@@ -3019,7 +3313,7 @@
       return;
     }
     resetSaleForm();
-    await Promise.all(currentRole === "admin" ? [loadProducts(), loadSales()] : [loadProducts()]);
+    await Promise.all([loadProducts(), loadSales()]);
     broadcastLiveSync("catalog");
     setMessage(postSaleMessage, "Venta registrada y stock actualizado.", "success");
   });
@@ -3378,6 +3672,10 @@
         image_url: uploadedImage?.url || (removeImageInput.checked ? null : existingProduct?.image_url || null),
         image_path: uploadedImage?.path || (removeImageInput.checked ? null : existingProduct?.image_path || null)
       };
+      if (supportsSkuColumns) {
+        product.sku = String(formData.get("sku") || "").trim() || null;
+        product.serial_number = String(formData.get("serial_number") || "").trim() || null;
+      }
       if (supportsGalleryColumns) {
         product.gallery_urls = [
           ...existingGalleryItems.map((item) => item.url),
@@ -3411,9 +3709,11 @@
       if (!supportsGalleryColumns && newGalleryFiles.length > 0) {
         cleanupWarning = " Producto guardado. Ejecuta supabase/product-gallery-migration.sql en Supabase para activar la galería de varias fotos.";
       }
+      const wasNewProduct = !editingProductId;
       resetProductForm();
       await loadProducts();
       broadcastLiveSync("catalog");
+      if (wasNewProduct) broadcastNewProduct(product.name, product.price);
       setMessage(dashboardMessage, cleanupWarning || "Producto guardado.", cleanupWarning ? "error" : "success");
     } catch (error) {
       setMessage(dashboardMessage, error.message, "error");
@@ -3503,11 +3803,43 @@
           loadProducts();
         }
       })
+      .on("broadcast", { event: "new_product" }, ({ payload }) => {
+        if (!currentRole) return;
+        loadProducts();
+        showNewProductBanner(payload);
+      })
       .on("postgres_changes", { event: "*", schema: "public", table: "payment_orders" }, () => {
         if (currentRole === "admin") loadOrders();
       })
       .subscribe();
   } catch {}
+  document.getElementById("newProductBannerViewBtn")?.addEventListener("click", () => {
+    const b = document.getElementById("newProductBanner");
+    if (b) b.hidden = true;
+    setActiveView("products");
+  });
+  document.getElementById("newProductBannerCloseBtn")?.addEventListener("click", () => {
+    const b = document.getElementById("newProductBanner");
+    if (b) b.hidden = true;
+  });
+  const enableNotifBtn = document.getElementById("enableNotifBtn");
+  if (enableNotifBtn && "Notification" in window && Notification.permission === "granted") {
+    enableNotifBtn.classList.add("is-enabled");
+    enableNotifBtn.textContent = "🔔 Avisos activos";
+  }
+  enableNotifBtn?.addEventListener("click", async () => {
+    if (!("Notification" in window)) {
+      setMessage(dashboardMessage, "Tu navegador no soporta notificaciones.", "error");
+      return;
+    }
+    const perm = await Notification.requestPermission();
+    if (perm === "granted") {
+      enableNotifBtn.classList.add("is-enabled");
+      enableNotifBtn.textContent = "🔔 Avisos activos";
+      setMessage(dashboardMessage, "Notificaciones activadas para productos nuevos.", "success");
+    }
+  });
+
   supabaseClient.auth.getSession()
     .then(({ data, error }) => {
       if (error) {

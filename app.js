@@ -1352,6 +1352,19 @@
         if (payload?.scope === "catalog" || payload?.scope === "all") loadCatalog();
         if (payload?.scope === "orders" || payload?.scope === "all") loadMyOrders();
       })
+      .on("broadcast", { event: "new_product" }, ({ payload }) => {
+        if (!payload?.name) return;
+        loadCatalog();
+        showToast(`🆕 ¡Llegó producto nuevo! ${payload.name}`, "success");
+        try {
+          if ("Notification" in window && Notification.permission === "granted") {
+            new Notification("Nuevo producto en CCTVComShop", {
+              body: `${payload.name} ya está disponible en la tienda.`,
+              icon: "assets/cctvcomshop-logo.png"
+            });
+          }
+        } catch {}
+      })
       .on("postgres_changes", { event: "*", schema: "public", table: "products" }, () => loadCatalog())
       .on("postgres_changes", { event: "*", schema: "public", table: "payment_orders" }, () => loadMyOrders())
       .subscribe();

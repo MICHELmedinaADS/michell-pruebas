@@ -589,10 +589,104 @@ td { color: #444555; line-height: 1.45; }
 .sale-card-actions { display: flex; gap: 7px; margin-top: 10px; }
 .sale-card-actions select, .sale-card-actions button { width: auto; min-height: 33px; padding: 5px 8px; font-size: 10px; }
 .sale-card-actions button { border: 1px solid #efd6d2; border-radius: 8px; background: #fff; color: var(--danger); }
-.employee-session .admin-sidebar, .employee-session .workspace-content { display: none !important; }
-.employee-session .workspace-topbar { display: none !important; }
-.employee-session .admin-layout { display: block; min-height: 0; }
+/* Role-based panels: Admin (all), Employee (first 3 + POS/Postventa), Client (Megabodega only) */
+.employee-session .nav-item[data-view="clients"],
+.employee-session .nav-item[data-view="integrations"],
+.employee-session .nav-item[data-view="users"],
+.employee-session .nav-item[data-view="devices"],
+.employee-session #pluginsQuickOpen,
+.employee-session #inventoryTotalUsd,
+.employee-session #inventoryMarginUsd,
+.employee-session .summary-grid article:nth-child(2),
+.employee-session .summary-grid article:nth-child(3),
+.employee-session #addProductButton,
+.employee-session #ordersInventoryAddButton,
+.employee-session #addCategoryButton,
+.employee-session #editRatesButton { display: none !important; }
 .employee-session .post-sale-drawer { z-index: 50; }
+
+.client-session .nav-item[data-view="overview"],
+.client-session .nav-item[data-view="orders"],
+.client-session .nav-item[data-view="clients"],
+.client-session .nav-item[data-view="integrations"],
+.client-session .nav-item[data-view="users"],
+.client-session .nav-item[data-view="devices"],
+.client-session #pluginsQuickOpen,
+.client-session #postSaleToggle,
+.client-session #postSaleDrawer,
+.client-session #postSaleBackdrop,
+.client-session .summary-grid,
+.client-session .wallet-pill,
+.client-session .notification-button,
+.client-session #addProductButton,
+.client-session #addCategoryButton,
+.client-session #editRatesButton { display: none !important; }
+
+.client-welcome-banner,
+.new-product-banner {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  justify-content: space-between;
+  gap: 12px;
+  padding: 14px 16px;
+  margin-bottom: 14px;
+  border-radius: 14px;
+  border: 1px solid rgba(143, 13, 22, .22);
+  background: linear-gradient(135deg, rgba(143, 13, 22, .08), #fff);
+}
+.new-product-banner {
+  border-color: rgba(22, 163, 74, .35);
+  background: linear-gradient(135deg, rgba(22, 163, 74, .1), #fff);
+}
+.client-welcome-banner strong,
+.new-product-banner strong { display: block; font-size: 13.5px; color: var(--ink); }
+.client-welcome-banner span,
+.new-product-banner span { font-size: 12px; color: var(--muted); }
+.client-welcome-actions { display: flex; flex-wrap: wrap; gap: 8px; }
+.client-welcome-actions .button { min-height: 36px; font-size: 12px; padding: 0 13px; text-decoration: none; }
+
+.employee-earnings-card {
+  display: grid;
+  grid-template-columns: repeat(2, minmax(0, 1fr));
+  gap: 8px;
+  margin: 10px 14px 12px;
+  padding: 12px;
+  border-radius: 12px;
+  border: 1px solid rgba(143, 13, 22, .22);
+  background: linear-gradient(135deg, #fff5f5 0%, #ffffff 100%);
+}
+.employee-earnings-card article { display: grid; gap: 2px; }
+.employee-earnings-card span { font-size: 10px; font-weight: 700; color: var(--muted); text-transform: uppercase; letter-spacing: .04em; }
+.employee-earnings-card strong { font-size: 14px; font-weight: 800; color: var(--ink); }
+.employee-earnings-card .earn-highlight strong { color: #15803d; }
+
+.barcode-scan-row { display: flex; gap: 6px; align-items: center; }
+.barcode-scan-row input { flex: 1; }
+.barcode-scan-row .button { flex: 0 0 auto; min-height: 40px; padding: 0 12px; font-size: 12px; }
+.sale-tracking-badge {
+  display: inline-flex; align-items: center; gap: 4px;
+  margin-top: 6px; padding: 3px 8px; border-radius: 999px;
+  font-size: 10px; font-weight: 700; background: #f1f5f9; color: #334155;
+}
+.sale-tracking-badge[data-track="pendiente"] { background: #fef3c7; color: #92400e; }
+.sale-tracking-badge[data-track="despachado"] { background: #dbeafe; color: #1e40af; }
+.sale-tracking-badge[data-track="entregado"] { background: #dcfce7; color: #166534; }
+.sale-tracking-badge[data-track="devuelto"] { background: #fee2e2; color: #991b1b; }
+.sale-print-row { display: flex; flex-wrap: wrap; gap: 6px; margin-top: 8px; }
+.sale-print-row button {
+  min-height: 29px; padding: 0 9px; border-radius: 8px;
+  border: 1px solid var(--line); background: #f8fafc;
+  color: var(--ink); font-size: 10px; font-weight: 700; cursor: pointer;
+}
+.sale-print-row button:hover { border-color: var(--accent); color: var(--accent); }
+.notif-bell-btn {
+  display: inline-flex; align-items: center; gap: 5px;
+  min-height: 34px; padding: 0 10px; border-radius: 999px;
+  border: 1px solid var(--line); background: #fff;
+  color: var(--ink); font-size: 11px; font-weight: 700; cursor: pointer;
+}
+.notif-bell-btn.is-enabled { border-color: #16a34a; color: #15803d; background: #f0fdf4; }
 
 .login-panel { width: min(460px, calc(100% - 32px)); margin: 8vh auto; border-top: 4px solid var(--accent); padding: clamp(25px, 5vw, 38px); }
 .login-brand { display: inline-flex; align-items: center; gap: 12px; margin-bottom: 30px; font-size: 20px; }
