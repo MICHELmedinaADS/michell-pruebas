@@ -865,6 +865,9 @@
   const salePaymentCurrency = document.getElementById("salePaymentCurrency");
   const salePaymentTerms = document.getElementById("salePaymentTerms");
   const salePaymentHint = document.getElementById("salePaymentHint");
+  const salePriceLabel = document.getElementById("salePriceLabel");
+  const salePriceHint = document.getElementById("salePriceHint");
+  const saleQuantity = document.getElementById("saleQuantity");
   const paymentCurrencyLabels = { USD: "USD", VES: "Bs", USDT: "USDT", EUR: "EUR" };
   const paymentTermsLabels = { contado: "Contado", credito: "Crédito" };
 
@@ -1921,19 +1924,72 @@
     window.setTimeout(() => window.print(), 50);
   });
 
+  function updateSalePriceLabelAndHint() {
+    const mode = salePaymentCurrency?.value || "USD";
+    const curName = paymentCurrencyLabels[mode] || mode;
+    if (salePriceLabel) salePriceLabel.textContent = `Precio unitario (${curName})`;
+    if (!salePriceHint) return;
+    const unitVal = Number(salePrice.value);
+    const qtyVal = Number(saleQuantity?.value || 1);
+    if (!Number.isFinite(unitVal) || unitVal <= 0) {
+      salePriceHint.hidden = true;
+      salePriceHint.textContent = "";
+      return;
+    }
+    const unitUsd = convertToUsd(unitVal, mode);
+    if (unitUsd === null || !Number.isFinite(unitUsd)) {
+      salePriceHint.textContent = `No hay tasa disponible para convertir desde ${curName}.`;
+      salePriceHint.hidden = false;
+      return;
+    }
+    const totalEntered = roundCurrency(unitVal * (Number.isInteger(qtyVal) && qtyVal > 0 ? qtyVal : 1));
+    const totalUsd = roundCurrency(unitUsd * (Number.isInteger(qtyVal) && qtyVal > 0 ? qtyVal : 1));
+    const formattedTotal = mode === "VES"
+      ? formatBs(totalEntered)
+      : mode === "EUR"
+        ? formatEur(totalEntered)
+        : mode === "USDT"
+          ? formatUsdt(totalEntered)
+          : formatUsd(totalEntered);
+    salePriceHint.textContent = `Total: ${formattedTotal}${mode !== "USD" ? ` · Equivale a ${formatUsd(totalUsd)} USD BCV en el registro` : ""}`;
+    salePriceHint.hidden = false;
+  }
+
+  function applySaleProductPriceForCurrency() {
+    const product = products.find((item) => item.id === saleProduct.value);
+    const mode = salePaymentCurrency?.value || "USD";
+    if (!product) {
+      updateSalePriceLabelAndHint();
+      return;
+    }
+    const converted = convertFromUsd(Number(product.price || 0), mode);
+    if (converted !== null && Number.isFinite(converted)) {
+      salePrice.value = String(roundCurrency(converted));
+    } else {
+      salePrice.value = String(roundCurrency(Number(product.price || 0)));
+    }
+    updateSalePriceLabelAndHint();
+  }
+
   function resetSaleForm() {
     saleForm.reset();
     saleDate.value = getCaracasDateKey();
-    document.getElementById("saleQuantity").value = "1";
+    if (saleQuantity) saleQuantity.value = "1";
     if (salePaymentCurrency) salePaymentCurrency.value = "USD";
     if (salePaymentTerms) salePaymentTerms.value = "contado";
     if (salePaymentHint) salePaymentHint.hidden = true;
+    updateSalePriceLabelAndHint();
   }
   if (salePaymentTerms && salePaymentHint) {
     salePaymentTerms.addEventListener("change", () => {
       salePaymentHint.hidden = salePaymentTerms.value !== "credito";
     });
   }
+  if (salePaymentCurrency) {
+    salePaymentCurrency.addEventListener("change", applySaleProductPriceForCurrency);
+  }
+  if (saleQuantity) saleQuantity.addEventListener("input", updateSalePriceLabelAndHint);
+  salePrice.addEventListener("input", updateSalePriceLabelAndHint);
 
   postSaleToggle.addEventListener("click", openPostSaleDrawer);
   postSaleClose.addEventListener("click", closePostSaleDrawer);
@@ -1942,10 +1998,7 @@
     if (event.key === "Escape" && postSaleDrawer.classList.contains("is-open")) closePostSaleDrawer();
   });
 
-  saleProduct.addEventListener("change", () => {
-    const product = products.find((item) => item.id === saleProduct.value);
-    if (product) salePrice.value = String(product.price);
-  });
+  saleProduct.addEventListener("change", applySaleProductPriceForCurrency);
 
   saleForm.addEventListener("submit", async (event) => {
     event.preventDefault();
@@ -1953,7 +2006,15 @@
     setMessage(postSaleMessage, "Registrando venta…");
     const formData = new FormData(saleForm);
     const quantity = Number(formData.get("quantity"));
-    const unitPrice = roundCurrency(Number(formData.get("unit_price")));
+    const paymentCurrency = String(formData.get("payment_currency") || "USD");
+    const enteredUnitPrice = Number(formData.get("unit_price"));
+    const convertedUnitPrice = convertToUsd(enteredUnitPrice, paymentCurrency);
+    if (convertedUnitPrice === null || !Number.isFinite(convertedUnitPrice)) {
+      saveSaleButton.disabled = false;
+      setMessage(postSaleMessage, `No se puede registrar en ${paymentCurrency} sin tasa disponible. Actualiza o ajusta las tasas.`, "error");
+      return;
+    }
+    const unitPrice = roundCurrency(convertedUnitPrice);
     const productId = String(formData.get("product_id"));
     const customerName = String(formData.get("customer_name")).trim();
     if (!productId || !customerName || !Number.isInteger(quantity) || quantity < 1 || !Number.isFinite(unitPrice) || unitPrice < 0) {
