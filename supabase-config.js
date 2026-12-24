@@ -27,3 +27,6 @@ window.CCTVSHOP_SOCIAL_LINKS = {
 
 // Endpoint opcional de Supabase Edge Function para IA real (Gemini). Nunca pongas API keys aquí.
 window.CCTVSHOP_ASSISTANT_ENDPOINT = "";
+
+// Endpoint opcional de Edge Function para comparación automática de precios (Mercado Libre OAuth / Gemini Grounding).
+window.CCTVSHOP_PRICE_COMPARE_ENDPOINT = "";

@@ -210,6 +210,28 @@
                     <label for="currencyMode">Moneda para ingresar costo y precio</label><select id="currencyMode" name="currency_mode"><option value="USDT">USDT → Bs (convertido a USD BCV)</option><option value="EUR">EUR → Bs (convertido a USD BCV)</option><option value="USD" selected>USD → Bs (tasa BCV)</option></select>
                     <div class="form-row"><div><label for="productCost">Costo unitario</label><input id="productCost" name="cost" type="number" min="0" step="0.01" inputmode="decimal" required /></div><div><label for="productPrice">Precio de venta</label><input id="productPrice" name="price" type="number" min="0" step="0.01" inputmode="decimal" required /></div></div>
                     <p id="editorConversionPreview" class="field-hint">El precio debe ser igual o mayor al costo. Se guarda en USD y se convierte automáticamente a Bs, EUR y USDT.</p>
+                    <section id="marketBenchmarkBox" class="market-benchmark-box" aria-label="Comparador de precios de mercado">
+                      <div class="bench-header">
+                        <strong>Comparar en el mercado</strong>
+                        <button id="benchAiButton" class="button button-secondary bench-ai-btn" type="button">Analizar con IA</button>
+                      </div>
+                      <div class="bench-links">
+                        <a id="benchMlLink" class="bench-link" href="https://listado.mercadolibre.com.ve/" target="_blank" rel="noopener noreferrer">Mercado Libre VE ↗</a>
+                        <a id="benchFbLink" class="bench-link" href="https://www.facebook.com/marketplace/" target="_blank" rel="noopener noreferrer">Facebook Marketplace ↗</a>
+                      </div>
+                      <div class="form-row">
+                        <div>
+                          <label for="benchMlPrice">Ref. Mercado Libre (USD)</label>
+                          <input id="benchMlPrice" type="number" min="0" step="0.01" inputmode="decimal" placeholder="Ej. 25.00" />
+                        </div>
+                        <div>
+                          <label for="benchFbPrice">Ref. Marketplace (USD)</label>
+                          <input id="benchFbPrice" type="number" min="0" step="0.01" inputmode="decimal" placeholder="Ej. 22.00" />
+                        </div>
+                      </div>
+                      <p id="benchResult" class="bench-result" hidden></p>
+                      <p id="benchStatus" class="field-hint">Mercado Libre exige OAuth y Marketplace no tiene API pública: abre los enlaces directos o ingresa los precios observados para calcular tu competitividad y margen. Puedes automatizarlo luego conectando una Edge Function con IA en supabase-config.js.</p>
+                    </section>
                     <label for="productStock">Cantidad en inventario</label><input id="productStock" name="stock" type="number" min="0" step="1" inputmode="numeric" value="0" required />
                     <label for="productImage">Imagen principal del producto</label><input id="productImage" name="image" type="file" accept="image/jpeg,image/png,image/webp" />
                     <p class="field-hint">JPG, PNG o WebP; máximo 5 MB.</p>
@@ -329,6 +351,13 @@
                     <div class="detail-actions">
                       <a id="detailBuyWhatsapp" class="button button-whatsapp" href="#" target="_blank" rel="noopener noreferrer">Comprar por WhatsApp</a>
                       <button id="detailEditProduct" class="button button-secondary" type="button" hidden>Editar producto</button>
+                    </div>
+                    <div id="detailMarketLinks" class="detail-market-links" hidden>
+                      <span>Comparar precio (solo admin):</span>
+                      <div>
+                        <a id="detailMlLink" href="#" target="_blank" rel="noopener noreferrer">Mercado Libre VE ↗</a>
+                        <a id="detailFbLink" href="#" target="_blank" rel="noopener noreferrer">Facebook Marketplace ↗</a>
+                      </div>
                     </div>
                   </div>
                 </div>

@@ -395,7 +395,158 @@
       parts.push(`Costo USD BCV: ${formatUsd(usdCost)} (ganancia ${formatUsd(usdPrice - usdCost)})`);
     }
     editorConversionPreview.textContent = parts.join(" · ");
+    if (typeof updateMarketBenchmark === "function") updateMarketBenchmark();
   }
+
+  // Market price benchmark (Mercado Libre VE / Facebook Marketplace + optional AI Edge Function)
+  const BENCHMARK_STORAGE_KEY = "cctvshop_benchmarks_v1";
+  const benchMlLink = document.getElementById("benchMlLink");
+  const benchFbLink = document.getElementById("benchFbLink");
+  const benchMlPrice = document.getElementById("benchMlPrice");
+  const benchFbPrice = document.getElementById("benchFbPrice");
+  const benchResult = document.getElementById("benchResult");
+  const benchStatus = document.getElementById("benchStatus");
+  const benchAiButton = document.getElementById("benchAiButton");
+  const detailMarketLinks = document.getElementById("detailMarketLinks");
+  const detailMlLink = document.getElementById("detailMlLink");
+  const detailFbLink = document.getElementById("detailFbLink");
+  let lastBenchProductKey = "";
+
+  function normalizeBenchmarkKey(name) {
+    return String(name || "").trim().toLowerCase().normalize("NFD").replace(/[\u0300-\u036f]/g, "");
+  }
+
+  function readBenchmarksStore() {
+    try {
+      const raw = localStorage.getItem(BENCHMARK_STORAGE_KEY);
+      return raw ? JSON.parse(raw) : {};
+    } catch {
+      return {};
+    }
+  }
+
+  function saveBenchmarkForProduct(name, mlVal, fbVal) {
+    const key = normalizeBenchmarkKey(name);
+    if (!key) return;
+    try {
+      const store = readBenchmarksStore();
+      if (!mlVal && !fbVal) delete store[key];
+      else store[key] = { ml: mlVal || "", fb: fbVal || "", updatedAt: new Date().toISOString() };
+      localStorage.setItem(BENCHMARK_STORAGE_KEY, JSON.stringify(store));
+    } catch {
+      // Ignore storage quota errors cleanly.
+    }
+  }
+
+  function buildMercadoLibreUrl(name) {
+    const clean = String(name || "").trim();
+    if (!clean) return "https://listado.mercadolibre.com.ve/";
+    return `https://listado.mercadolibre.com.ve/${encodeURIComponent(clean).replace(/%20/g, "-")}`;
+  }
+
+  function buildFacebookMarketplaceUrl(name) {
+    const clean = String(name || "").trim();
+    if (!clean) return "https://www.facebook.com/marketplace/";
+    return `https://www.facebook.com/marketplace/search/?query=${encodeURIComponent(clean)}`;
+  }
+
+  function updateMarketBenchmark(persistInputs = false) {
+    const nameVal = document.getElementById("productName")?.value || "";
+    const key = normalizeBenchmarkKey(nameVal);
+    if (benchMlLink) benchMlLink.href = buildMercadoLibreUrl(nameVal);
+    if (benchFbLink) benchFbLink.href = buildFacebookMarketplaceUrl(nameVal);
+
+    if (key !== lastBenchProductKey && !persistInputs) {
+      lastBenchProductKey = key;
+      const saved = key ? readBenchmarksStore()[key] : null;
+      if (benchMlPrice) benchMlPrice.value = saved?.ml ?? "";
+      if (benchFbPrice) benchFbPrice.value = saved?.fb ?? "";
+    } else if (persistInputs && key) {
+      lastBenchProductKey = key;
+      saveBenchmarkForProduct(nameVal, benchMlPrice?.value, benchFbPrice?.value);
+    }
+
+    if (!benchResult) return;
+    const refs = [Number(benchMlPrice?.value), Number(benchFbPrice?.value)].filter((n) => Number.isFinite(n) && n > 0);
+    const mode = currencyMode?.value || "USD";
+    const enteredPrice = Number(document.getElementById("productPrice")?.value);
+    const enteredCost = Number(document.getElementById("productCost")?.value);
+    const myPriceUsd = Number.isFinite(enteredPrice) && enteredPrice > 0 ? convertToUsd(enteredPrice, mode) : null;
+    const myCostUsd = Number.isFinite(enteredCost) && enteredCost >= 0 ? convertToUsd(enteredCost, mode) : null;
+
+    if (!refs.length || myPriceUsd === null || !Number.isFinite(myPriceUsd)) {
+      benchResult.hidden = true;
+      return;
+    }
+    const avgRef = refs.reduce((a, b) => a + b, 0) / refs.length;
+    const diffUsd = myPriceUsd - avgRef;
+    const diffPct = avgRef > 0 ? (diffUsd / avgRef) * 100 : 0;
+    const sign = diffUsd > 0 ? "+" : "";
+    let stateClass = "is-good";
+    let label = "Competitivo";
+    if (diffPct > 10) {
+      stateClass = "is-high";
+      label = "Por encima del mercado";
+    } else if (diffPct > 0) {
+      stateClass = "is-warn";
+      label = "Ligeramente sobre el promedio";
+    }
+
+    let extra = "";
+    if (myCostUsd !== null && Number.isFinite(myCostUsd) && myCostUsd > 0) {
+      const marginAtMarket = avgRef - myCostUsd;
+      if (marginAtMarket < 0) {
+        extra = ` · Alerta: igualar ${formatUsd(avgRef)} dejaría pérdida (${formatUsd(marginAtMarket)}).`;
+        stateClass = "is-high";
+      } else {
+        extra = ` · Igualando el promedio te queda ${formatUsd(marginAtMarket)} de margen.`;
+      }
+    }
+    benchResult.className = `bench-result ${stateClass}`;
+    benchResult.textContent = `${label}: promedio ref. ${formatUsd(avgRef)} · Tu precio ${formatUsd(myPriceUsd)} (${sign}${formatUsd(diffUsd)}, ${sign}${diffPct.toFixed(1)}%)${extra}`;
+    benchResult.hidden = false;
+  }
+
+  document.getElementById("productName")?.addEventListener("input", () => updateMarketBenchmark(false));
+  benchMlPrice?.addEventListener("input", () => updateMarketBenchmark(true));
+  benchFbPrice?.addEventListener("input", () => updateMarketBenchmark(true));
+  benchAiButton?.addEventListener("click", async () => {
+    const endpoint = String(window.CCTVSHOP_PRICE_COMPARE_ENDPOINT || "").trim();
+    const nameVal = document.getElementById("productName")?.value?.trim() || "";
+    const descVal = document.getElementById("productDescription")?.value?.trim() || "";
+    if (!nameVal) {
+      if (benchStatus) benchStatus.textContent = "Escribe primero el nombre del producto para compararlo.";
+      return;
+    }
+    if (!/^https:\/\//.test(endpoint)) {
+      if (benchStatus) benchStatus.textContent = "Aún no hay Edge Function de IA conectada (CCTVSHOP_PRICE_COMPARE_ENDPOINT). Usa los enlaces directos de Mercado Libre VE / Marketplace e ingresa las referencias arriba.";
+      return;
+    }
+    benchAiButton.disabled = true;
+    if (benchStatus) benchStatus.textContent = "Consultando referencias del mercado con IA…";
+    try {
+      const res = await fetch(endpoint, {
+        method: "POST",
+        headers: { "Content-Type": "application/json" },
+        body: JSON.stringify({
+          name: nameVal,
+          description: descVal,
+          price_usd: convertToUsd(Number(document.getElementById("productPrice")?.value || 0), currencyMode?.value || "USD"),
+          cost_usd: convertToUsd(Number(document.getElementById("productCost")?.value || 0), currencyMode?.value || "USD")
+        })
+      });
+      if (!res.ok) throw new Error(`HTTP ${res.status}`);
+      const data = await res.json();
+      if (data?.ml_avg_usd && benchMlPrice) benchMlPrice.value = Number(data.ml_avg_usd).toFixed(2);
+      if (data?.fb_avg_usd && benchFbPrice) benchFbPrice.value = Number(data.fb_avg_usd).toFixed(2);
+      updateMarketBenchmark(true);
+      if (benchStatus && data?.summary) benchStatus.textContent = String(data.summary);
+    } catch (err) {
+      if (benchStatus) benchStatus.textContent = `No se pudo consultar la IA de precios (${err.message}). Usa los enlaces directos mientras tanto.`;
+    } finally {
+      benchAiButton.disabled = false;
+    }
+  });
   let currentRole = null;
   let activeDateRange = { from: "", to: "" };
   let activeHistoryPeriod = "day";
@@ -1640,6 +1791,12 @@
     detailBuyWhatsapp.href = buildWhatsappUrl(product);
     detailBuyWhatsapp.hidden = !window.CCTVSHOP_WHATSAPP_PHONE;
     detailEditProduct.hidden = currentRole !== "admin";
+    if (detailMarketLinks) {
+      const showMarket = currentRole === "admin" && Boolean(product.name);
+      detailMarketLinks.hidden = !showMarket;
+      if (detailMlLink) detailMlLink.href = buildMercadoLibreUrl(product.name);
+      if (detailFbLink) detailFbLink.href = buildFacebookMarketplaceUrl(product.name);
+    }
     updateDetailImageView();
     productDetailBackdrop.hidden = false;
     productDetailModal.hidden = false;
