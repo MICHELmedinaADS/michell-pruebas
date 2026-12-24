@@ -2,7 +2,7 @@
 <html lang="es">
   <head>
     <meta charset="UTF-8" />
-    <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+    <meta name="viewport" content="width=device-width, initial-scale=1.0, viewport-fit=cover" />
     <meta name="description" content="CCTVComShop: tienda online, catálogo de productos para venta y reventa con atención directa por WhatsApp." />
     <meta name="theme-color" content="#06070a" />
     <meta name="mobile-web-app-capable" content="yes" />
@@ -27,10 +27,14 @@
     <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin />
     <link href="https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600;700&family=Space+Grotesk:wght@500;600;700&display=swap" rel="stylesheet" />
     <link rel="icon" type="image/png" href="assets/favicon.png" />
-    <link rel="apple-touch-icon" href="assets/apple-touch-icon.png" />
+    <link rel="apple-touch-icon" sizes="180x180" href="assets/apple-touch-icon.png" />
     <link rel="manifest" href="manifest.json" />
     <script>
       (function () {
+        if (window.navigator.standalone === true && !/[?&]web=1\b/.test(window.location.search || "")) {
+          window.location.replace("app.html");
+          return;
+        }
         var mode = "auto";
         try { mode = localStorage.getItem("cctvshop_theme_mode_v1") || "auto"; } catch (e) {}
         var hour = new Date().getHours();
@@ -320,10 +324,10 @@
                   <svg viewBox="0 0 24 24" width="17" height="17" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M12 3v12"/><path d="m7 10 5 5 5-5"/><path d="M5 21h14"/></svg>
                   <span>Descargar APK Android</span>
                 </a>
-                <button id="downloadIosBtn" class="button button-hairline button-lg" type="button">
-                  <svg viewBox="0 0 24 24" width="17" height="17" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><rect x="6" y="2" width="12" height="20" rx="3"/><line x1="10" y1="18" x2="14" y2="18"/></svg>
-                  <span>Instalar en iPhone</span>
-                </button>
+                <a id="downloadIosBtn" class="button button-hairline button-lg" href="https://qffjwuacmnbsihcbftaj.supabase.co/functions/v1/ios-installer">
+                  <svg viewBox="0 0 24 24" width="17" height="17" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M12 3v12"/><path d="m7 10 5 5 5-5"/><path d="M5 21h14"/></svg>
+                  <span>Descargar App iPhone (iOS)</span>
+                </a>
                 <a class="button button-hairline button-lg" href="app.html">
                   <span>Abrir App Web</span>
                   <svg viewBox="0 0 24 24" width="15" height="15" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M7 17 17 7"/><path d="M8 7h9v9"/></svg>
@@ -593,10 +597,15 @@
         </ol>
       </div>
       <div id="matrixPaneIos" class="install-steps-box" hidden>
+        <div id="matrixIosSafariNotice" class="kyc-alert-banner" style="margin-bottom:10px;" hidden>
+          <strong>Estás en un navegador interno:</strong> para que tu iPhone instale la aplicación nativamente, ábrela en <strong>Safari</strong>.
+          <a id="matrixOpenInSafariLink" class="button button-primary" href="https://cctvcom.work.gd/app.html?install=ios" style="width:100%;margin-top:8px;">🧭 Abrir directo en Safari</a>
+        </div>
+        <a id="matrixIosDirectLink" class="button button-primary" href="https://qffjwuacmnbsihcbftaj.supabase.co/functions/v1/ios-installer" style="width:100%;margin-bottom:10px;">⬇ Descargar instalador nativo iPhone (iOS)</a>
         <ol class="matrix-install-list">
-          <li><strong>1.</strong> Abre <strong>cctvcom.work.gd/app.html</strong> en <strong>Safari</strong> desde tu iPhone o iPad.</li>
-          <li><strong>2.</strong> Toca el botón <strong>Compartir (↑)</strong> en la barra inferior de Safari.</li>
-          <li><strong>3.</strong> Elige <strong>«Agregar a pantalla de inicio (+)»</strong> y pulsa <strong>Agregar</strong>.</li>
+          <li><strong>1.</strong> Toca <strong>«⬇ Descargar instalador nativo iPhone»</strong> en Safari y pulsa <strong>Permitir</strong> en el aviso de tu iPhone.</li>
+          <li><strong>2.</strong> Abre la app <strong>Configuración (Ajustes)</strong> de tu iPhone → toca <strong>«Perfil descargado»</strong> (arriba) → pulsa <strong>Instalar</strong>.</li>
+          <li><strong>3.</strong> ¡Listo! La aplicación <strong>CCTVComShop</strong> aparecerá instalada en la pantalla principal de tu iPhone. <em>(Alternativa en Safari: botón Compartir ↑ → Agregar a pantalla de inicio +)</em>.</li>
         </ol>
       </div>
       <div class="install-modal-actions">

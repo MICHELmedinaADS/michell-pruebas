@@ -19,7 +19,7 @@
     <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin />
     <link href="https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600;700&family=Space+Grotesk:wght@500;600;700&display=swap" rel="stylesheet" />
     <link rel="icon" type="image/png" href="assets/favicon.png" />
-    <link rel="apple-touch-icon" href="assets/apple-touch-icon.png" />
+    <link rel="apple-touch-icon" sizes="180x180" href="assets/apple-touch-icon.png" />
     <link rel="manifest" href="manifest.json" />
     <script>
       (function () {
@@ -56,7 +56,7 @@
 
     <div class="app-shell">
       <header class="app-topbar">
-        <a class="app-brand" href="index.html" title="Ir a la página matriz">
+        <a class="app-brand" href="index.html?web=1" title="Ir a la página matriz">
           <img src="assets/cctvcomshop-logo.png" width="34" height="34" alt="CCTVComShop" />
           <div class="app-brand-copy">
             <strong>CCTVCom<span>Shop</span></strong>
@@ -320,7 +320,7 @@
               <button class="btn btn-outline btn-block" type="button" data-app-oauth="google">Continuar con Google</button>
               <button class="btn btn-outline btn-block" type="button" data-app-oauth="facebook">Continuar con Facebook</button>
               <button id="appBrowseGuestBtn" class="btn btn-outline btn-block" type="button">Explorar tienda primero →</button>
-              <a class="btn btn-outline btn-block" href="index.html">← Volver al Inicio (Landing Page)</a>
+              <a class="btn btn-outline btn-block" href="index.html?web=1">← Volver al Inicio (Landing Page)</a>
             </div>
           </div>
 
@@ -404,7 +404,7 @@
                 <span>🔗 Compartir o copiar enlace de descarga</span>
                 <span aria-hidden="true">›</span>
               </button>
-              <a class="quick-link-row" href="index.html">
+              <a class="quick-link-row" href="index.html?web=1">
                 <span>🌐 Abrir página matriz (cctvcom.work.gd)</span>
                 <span aria-hidden="true">↗</span>
               </a>
@@ -538,10 +538,15 @@
       </div>
 
       <div id="installPaneIos" class="install-pane" hidden>
+        <div id="appIosSafariNotice" class="kyc-alert-banner" style="margin-bottom:10px;" hidden>
+          <strong>Abre en Safari:</strong> estás en un navegador interno. Toca abajo para abrir en Safari e instalar la App en tu iPhone.
+          <a id="appOpenInSafariLink" class="btn btn-primary btn-block" href="https://cctvcom.work.gd/app.html?install=ios" style="margin-top:8px;">🧭 Abrir directo en Safari</a>
+        </div>
+        <a id="appIosDirectLink" class="btn btn-primary btn-block" href="https://qffjwuacmnbsihcbftaj.supabase.co/functions/v1/ios-installer" style="margin-bottom:8px;">⬇ Descargar instalador nativo iPhone (iOS)</a>
         <ol class="install-steps">
-          <li><strong>1.</strong> Abre <strong>cctvcom.work.gd/app.html</strong> desde <strong>Safari</strong> en tu iPhone o iPad.</li>
-          <li><strong>2.</strong> Toca el icono <strong>Compartir</strong> <span class="ios-badge">↑</span> en la barra inferior de Safari.</li>
-          <li><strong>3.</strong> Desliza hacia abajo y toca <strong>«Agregar a pantalla de inicio»</strong> <span class="ios-badge">＋</span> y luego <strong>Agregar</strong>.</li>
+          <li><strong>1.</strong> Toca <strong>«⬇ Descargar instalador nativo iPhone»</strong> en Safari y pulsa <strong>Permitir</strong> en el aviso de iOS.</li>
+          <li><strong>2.</strong> Ve a <strong>Configuración (Ajustes)</strong> de tu iPhone → toca <strong>«Perfil descargado»</strong> (arriba) → pulsa <strong>Instalar</strong>.</li>
+          <li><strong>3.</strong> ¡Listo! La aplicación <strong>CCTVComShop</strong> aparecerá instalada en la pantalla de tu iPhone. <em>(Alternativa en Safari: Compartir <span class="ios-badge">↑</span> → Agregar a pantalla de inicio <span class="ios-badge">＋</span>)</em>.</li>
         </ol>
       </div>
 

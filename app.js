@@ -1232,10 +1232,23 @@
     || Boolean(window.Capacitor?.isNativePlatform?.());
   const isIos = /iphone|ipad|ipod/i.test(navigator.userAgent)
     || (navigator.platform === "MacIntel" && navigator.maxTouchPoints > 1);
+  const isIosNonSafari = isIos && /CriOS|FxiOS|EdgiOS|OPiOS|Instagram|FBAN|FBAV|WhatsApp|Line/i.test(navigator.userAgent);
   const topInstallBtn = document.getElementById("appInstallBtn");
   const directPromptBtn = document.getElementById("androidDirectPromptBtn");
+  const appIosSafariNotice = document.getElementById("appIosSafariNotice");
+  const appOpenInSafariLink = document.getElementById("appOpenInSafariLink");
 
   if (isStandalone && topInstallBtn) topInstallBtn.hidden = true;
+  if (isIos && !isStandalone) {
+    if (topInstallBtn) topInstallBtn.hidden = false;
+    if (isIosNonSafari) {
+      if (appIosSafariNotice) appIosSafariNotice.hidden = false;
+      if (appOpenInSafariLink) {
+        const cleanUrl = `${window.location.origin}${window.location.pathname}?install=ios`;
+        appOpenInSafariLink.href = cleanUrl.replace(/^https:\/\//i, "x-safari-https://");
+      }
+    }
+  }
 
   window.addEventListener("beforeinstallprompt", (e) => {
     e.preventDefault();
@@ -1276,6 +1289,13 @@
   }
 
   topInstallBtn?.addEventListener("click", openInstallSheet);
+  if (/[?&]install=ios\b/i.test(window.location.search || "") && !isStandalone) {
+    window.setTimeout(() => {
+      selectInstallPlatform(true);
+      document.getElementById("appInstallBackdrop").hidden = false;
+      document.getElementById("appInstallSheet").hidden = false;
+    }, 500);
+  }
   document.getElementById("appAccountInstallBtn")?.addEventListener("click", openInstallSheet);
   document.getElementById("installSheetClose")?.addEventListener("click", closeInstallSheet);
   document.getElementById("appInstallBackdrop")?.addEventListener("click", closeInstallSheet);

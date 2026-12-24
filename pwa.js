@@ -68,7 +68,10 @@
 
   // Universal Android & iPhone App Download / Install Controller
   const installButton = document.getElementById("installAppButton");
+  const downloadAndroidApkLink = document.getElementById("downloadAndroidApkLink");
   const downloadIosBtn = document.getElementById("downloadIosBtn");
+  const matrixIosSafariNotice = document.getElementById("matrixIosSafariNotice");
+  const matrixOpenInSafariLink = document.getElementById("matrixOpenInSafariLink");
   const shareAppLinkBtn = document.getElementById("shareAppLinkBtn");
   const installModal = document.getElementById("installModal");
   const installBackdrop = document.getElementById("installBackdrop");
@@ -83,9 +86,26 @@
   const isStandalone = window.matchMedia("(display-mode: standalone)").matches || window.navigator.standalone === true;
   const isIosDevice = /iphone|ipad|ipod/i.test(navigator.userAgent)
     || (navigator.platform === "MacIntel" && navigator.maxTouchPoints > 1);
+  const isIosNonSafari = isIosDevice && /CriOS|FxiOS|EdgiOS|OPiOS|Instagram|FBAN|FBAV|WhatsApp|Line/i.test(navigator.userAgent);
   let deferredPrompt = null;
 
   if (isStandalone && installButton) installButton.hidden = true;
+  if (isIosDevice) {
+    if (!isStandalone && installButton) installButton.hidden = false;
+    if (downloadIosBtn && downloadAndroidApkLink) {
+      downloadIosBtn.classList.remove("button-hairline");
+      downloadIosBtn.classList.add("button-primary");
+      downloadAndroidApkLink.classList.remove("button-primary");
+      downloadAndroidApkLink.classList.add("button-hairline");
+    }
+    if (isIosNonSafari) {
+      if (matrixIosSafariNotice) matrixIosSafariNotice.hidden = false;
+      if (matrixOpenInSafariLink) {
+        const target = new URL("app.html?install=ios", window.location.href).href;
+        matrixOpenInSafariLink.href = target.replace(/^https:\/\//i, "x-safari-https://");
+      }
+    }
+  }
 
   function setMatrixInstallTab(ios) {
     matrixTabAndroid?.classList.toggle("is-active", !ios);
@@ -132,7 +152,12 @@
   });
 
   installButton?.addEventListener("click", () => openInstallExperience(isIosDevice));
-  downloadIosBtn?.addEventListener("click", () => openInstallExperience(true));
+  downloadIosBtn?.addEventListener("click", (event) => {
+    if (isIosNonSafari) {
+      event.preventDefault();
+    }
+    openInstallExperience(true);
+  });
   installModalClose?.addEventListener("click", closeInstallModal);
   installBackdrop?.addEventListener("click", closeInstallModal);
   matrixTabAndroid?.addEventListener("click", () => setMatrixInstallTab(false));
