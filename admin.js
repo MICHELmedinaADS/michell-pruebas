@@ -2211,9 +2211,10 @@
     setMessage(postSaleMessage, "Venta eliminada y stock restaurado.", "success");
   }
 
-  async function authorizeSession(session) {
+  async function authorizeSession(session, isExplicitLogin = false) {
     if (!session) {
       currentRole = null;
+      currentUserId = null;
       document.body.classList.remove("employee-session");
       displayLogin();
       return;
@@ -2221,7 +2222,6 @@
     const { data: adminData, error: adminError } = await supabaseClient.from("admin_users")
       .select("user_id").eq("user_id", session.user.id).maybeSingle();
     if (adminError) {
-      await supabaseClient.auth.signOut();
       displayLogin();
       setMessage(loginMessage, `No se pudo verificar el acceso: ${adminError.message}`, "error");
       return;
@@ -2231,7 +2231,6 @@
       const { data: profile, error: profileError } = await supabaseClient.from("profiles")
         .select("role").eq("user_id", session.user.id).maybeSingle();
       if (profileError) {
-        await supabaseClient.auth.signOut();
         displayLogin();
         setMessage(loginMessage, `No se pudo verificar el perfil: ${profileError.message}`, "error");
         return;
@@ -2239,9 +2238,17 @@
       if (profile?.role === "employee") role = "employee";
     }
     if (!role) {
-      await supabaseClient.auth.signOut();
+      // No cerrar la sesión global de cliente para no pelear con index.html o app.html abiertos en otra pestaña.
+      currentRole = null;
+      document.body.classList.remove("employee-session");
       displayLogin();
-      setMessage(loginMessage, "Esta cuenta no tiene permisos de administración ni de empleado.", "error");
+      setMessage(
+        loginMessage,
+        isExplicitLogin
+          ? "Esta cuenta es de cliente y no tiene permisos de administración. Inicia sesión con una cuenta autorizada o vuelve al Inicio."
+          : `Hay una sesión de cliente activa (${session.user.email || "cliente"}). Inicia sesión aquí como administrador o pulsa «Volver al Inicio».`,
+        "error"
+      );
       return;
     }
     currentRole = role;
@@ -2294,7 +2301,7 @@
       setMessage(loginMessage, `No se pudo iniciar sesión: ${error.message}`, "error");
       return;
     }
-    await authorizeSession(data.session);
+    await authorizeSession(data.session, true);
   });
 
   document.querySelectorAll("[data-oauth-provider]").forEach((button) => {
@@ -2318,6 +2325,7 @@
     resetProductForm();
     document.body.classList.remove("employee-session");
     currentRole = null;
+    currentUserId = null;
     displayLogin();
     setMessage(loginMessage, "Sesión cerrada.", "success");
   });
@@ -3264,6 +3272,20 @@
   }
 
   supabaseClient = window.supabase.createClient(config.url, config.anonKey);
+  window.CCTVSHOP_SUPABASE_CLIENT = supabaseClient;
+  supabaseClient.auth.onAuthStateChange((event, session) => {
+    if (event === "SIGNED_OUT" || !session) {
+      resetProductForm();
+      document.body.classList.remove("employee-session");
+      currentRole = null;
+      currentUserId = null;
+      displayLogin();
+      return;
+    }
+    if (event === "SIGNED_IN" && session.user?.id !== currentUserId) {
+      authorizeSession(session, false);
+    }
+  });
   try {
     liveSyncChannel = supabaseClient
       .channel("cctvcomshop-live")

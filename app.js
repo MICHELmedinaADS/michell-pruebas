@@ -1162,6 +1162,7 @@
   }
 
   supabaseClient = window.supabase.createClient(config.url, config.anonKey);
+  window.CCTVSHOP_SUPABASE_CLIENT = supabaseClient;
   refreshRates();
   window.setInterval(() => { if (!document.hidden) refreshRates(); }, 60000);
   loadCatalog();

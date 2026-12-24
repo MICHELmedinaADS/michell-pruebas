@@ -167,23 +167,30 @@
       if (profile) profile = await syncProfile(user, profile);
       window.CCTVSHOP_CURRENT_ROLE = role;
       window.dispatchEvent(new CustomEvent("cctvshop:role", { detail: { role, userId: user.id } }));
-      accountStatus.textContent = `Sesión iniciada: ${user.email || "cuenta de usuario"} · Rol: ${role}.`;
-      if (role === "admin" || role === "employee") {
-        window.location.replace("admin.html");
-        return;
-      }
-      if (!["customer", "user"].includes(role)) {
+      const roleNames = { admin: "Administrador", employee: "Empleado", customer: "Cliente", user: "Cliente" };
+      accountStatus.textContent = `Sesión activa: ${user.email || "cuenta de usuario"} · Rol: ${roleNames[role] || role}.`;
+      const adminLink = document.getElementById("authGoAdminLink");
+      if (adminLink) adminLink.hidden = !(role === "admin" || role === "employee");
+      if (!["admin", "employee", "customer", "user"].includes(role)) {
         throw new Error("El rol de esta cuenta no está permitido.");
       }
       const checkout = document.getElementById("checkoutForm");
-      if (checkout && profile) {
-        document.getElementById("buyerName").value = profile.full_name || "";
-        document.getElementById("buyerPhone").value = profile.phone || "";
-        document.getElementById("buyerAddress").value = profile.address || "";
-        document.getElementById("buyerCedula").value = profile.cedula || "";
-        document.getElementById("buyerRif").value = profile.rif || "";
+      if (checkout) {
+        if (role === "employee") checkout.hidden = true;
+        if (profile) {
+          document.getElementById("buyerName").value = profile.full_name || "";
+          document.getElementById("buyerPhone").value = profile.phone || "";
+          document.getElementById("buyerAddress").value = profile.address || "";
+          document.getElementById("buyerCedula").value = profile.cedula || "";
+          document.getElementById("buyerRif").value = profile.rif || "";
+        }
       }
-      setAuthMessage("Sesión iniciada. Puedes continuar con tu compra.", "success");
+      setAuthMessage(
+        role === "admin" || role === "employee"
+          ? "Sesión activa. Puedes navegar la tienda libremente o abrir el Panel Administrativo desde «Mi cuenta»."
+          : "Sesión iniciada. Puedes continuar con tu compra.",
+        "success"
+      );
     } catch (error) {
       handledUserId = null;
       setAuthMessage(error.message, "error");
@@ -280,6 +287,8 @@
     if (event === "SIGNED_OUT") {
       handledUserId = null;
       window.CCTVSHOP_CURRENT_ROLE = null;
+      const adminLink = document.getElementById("authGoAdminLink");
+      if (adminLink) adminLink.hidden = true;
       window.dispatchEvent(new CustomEvent("cctvshop:role", { detail: { role: null } }));
       accountStatus.textContent = "Inicia sesión o crea una cuenta para continuar con la compra.";
       return;

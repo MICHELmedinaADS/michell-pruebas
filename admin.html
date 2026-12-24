@@ -15,6 +15,7 @@
     <script src="https://cdn.jsdelivr.net/npm/jspdf@2.5.2/dist/jspdf.umd.min.js" defer></script>
     <script src="supabase-config.js"></script>
     <script src="admin.js" defer></script>
+    <script src="session-timeout.js" defer></script>
   </head>
   <body>
     <main class="admin-shell">
@@ -36,6 +37,7 @@
         <div class="oauth-actions">
           <button class="button button-secondary" type="button" data-oauth-provider="google">Continuar con Google</button>
           <button class="button button-secondary" type="button" data-oauth-provider="facebook">Continuar con Facebook</button>
+          <a class="button button-secondary login-home-link" href="index.html">← Volver al Inicio (Landing Page)</a>
         </div>
         <p id="loginMessage" class="message" role="status" aria-live="polite"></p>
       </section>
@@ -63,6 +65,7 @@
           </button>
           <div class="sidebar-bottom">
             <div class="sidebar-help"><span aria-hidden="true">?</span><div><strong>¿Necesitas ayuda?</strong><small>Revisa la guía de configuración</small></div></div>
+            <a class="button button-secondary logout-button" href="index.html" style="margin-bottom:8px;text-decoration:none;">← Ir a Inicio (Tienda)</a>
             <button id="logoutButton" class="button button-secondary logout-button" type="button" hidden>Cerrar sesión</button>
           </div>
         </aside>

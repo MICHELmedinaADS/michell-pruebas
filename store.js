@@ -92,7 +92,7 @@
       cartItems.append(row);
     }
     document.getElementById("cartTotal").textContent = formatPrice(total);
-    checkoutForm.hidden = !currentUser;
+    checkoutForm.hidden = !currentUser || window.CCTVSHOP_CURRENT_ROLE === "employee";
   }
 
   function renderProducts() {
@@ -226,10 +226,9 @@
     accountForm.hidden = Boolean(user);
     document.querySelector(".oauth-actions").hidden = Boolean(user);
     signOutButton.hidden = !user;
-    checkoutForm.hidden = !user;
+    checkoutForm.hidden = !user || window.CCTVSHOP_CURRENT_ROLE === "employee";
     if (user) {
       await loadProfile(user);
-      window.location.hash = "catalogo";
     }
     renderCart();
   }

@@ -186,6 +186,7 @@
   const openLoginInline = document.getElementById("openLoginInline");
   const openAccountFromCheckout = document.getElementById("openAccountFromCheckout");
   const footerLoginLink = document.getElementById("footerLoginLink");
+  const authBackHomeBtn = document.getElementById("authBackHomeBtn");
   const authModalMessage = document.getElementById("authModalMessage");
   const shopMessage = document.getElementById("shopMessage");
   const accountEmail = document.getElementById("accountEmail");
@@ -212,6 +213,7 @@
   });
   if (authClose) authClose.addEventListener("click", closeAuthModal);
   if (authBackdrop) authBackdrop.addEventListener("click", closeAuthModal);
+  if (authBackHomeBtn) authBackHomeBtn.addEventListener("click", closeAuthModal);
   document.addEventListener("keydown", (event) => {
     if (event.key === "Escape" && authModal && !authModal.hidden) closeAuthModal();
   });

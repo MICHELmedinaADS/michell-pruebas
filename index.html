@@ -45,6 +45,7 @@
     <script src="script.js" defer></script>
     <script src="store.js" defer></script>
     <script src="pwa.js" defer></script>
+    <script src="session-timeout.js" defer></script>
   </head>
   <body>
     <header class="site-header">
@@ -388,7 +389,9 @@
         <button class="button button-oauth" type="button" data-oauth-provider="google">Continuar con Google</button>
         <button class="button button-oauth" type="button" data-oauth-provider="facebook">Continuar con Facebook</button>
       </div>
+      <a id="authGoAdminLink" class="button button-primary auth-signout" href="admin.html" hidden>Ir al Panel Administrativo ↗</a>
       <button id="signOutButton" class="button button-hairline auth-signout" type="button" hidden>Cerrar sesión</button>
+      <a id="authBackHomeBtn" class="button button-hairline auth-home-btn" href="#inicio">← Volver al Inicio</a>
     </div>
 
     <!-- Universal App Install Modal (Android & iPhone) -->
