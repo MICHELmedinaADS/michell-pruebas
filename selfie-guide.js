@@ -1,6 +1,12 @@
 (() => {
   if (window.CCTVSHOP_SELFIE_GUIDE) return;
 
+  const OAUTH_RETURN_KEY = "cctvshop_oauth_return_v1";
+  const OAUTH_DONE_KEY = "cctvshop_oauth_done_v1";
+  const INITIAL_URL_RAW = `${window.location.hash || ""}${window.location.search || ""}`;
+  const HAD_AUTH_CALLBACK_IN_URL = /access_token=|refresh_token=|code=|error_description=/i.test(INITIAL_URL_RAW);
+  const HAD_RECOVERY_IN_URL = /type=recovery/i.test(INITIAL_URL_RAW);
+
   function injectStyles() {
     if (document.getElementById("selfieGuideStyles")) return;
     const style = document.createElement("style");
@@ -101,16 +107,97 @@
         width: 72px; height: 72px; object-fit: cover;
         border-radius: 10px; border: 1px solid rgba(255,255,255,0.2);
       }
+      .kyc-alert-banner {
+        padding: 10px 12px; border-radius: 11px;
+        background: rgba(239, 68, 68, 0.12);
+        border: 1px solid rgba(239, 68, 68, 0.35);
+        font-size: 12.5px; line-height: 1.45;
+      }
+      .kyc-status-pill {
+        display: inline-flex; align-items: center; gap: 5px;
+        font-size: 11px; font-weight: 700; padding: 3px 8px; border-radius: 999px;
+        background: rgba(34, 197, 94, 0.15); color: #22c55e;
+      }
       .auth-forgot-btn {
         background: none; border: 0; padding: 4px 0;
         color: #ef4444; font-size: 12px; font-weight: 600;
         cursor: pointer; text-align: left; text-decoration: underline;
       }
+      .pw-reset-input {
+        width: 100%; min-height: 42px; border-radius: 10px;
+        border: 1px solid rgba(255,255,255,0.18);
+        background: rgba(255,255,255,0.06); color: #fff;
+        padding: 0 12px; font-size: 14px; margin-bottom: 10px;
+        box-sizing: border-box;
+      }
+      .pw-reset-msg {
+        font-size: 12.5px; margin: 0 0 10px; min-height: 18px; color: #fca5a5;
+      }
+      .pw-reset-msg.is-ok { color: #86efac; }
     `;
     document.head.appendChild(style);
   }
 
+  // OAuth & Email Redirect Bridge:
+  // Supabase Redirect URLs allowlist currently authorizes https://cctvcom.work.gd/admin.html.
+  // Routing OAuth and recovery callbacks through admin.html on the same origin avoids
+  // Supabase falling back to http://localhost:3000, and returns the user seamlessly.
+  function prepareAuthBridgeRedirect() {
+    const currentClean = `${window.location.origin}${window.location.pathname}`;
+    const isAdminPage = /\/admin\.html$/i.test(window.location.pathname);
+    try {
+      if (isAdminPage) {
+        localStorage.removeItem(OAUTH_RETURN_KEY);
+      } else {
+        localStorage.setItem(OAUTH_RETURN_KEY, JSON.stringify({
+          url: currentClean,
+          ts: Date.now()
+        }));
+      }
+    } catch {}
+    return new URL("admin.html", window.location.href).href;
+  }
+
+  function clearAuthBridgeReturn() {
+    try { localStorage.removeItem(OAUTH_RETURN_KEY); } catch {}
+  }
+
+  function maybeReturnFromAuthBridge(session) {
+    if (!session?.user) return false;
+    if (!HAD_AUTH_CALLBACK_IN_URL || HAD_RECOVERY_IN_URL) return false;
+    try {
+      const raw = localStorage.getItem(OAUTH_RETURN_KEY);
+      if (!raw) return false;
+      localStorage.removeItem(OAUTH_RETURN_KEY);
+      const parsed = JSON.parse(raw);
+      if (
+        parsed?.url &&
+        typeof parsed.ts === "number" &&
+        Date.now() - parsed.ts < 15 * 60 * 1000 &&
+        parsed.url.startsWith(window.location.origin) &&
+        !/\/admin\.html(?:$|[?#])/i.test(parsed.url)
+      ) {
+        try { sessionStorage.setItem(OAUTH_DONE_KEY, "1"); } catch {}
+        window.location.replace(parsed.url);
+        return true;
+      }
+    } catch {}
+    return false;
+  }
+
+  function consumeJustCompletedOAuth() {
+    try {
+      const v = sessionStorage.getItem(OAUTH_DONE_KEY);
+      if (v) {
+        sessionStorage.removeItem(OAUTH_DONE_KEY);
+        return true;
+      }
+    } catch {}
+    return false;
+  }
+
   let modalEl = null;
+  let pwModalEl = null;
   let stream = null;
   let timers = [];
 
@@ -260,6 +347,91 @@
     }, 6100));
   }
 
+  function openPasswordResetModal(supabaseClient) {
+    if (!supabaseClient) return;
+    injectStyles();
+    if (!pwModalEl) {
+      const wrap = document.createElement("div");
+      wrap.id = "pwResetBackdrop";
+      wrap.className = "selfie-guide-backdrop";
+      wrap.hidden = true;
+      wrap.innerHTML = `
+        <div class="selfie-guide-modal" role="dialog" aria-modal="true" aria-labelledby="pwResetTitle">
+          <p class="selfie-guide-eyebrow">SEGURIDAD DE CUENTA</p>
+          <h3 id="pwResetTitle" class="selfie-guide-title">Crear o actualizar contraseña</h3>
+          <input id="pwResetNew" class="pw-reset-input" type="password" minlength="8" placeholder="Nueva contraseña (mín. 8 caracteres)" />
+          <input id="pwResetConfirm" class="pw-reset-input" type="password" minlength="8" placeholder="Confirmar contraseña" />
+          <p id="pwResetMsg" class="pw-reset-msg" role="status"></p>
+          <div class="selfie-actions">
+            <button id="pwResetCloseBtn" class="selfie-btn" type="button">Cerrar</button>
+            <button id="pwResetSaveBtn" class="selfie-btn selfie-btn-primary" type="button">Guardar contraseña</button>
+          </div>
+        </div>
+      `;
+      document.body.appendChild(wrap);
+      pwModalEl = wrap;
+    }
+    const p1 = pwModalEl.querySelector("#pwResetNew");
+    const p2 = pwModalEl.querySelector("#pwResetConfirm");
+    const msg = pwModalEl.querySelector("#pwResetMsg");
+    const closeBtn = pwModalEl.querySelector("#pwResetCloseBtn");
+    const saveBtn = pwModalEl.querySelector("#pwResetSaveBtn");
+
+    p1.value = "";
+    p2.value = "";
+    msg.textContent = "";
+    msg.className = "pw-reset-msg";
+    pwModalEl.hidden = false;
+
+    closeBtn.onclick = () => { pwModalEl.hidden = true; };
+    saveBtn.onclick = async () => {
+      const v1 = p1.value;
+      const v2 = p2.value;
+      if (v1.length < 8) {
+        msg.textContent = "La contraseña debe tener al menos 8 caracteres.";
+        return;
+      }
+      if (v1 !== v2) {
+        msg.textContent = "Las contraseñas no coinciden.";
+        return;
+      }
+      saveBtn.disabled = true;
+      const { error } = await supabaseClient.auth.updateUser({ password: v1 });
+      saveBtn.disabled = false;
+      if (error) {
+        msg.textContent = `No se pudo guardar: ${error.message}`;
+        return;
+      }
+      msg.textContent = "¡Contraseña guardada! Ya puedes ingresar con tu correo y contraseña.";
+      msg.className = "pw-reset-msg is-ok";
+      window.setTimeout(() => {
+        pwModalEl.hidden = true;
+        try {
+          const raw = localStorage.getItem(OAUTH_RETURN_KEY);
+          if (raw) {
+            localStorage.removeItem(OAUTH_RETURN_KEY);
+            const parsed = JSON.parse(raw);
+            if (parsed?.url && parsed.url.startsWith(window.location.origin)) {
+              window.location.replace(parsed.url);
+            }
+          }
+        } catch {}
+      }, 1200);
+    };
+  }
+
+  function bindRecoveryWatcher(supabaseClient) {
+    if (!supabaseClient) return;
+    if (HAD_RECOVERY_IN_URL) {
+      window.setTimeout(() => openPasswordResetModal(supabaseClient), 350);
+    }
+    supabaseClient.auth.onAuthStateChange((event) => {
+      if (event === "PASSWORD_RECOVERY") {
+        openPasswordResetModal(supabaseClient);
+      }
+    });
+  }
+
   async function uploadCustomerDoc(supabaseClient, userId, file, prefix) {
     if (!supabaseClient || !userId || !(file instanceof File) || !file.size) return null;
     const ext = (file.name.split(".").pop() || "jpg").toLowerCase().replace(/[^a-z0-9]/g, "") || "jpg";
@@ -271,8 +443,15 @@
     return path;
   }
 
+  injectStyles();
+
   window.CCTVSHOP_SELFIE_GUIDE = {
     openSelfieGuide,
-    uploadCustomerDoc
+    uploadCustomerDoc,
+    prepareAuthBridgeRedirect,
+    clearAuthBridgeReturn,
+    maybeReturnFromAuthBridge,
+    consumeJustCompletedOAuth,
+    bindRecoveryWatcher
   };
 })();

@@ -880,6 +880,7 @@
 
   // Auth & Profile Synchronization
   let capturedAppSelfieFile = null;
+  let capturedProfSelfieFile = null;
 
   function setAuthMode(signup) {
     isSignupMode = signup;
@@ -942,8 +943,9 @@
       emailEl?.focus();
       return;
     }
+    const bridgeUrl = window.CCTVSHOP_SELFIE_GUIDE?.prepareAuthBridgeRedirect() || `${window.location.origin}${window.location.pathname}`;
     const { error } = await supabaseClient.auth.resetPasswordForEmail(email, {
-      redirectTo: `${window.location.origin}${window.location.pathname}`
+      redirectTo: bridgeUrl
     });
     if (error) {
       showToast(`No se pudo enviar el enlace: ${error.message}`, "error");
@@ -991,7 +993,7 @@
 
     const [{ data: adminRow }, { data: profRow }] = await Promise.all([
       supabaseClient.from("admin_users").select("user_id").eq("user_id", user.id).maybeSingle(),
-      supabaseClient.from("profiles").select("role, full_name, phone, address, cedula, rif").eq("user_id", user.id).maybeSingle()
+      supabaseClient.from("profiles").select("role, full_name, phone, address, cedula, rif, cedula_photo_path, selfie_path").eq("user_id", user.id).maybeSingle()
     ]);
 
     let resolvedProf = profRow;
@@ -1003,9 +1005,11 @@
           user_id: user.id,
           full_name: (meta.full_name || meta.name || user.email || "Usuario").trim(),
           phone: (meta.phone || "").trim() || null,
+          cedula: (meta.cedula || "").trim() || null,
+          address: (meta.address || "").trim() || null,
           role: "cliente"
         }, { onConflict: "user_id" })
-        .select("role, full_name, phone, address, cedula, rif")
+        .select("role, full_name, phone, address, cedula, rif, cedula_photo_path, selfie_path")
         .maybeSingle();
       if (createdProf) resolvedProf = createdProf;
     }
@@ -1015,6 +1019,18 @@
     const roleLabels = { admin: "Administrador", employee: "Empleado / Ventas", vendedor: "Vendedor", cliente: "Cliente", customer: "Cliente" };
     document.getElementById("appUserRoleBadge").textContent = roleLabels[currentRole] || "Cliente";
     if (adminJump) adminJump.hidden = !(currentRole === "admin" || currentRole === "employee");
+
+    const needsKyc = !["admin", "employee"].includes(currentRole) && (!profile.phone || !profile.cedula || !profile.address || !profile.cedula_photo_path || !profile.selfie_path);
+    const kycAlert = document.getElementById("appKycAlert");
+    const cedStatus = document.getElementById("appProfCedulaStatus");
+    const selfStatus = document.getElementById("appProfSelfieStatus");
+    if (kycAlert) kycAlert.hidden = !needsKyc;
+    if (cedStatus) cedStatus.hidden = !profile.cedula_photo_path;
+    if (selfStatus) selfStatus.hidden = !profile.selfie_path;
+    if (needsKyc) {
+      switchTab("account");
+    }
+    window.CCTVSHOP_SELFIE_GUIDE?.consumeJustCompletedOAuth();
 
     const nameVal = profile.full_name || user.user_metadata?.full_name || "";
     const phoneVal = profile.phone || user.user_metadata?.phone || "";
@@ -1048,11 +1064,12 @@
         const address = document.getElementById("appRegAddress")?.value.trim() || "";
         const cedulaFile = document.getElementById("appRegCedulaFile")?.files?.[0] || null;
         const selfieFile = capturedAppSelfieFile || document.getElementById("appRegSelfieFile")?.files?.[0] || null;
+        const bridgeUrl = window.CCTVSHOP_SELFIE_GUIDE?.prepareAuthBridgeRedirect() || `${window.location.origin}${window.location.pathname}`;
         const { data, error } = await supabaseClient.auth.signUp({
           email,
           password,
           options: {
-            emailRedirectTo: `${window.location.origin}${window.location.pathname}`,
+            emailRedirectTo: bridgeUrl,
             data: { full_name, phone, cedula, address }
           }
         });
@@ -1102,11 +1119,47 @@
   document.querySelectorAll("[data-app-oauth]").forEach((btn) => {
     btn.addEventListener("click", async () => {
       const provider = btn.dataset.appOauth;
+      const bridgeUrl = window.CCTVSHOP_SELFIE_GUIDE?.prepareAuthBridgeRedirect() || `${window.location.origin}${window.location.pathname}`;
       const { error } = await supabaseClient.auth.signInWithOAuth({
         provider,
-        options: { redirectTo: `${window.location.origin}${window.location.pathname}` }
+        options: { redirectTo: bridgeUrl }
       });
       if (error) showToast(error.message, "error");
+    });
+  });
+
+  document.getElementById("appProfCedulaFile")?.addEventListener("change", (e) => {
+    const f = e.target.files?.[0];
+    const img = document.getElementById("appProfCedulaPreview");
+    if (f && img) {
+      const r = new FileReader();
+      r.onload = () => { img.src = String(r.result || ""); img.hidden = false; };
+      r.readAsDataURL(f);
+    } else if (img) img.hidden = true;
+  });
+
+  document.getElementById("appProfSelfieFile")?.addEventListener("change", (e) => {
+    const f = e.target.files?.[0] || null;
+    if (f) capturedProfSelfieFile = f;
+    const img = document.getElementById("appProfSelfiePreview");
+    if (f && img) {
+      const r = new FileReader();
+      r.onload = () => { img.src = String(r.result || ""); img.hidden = false; };
+      r.readAsDataURL(f);
+    } else if (img) img.hidden = true;
+  });
+
+  document.getElementById("appProfSelfieGuideBtn")?.addEventListener("click", () => {
+    window.CCTVSHOP_SELFIE_GUIDE?.openSelfieGuide({
+      onCapture: (file, dataUrl) => {
+        capturedProfSelfieFile = file;
+        const img = document.getElementById("appProfSelfiePreview");
+        if (img) {
+          img.src = dataUrl;
+          img.hidden = false;
+        }
+        showToast("Selfie capturada. Pulsa «Guardar datos y verificación».", "success");
+      }
     });
   });
 
@@ -1121,22 +1174,33 @@
     if (!currentUser) return;
     const btn = document.getElementById("appSaveProfileBtn");
     btn.disabled = true;
-    const payload = {
-      user_id: currentUser.id,
-      full_name: document.getElementById("appProfName").value.trim(),
-      phone: document.getElementById("appProfPhone").value.trim() || null,
-      cedula: document.getElementById("appProfCedula").value.trim() || null,
-      rif: document.getElementById("appProfRif").value.trim() || null,
-      address: document.getElementById("appProfAddress").value.trim() || null
-    };
-    const { error } = await supabaseClient.from("profiles").upsert(payload, { onConflict: "user_id" });
-    btn.disabled = false;
-    if (error) {
-      showToast(`No se pudo guardar: ${error.message}`, "error");
-      return;
+    try {
+      const guide = window.CCTVSHOP_SELFIE_GUIDE;
+      const cFile = document.getElementById("appProfCedulaFile")?.files?.[0] || null;
+      const sFile = capturedProfSelfieFile || document.getElementById("appProfSelfieFile")?.files?.[0] || null;
+      const [cedulaPath, selfiePath] = await Promise.all([
+        guide?.uploadCustomerDoc ? guide.uploadCustomerDoc(supabaseClient, currentUser.id, cFile, "cedula") : null,
+        guide?.uploadCustomerDoc ? guide.uploadCustomerDoc(supabaseClient, currentUser.id, sFile, "selfie") : null
+      ]);
+      const payload = {
+        user_id: currentUser.id,
+        full_name: document.getElementById("appProfName").value.trim(),
+        phone: document.getElementById("appProfPhone").value.trim() || null,
+        cedula: document.getElementById("appProfCedula").value.trim() || null,
+        rif: document.getElementById("appProfRif").value.trim() || null,
+        address: document.getElementById("appProfAddress").value.trim() || null
+      };
+      if (cedulaPath) payload.cedula_photo_path = cedulaPath;
+      if (selfiePath) payload.selfie_path = selfiePath;
+      const { error } = await supabaseClient.from("profiles").upsert(payload, { onConflict: "user_id" });
+      if (error) throw error;
+      await syncSessionUser(currentUser);
+      showToast("Datos y verificación guardados en la base de datos.", "success");
+    } catch (err) {
+      showToast(`No se pudo guardar: ${err.message}`, "error");
+    } finally {
+      btn.disabled = false;
     }
-    await syncSessionUser(currentUser);
-    showToast("Datos guardados en la base de datos.", "success");
   });
 
   // Social Links in Account tab
@@ -1294,6 +1358,7 @@
 
   supabaseClient = window.supabase.createClient(config.url, config.anonKey);
   window.CCTVSHOP_SUPABASE_CLIENT = supabaseClient;
+  window.CCTVSHOP_SELFIE_GUIDE?.bindRecoveryWatcher(supabaseClient);
   fetch(`${config.url}/auth/v1/settings`, { headers: { apikey: config.anonKey } })
     .then((r) => (r.ok ? r.json() : null))
     .then((settings) => {

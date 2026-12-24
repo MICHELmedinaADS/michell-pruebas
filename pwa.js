@@ -234,16 +234,20 @@
     observer.observe(shopMessage, { childList: true, characterData: true, subtree: true, attributes: true, attributeFilter: ["class"] });
   }
 
-  // Update header login state and close modal on successful sign-in
+  // Update header login state and open/close modal appropriately on sign-in
   window.addEventListener("cctvshop:role", (event) => {
     const role = event.detail?.role;
+    const needsKyc = Boolean(event.detail?.needsKyc);
+    const justReturned = Boolean(event.detail?.justReturnedFromOAuth);
     const signedIn = Boolean(role);
     if (openLoginButton) openLoginButton.classList.toggle("is-signed-in", signedIn);
     if (openLoginLabel) openLoginLabel.textContent = signedIn ? "Mi cuenta" : "Ingresar";
     if (loginStateDot) loginStateDot.hidden = !signedIn;
     if (openLoginInline) openLoginInline.hidden = signedIn;
     if (footerLoginLink) footerLoginLink.textContent = signedIn ? "Mi cuenta" : "Ingresar";
-    if (signedIn && authModal && !authModal.hidden) {
+    if (signedIn && (needsKyc || (justReturned && (role === "admin" || role === "employee")))) {
+      openAuthModal();
+    } else if (signedIn && authModal && !authModal.hidden) {
       window.setTimeout(closeAuthModal, 320);
     }
   });

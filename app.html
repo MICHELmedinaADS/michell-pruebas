@@ -344,24 +344,51 @@
             </a>
 
             <form id="appProfileForm" class="surface-card form-stack">
-              <h2>Mis datos de entrega</h2>
+              <h2>Mis datos y verificación</h2>
+              <div id="appKycAlert" class="kyc-alert-banner" hidden>
+                <strong>Completa tu registro:</strong> ingresa tus datos principales y adjunta la foto de tu cédula y tu selfie guiada.
+              </div>
               <label for="appProfName">Nombre completo</label>
-              <input id="appProfName" type="text" maxlength="120" />
+              <input id="appProfName" type="text" maxlength="120" required />
               <div class="grid-two">
                 <div>
-                  <label for="appProfPhone">Teléfono</label>
-                  <input id="appProfPhone" type="tel" maxlength="40" />
+                  <label for="appProfPhone">Teléfono / WhatsApp</label>
+                  <input id="appProfPhone" type="tel" maxlength="40" required />
                 </div>
                 <div>
                   <label for="appProfCedula">Cédula</label>
-                  <input id="appProfCedula" type="text" maxlength="30" />
+                  <input id="appProfCedula" type="text" maxlength="30" required />
                 </div>
               </div>
               <label for="appProfRif">RIF (opcional)</label>
               <input id="appProfRif" type="text" maxlength="30" />
               <label for="appProfAddress">Dirección predeterminada</label>
-              <textarea id="appProfAddress" rows="2" maxlength="500"></textarea>
-              <button id="appSaveProfileBtn" class="btn btn-primary" type="submit">Guardar datos sincronizados</button>
+              <textarea id="appProfAddress" rows="2" maxlength="500" required></textarea>
+
+              <div class="kyc-box">
+                <div class="kyc-row-actions">
+                  <label for="appProfCedulaFile" style="margin:0;">Foto de la cédula</label>
+                  <span id="appProfCedulaStatus" class="kyc-status-pill" hidden>✓ Guardada</span>
+                </div>
+                <div class="kyc-row-actions">
+                  <input id="appProfCedulaFile" type="file" accept="image/*" capture="environment" />
+                  <img id="appProfCedulaPreview" class="kyc-preview" alt="Vista previa de cédula" hidden />
+                </div>
+              </div>
+
+              <div class="kyc-box">
+                <div class="kyc-row-actions">
+                  <label for="appProfSelfieFile" style="margin:0;">Selfie de verificación</label>
+                  <span id="appProfSelfieStatus" class="kyc-status-pill" hidden>✓ Guardada</span>
+                </div>
+                <div class="kyc-row-actions">
+                  <button id="appProfSelfieGuideBtn" class="kyc-guide-btn" type="button">📷 Selfie guiada (Quieto / Derecha / Izquierda)</button>
+                  <input id="appProfSelfieFile" type="file" accept="image/*" capture="user" />
+                  <img id="appProfSelfiePreview" class="kyc-preview" alt="Vista previa de selfie" hidden />
+                </div>
+              </div>
+
+              <button id="appSaveProfileBtn" class="btn btn-primary" type="submit">Guardar datos y verificación</button>
             </form>
           </div>
 

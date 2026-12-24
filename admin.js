@@ -2232,12 +2232,19 @@
     setMessage(postSaleMessage, "Venta eliminada y stock restaurado.", "success");
   }
 
+  let isRedirectingAuthBridge = false;
+
   async function authorizeSession(session, isExplicitLogin = false) {
+    if (isRedirectingAuthBridge) return;
     if (!session) {
       currentRole = null;
       currentUserId = null;
       document.body.classList.remove("employee-session");
       displayLogin();
+      return;
+    }
+    if (!isExplicitLogin && window.CCTVSHOP_SELFIE_GUIDE?.maybeReturnFromAuthBridge(session)) {
+      isRedirectingAuthBridge = true;
       return;
     }
     const { data: adminData, error: adminError } = await supabaseClient.from("admin_users")
@@ -2310,6 +2317,7 @@
 
   loginForm.addEventListener("submit", async (event) => {
     event.preventDefault();
+    window.CCTVSHOP_SELFIE_GUIDE?.clearAuthBridgeReturn();
     loginButton.disabled = true;
     setMessage(loginMessage, "Verificando acceso…");
     const formData = new FormData(loginForm);
@@ -2336,6 +2344,7 @@
       emailEl?.focus();
       return;
     }
+    window.CCTVSHOP_SELFIE_GUIDE?.clearAuthBridgeReturn();
     const { error } = await supabaseClient.auth.resetPasswordForEmail(email, {
       redirectTo: `${window.location.origin}${window.location.pathname}`
     });
@@ -2348,6 +2357,7 @@
 
   document.querySelectorAll("[data-oauth-provider]").forEach((button) => {
     button.addEventListener("click", async () => {
+      window.CCTVSHOP_SELFIE_GUIDE?.clearAuthBridgeReturn();
       const { error } = await supabaseClient.auth.signInWithOAuth({
         provider: button.dataset.oauthProvider,
         options: { redirectTo: `${window.location.origin}${window.location.pathname}` }
@@ -3315,6 +3325,7 @@
 
   supabaseClient = window.supabase.createClient(config.url, config.anonKey);
   window.CCTVSHOP_SUPABASE_CLIENT = supabaseClient;
+  window.CCTVSHOP_SELFIE_GUIDE?.bindRecoveryWatcher(supabaseClient);
   fetch(`${config.url}/auth/v1/settings`, { headers: { apikey: config.anonKey } })
     .then((r) => (r.ok ? r.json() : null))
     .then((settings) => {

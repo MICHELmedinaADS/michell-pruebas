@@ -112,10 +112,26 @@
   const submitButton = document.getElementById("accountSubmitButton");
   const signUpButton = document.getElementById("signUpButton");
   const oauthButtons = document.querySelectorAll("[data-oauth-provider]");
+  const kycForm = document.getElementById("accountKycForm");
+  const kycEditToggleBtn = document.getElementById("kycEditToggleBtn");
+  const kycName = document.getElementById("kycName");
+  const kycPhone = document.getElementById("kycPhone");
+  const kycCedula = document.getElementById("kycCedula");
+  const kycAddress = document.getElementById("kycAddress");
+  const kycCedulaFile = document.getElementById("kycCedulaFile");
+  const kycCedulaPreview = document.getElementById("kycCedulaPreview");
+  const kycCedulaStatus = document.getElementById("kycCedulaStatus");
+  const kycSelfieFile = document.getElementById("kycSelfieFile");
+  const kycSelfieGuideBtn = document.getElementById("kycSelfieGuideBtn");
+  const kycSelfiePreview = document.getElementById("kycSelfiePreview");
+  const kycSelfieStatus = document.getElementById("kycSelfieStatus");
+  const kycSaveBtn = document.getElementById("kycSaveBtn");
   let supabaseClient;
   let isRegistration = false;
   let handledUserId = null;
+  let activeUser = null;
   let capturedSelfieFile = null;
+  let capturedKycSelfieFile = null;
 
   function setAuthMessage(text, kind = "") {
     if (accountMessage) {
@@ -144,6 +160,26 @@
   }
   bindPreview(cedulaFileInput, cedulaPreview);
   bindPreview(selfieFileInput, selfiePreview, (f) => { if (f) capturedSelfieFile = f; });
+  bindPreview(kycCedulaFile, kycCedulaPreview);
+  bindPreview(kycSelfieFile, kycSelfiePreview, (f) => { if (f) capturedKycSelfieFile = f; });
+
+  kycSelfieGuideBtn?.addEventListener("click", () => {
+    window.CCTVSHOP_SELFIE_GUIDE?.openSelfieGuide({
+      onCapture: (file, dataUrl) => {
+        capturedKycSelfieFile = file;
+        if (kycSelfiePreview) {
+          kycSelfiePreview.src = dataUrl;
+          kycSelfiePreview.hidden = false;
+        }
+        setAuthMessage("Selfie capturada. Pulsa «Guardar registro y verificación».", "success");
+      }
+    });
+  });
+
+  kycEditToggleBtn?.addEventListener("click", () => {
+    if (!kycForm) return;
+    kycForm.hidden = !kycForm.hidden;
+  });
 
   selfieGuideBtn?.addEventListener("click", () => {
     window.CCTVSHOP_SELFIE_GUIDE?.openSelfieGuide({
@@ -181,7 +217,7 @@
 
     const { data: profile, error: profileError } = await supabaseClient
       .from("profiles")
-      .select("role, full_name, phone, address, cedula, rif")
+      .select("role, full_name, phone, address, cedula, rif, cedula_photo_path, selfie_path")
       .eq("user_id", user.id)
       .maybeSingle();
     if (profileError) throw new Error(`No se pudo cargar el perfil: ${profileError.message}`);
@@ -191,12 +227,14 @@
         user_id: user.id,
         full_name: (metadata.full_name || metadata.name || user.email || "Usuario").trim(),
         phone: (metadata.phone || "").trim() || null,
+        cedula: (metadata.cedula || "").trim() || null,
+        address: (metadata.address || "").trim() || null,
         role: "cliente"
       };
       const { data: created, error: createErr } = await supabaseClient
         .from("profiles")
         .upsert(fallbackProfile, { onConflict: "user_id" })
-        .select("role, full_name, phone, address, cedula, rif")
+        .select("role, full_name, phone, address, cedula, rif, cedula_photo_path, selfie_path")
         .single();
       if (createErr) throw new Error(`No se pudo crear el perfil vinculado a esta cuenta: ${createErr.message}`);
       return { role: created.role || "cliente", profile: created };
@@ -216,20 +254,47 @@
     const { data, error } = await supabaseClient.from("profiles")
       .update(update)
       .eq("user_id", user.id)
-      .select("role, full_name, phone, address, cedula, rif")
+      .select("role, full_name, phone, address, cedula, rif, cedula_photo_path, selfie_path")
       .single();
     if (error) throw new Error(`No se pudieron guardar los datos del perfil: ${error.message}`);
     return data;
   }
 
+  function populateKycForm(user, role, profile) {
+    if (!kycForm) return false;
+    const isStaff = role === "admin" || role === "employee";
+    if (isStaff) {
+      kycForm.hidden = true;
+      if (kycEditToggleBtn) kycEditToggleBtn.hidden = true;
+      window.CCTVSHOP_NEEDS_KYC = false;
+      return false;
+    }
+    const p = profile || {};
+    if (kycName) kycName.value = p.full_name || user.user_metadata?.full_name || user.user_metadata?.name || "";
+    if (kycPhone) kycPhone.value = p.phone || "";
+    if (kycCedula) kycCedula.value = p.cedula || "";
+    if (kycAddress) kycAddress.value = p.address || "";
+    if (kycCedulaStatus) kycCedulaStatus.hidden = !p.cedula_photo_path;
+    if (kycSelfieStatus) kycSelfieStatus.hidden = !p.selfie_path;
+
+    const needsKyc = !p.phone || !p.cedula || !p.address || !p.cedula_photo_path || !p.selfie_path;
+    window.CCTVSHOP_NEEDS_KYC = needsKyc;
+    kycForm.hidden = !needsKyc;
+    if (kycEditToggleBtn) kycEditToggleBtn.hidden = needsKyc;
+    return needsKyc;
+  }
+
   async function handleSignedInUser(user) {
     if (!user || handledUserId === user.id) return;
     handledUserId = user.id;
+    activeUser = user;
     try {
       let { role, profile } = await getUserRole(user);
       if (profile) profile = await syncProfile(user, profile);
+      const needsKyc = populateKycForm(user, role, profile);
+      const justReturnedFromOAuth = window.CCTVSHOP_SELFIE_GUIDE?.consumeJustCompletedOAuth() || false;
       window.CCTVSHOP_CURRENT_ROLE = role;
-      window.dispatchEvent(new CustomEvent("cctvshop:role", { detail: { role, userId: user.id } }));
+      window.dispatchEvent(new CustomEvent("cctvshop:role", { detail: { role, userId: user.id, needsKyc, justReturnedFromOAuth } }));
       const roleNames = { admin: "Administrador", employee: "Empleado", vendedor: "Vendedor", cliente: "Cliente", customer: "Cliente", user: "Cliente" };
       accountStatus.textContent = `Sesión activa: ${user.email || "cuenta de usuario"} · Rol: ${roleNames[role] || role}.`;
       const adminLink = document.getElementById("authGoAdminLink");
@@ -277,6 +342,52 @@
 
   supabaseClient = window.supabase.createClient(config.url, config.anonKey);
   window.CCTVSHOP_SUPABASE_CLIENT = supabaseClient;
+  window.CCTVSHOP_SELFIE_GUIDE?.bindRecoveryWatcher(supabaseClient);
+
+  kycForm?.addEventListener("submit", async (event) => {
+    event.preventDefault();
+    if (!activeUser) return;
+    if (kycSaveBtn) kycSaveBtn.disabled = true;
+    setAuthMessage("Guardando datos y fotos de verificación…");
+    try {
+      const guide = window.CCTVSHOP_SELFIE_GUIDE;
+      const cFile = kycCedulaFile?.files?.[0] || null;
+      const sFile = capturedKycSelfieFile || kycSelfieFile?.files?.[0] || null;
+      const [cedulaPath, selfiePath] = await Promise.all([
+        guide?.uploadCustomerDoc ? guide.uploadCustomerDoc(supabaseClient, activeUser.id, cFile, "cedula") : null,
+        guide?.uploadCustomerDoc ? guide.uploadCustomerDoc(supabaseClient, activeUser.id, sFile, "selfie") : null
+      ]);
+      const payload = {
+        user_id: activeUser.id,
+        full_name: kycName.value.trim(),
+        phone: kycPhone.value.trim(),
+        cedula: kycCedula.value.trim(),
+        address: kycAddress.value.trim()
+      };
+      if (cedulaPath) payload.cedula_photo_path = cedulaPath;
+      if (selfiePath) payload.selfie_path = selfiePath;
+      const { data: updated, error } = await supabaseClient
+        .from("profiles")
+        .upsert(payload, { onConflict: "user_id" })
+        .select("role, full_name, phone, address, cedula, rif, cedula_photo_path, selfie_path")
+        .single();
+      if (error) throw error;
+      populateKycForm(activeUser, updated.role || "cliente", updated);
+      const bName = document.getElementById("buyerName");
+      const bPhone = document.getElementById("buyerPhone");
+      const bCed = document.getElementById("buyerCedula");
+      const bAddr = document.getElementById("buyerAddress");
+      if (bName) bName.value = updated.full_name || "";
+      if (bPhone) bPhone.value = updated.phone || "";
+      if (bCed) bCed.value = updated.cedula || "";
+      if (bAddr) bAddr.value = updated.address || "";
+      setAuthMessage("¡Datos y verificación guardados correctamente!", "success");
+    } catch (err) {
+      setAuthMessage(`No se pudo guardar la verificación: ${err.message}`, "error");
+    } finally {
+      if (kycSaveBtn) kycSaveBtn.disabled = false;
+    }
+  });
 
   fetch(`${config.url}/auth/v1/settings`, { headers: { apikey: config.anonKey } })
     .then((r) => (r.ok ? r.json() : null))
@@ -304,11 +415,12 @@
         const address = addressInput?.value.trim() || "";
         const cedulaFile = cedulaFileInput?.files?.[0] || null;
         const selfieFile = capturedSelfieFile || selfieFileInput?.files?.[0] || null;
+        const bridgeUrl = window.CCTVSHOP_SELFIE_GUIDE?.prepareAuthBridgeRedirect() || `${window.location.origin}${window.location.pathname}`;
         const { data, error } = await supabaseClient.auth.signUp({
           email,
           password,
           options: {
-            emailRedirectTo: `${window.location.origin}${window.location.pathname}`,
+            emailRedirectTo: bridgeUrl,
             data: { full_name: fullName, phone, cedula, address }
           }
         });
@@ -366,8 +478,9 @@
       return;
     }
     forgotPasswordBtn.disabled = true;
+    const bridgeUrl = window.CCTVSHOP_SELFIE_GUIDE?.prepareAuthBridgeRedirect() || `${window.location.origin}${window.location.pathname}`;
     const { error } = await supabaseClient.auth.resetPasswordForEmail(email, {
-      redirectTo: `${window.location.origin}${window.location.pathname}`
+      redirectTo: bridgeUrl
     });
     forgotPasswordBtn.disabled = false;
     if (error) {
@@ -381,9 +494,10 @@
     button.addEventListener("click", async () => {
       button.disabled = true;
       const provider = button.dataset.oauthProvider;
+      const bridgeUrl = window.CCTVSHOP_SELFIE_GUIDE?.prepareAuthBridgeRedirect() || `${window.location.origin}${window.location.pathname}`;
       const { error } = await supabaseClient.auth.signInWithOAuth({
         provider,
-        options: { redirectTo: `${window.location.origin}${window.location.pathname}` }
+        options: { redirectTo: bridgeUrl }
       });
       if (error) {
         button.disabled = false;
@@ -401,6 +515,9 @@
       setAuthMessage(`No se pudo cerrar sesión: ${error.message}`, "error");
       return;
     }
+    activeUser = null;
+    if (kycForm) kycForm.hidden = true;
+    if (kycEditToggleBtn) kycEditToggleBtn.hidden = true;
     accountForm.hidden = false;
     accountStatus.textContent = "Inicia sesión o crea una cuenta para continuar con la compra.";
     setAuthMessage("Sesión cerrada.", "success");
@@ -409,7 +526,11 @@
   supabaseClient.auth.onAuthStateChange((event, session) => {
     if (event === "SIGNED_OUT") {
       handledUserId = null;
+      activeUser = null;
       window.CCTVSHOP_CURRENT_ROLE = null;
+      window.CCTVSHOP_NEEDS_KYC = false;
+      if (kycForm) kycForm.hidden = true;
+      if (kycEditToggleBtn) kycEditToggleBtn.hidden = true;
       const adminLink = document.getElementById("authGoAdminLink");
       if (adminLink) adminLink.hidden = true;
       window.dispatchEvent(new CustomEvent("cctvshop:role", { detail: { role: null } }));
