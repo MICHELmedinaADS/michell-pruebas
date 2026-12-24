@@ -57,6 +57,7 @@
             <button class="nav-item" type="button" data-view="integrations"><span class="nav-icon" aria-hidden="true"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M9 3v4"/><path d="M15 3v4"/><path d="M7 7h10v4a5 5 0 0 1-10 0V7z"/><path d="M12 16v5"/></svg></span>Mis Integraciones</button>
             <button class="nav-item" type="button" data-view="users"><span class="nav-icon" aria-hidden="true"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><circle cx="9" cy="8" r="3"/><path d="M3 19v-1a4 4 0 0 1 4-4h4"/><circle cx="17" cy="16" r="2.2"/><path d="M17 12.2v1M17 18.8v1M13.2 16h1M19.8 16h1"/></svg></span>Mis Usuarios</button>
             <button class="nav-item" type="button" data-view="devices"><span class="nav-icon" aria-hidden="true"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><rect x="3" y="5" width="13" height="10" rx="2"/><rect x="14" y="10" width="7" height="10" rx="1.5"/></svg></span>Dispositivos Confiables</button>
+            <a class="nav-item nav-item-home" href="index.html"><span class="nav-icon" aria-hidden="true"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M3 10.5 12 3l9 7.5"/><path d="M5 9.5V20a1 1 0 0 0 1 1h4v-6h4v6h4a1 1 0 0 0 1-1V9.5"/></svg></span>Volver a Inicio</a>
           </nav>
           <button id="pluginsQuickOpen" class="plugins-quick-open" type="button" aria-controls="pluginsDrawer" aria-expanded="false">
             <span class="plugins-quick-icon" aria-hidden="true">⌘</span>
@@ -65,7 +66,6 @@
           </button>
           <div class="sidebar-bottom">
             <div class="sidebar-help"><span aria-hidden="true">?</span><div><strong>¿Necesitas ayuda?</strong><small>Revisa la guía de configuración</small></div></div>
-            <a class="button button-secondary logout-button" href="index.html" style="margin-bottom:8px;text-decoration:none;">← Ir a Inicio (Tienda)</a>
             <button id="logoutButton" class="button button-secondary logout-button" type="button" hidden>Cerrar sesión</button>
           </div>
         </aside>
@@ -636,7 +636,10 @@
         </aside>
         <aside id="postSaleDrawer" class="post-sale-drawer" aria-labelledby="postSaleTitle" aria-hidden="true">
           <div class="post-sale-header"><div><p class="eyebrow">SEGUIMIENTO COMERCIAL</p><h2 id="postSaleTitle">Postventa y ventas</h2></div><button id="postSaleClose" class="drawer-close" type="button" aria-label="Cerrar panel postventa">×</button></div>
-          <button id="drawerLogoutButton" class="button button-secondary drawer-logout" type="button">Cerrar sesión</button>
+          <div class="drawer-top-actions">
+            <a class="button button-secondary" href="index.html">← Ir a Inicio</a>
+            <button id="drawerLogoutButton" class="button button-secondary drawer-logout" type="button">Cerrar sesión</button>
+          </div>
           <p id="postSaleMessage" class="message" role="status" aria-live="polite"></p>
           <div class="post-sale-summary"><article><span>Ventas</span><strong id="saleCount">0</strong></article><article><span>Ingresos</span><strong id="saleRevenue">$0.00</strong></article><article><span>Ganancia</span><strong id="saleProfit">$0.00</strong></article></div>
           <details class="sale-form-disclosure" open><summary>Registrar una venta</summary>

@@ -69,8 +69,10 @@ h2 { margin-bottom: 16px; font-size: 18px; font-weight: 750; letter-spacing: -.0
   text-align: left;
   font-size: 13px;
   font-weight: 650;
+  text-decoration: none;
   transition: color .16s ease, background .16s ease;
 }
+.nav-item-home { margin-top: 6px; padding-top: 6px; border-top: 1px solid #f0f1f4; }
 .nav-item:hover { background: #f8f2f3; color: var(--accent); }
 .nav-item.is-active { background: var(--accent); color: #fff; }
 .nav-icon { width: 32px; height: 32px; flex: 0 0 32px; display: grid; place-items: center; border-radius: 9px; background: var(--accent); color: #fff; box-shadow: 0 2px 6px rgba(143,13,22,.22); transition: background .16s ease, color .16s ease; }
@@ -557,6 +559,8 @@ td { color: #444555; line-height: 1.45; }
 .post-sale-drawer.is-open { transform: translateX(0); }
 .post-sale-header { display: flex; align-items: flex-start; justify-content: space-between; gap: 16px; }
 .post-sale-header h2 { margin: 0; font-size: 19px; }
+.drawer-top-actions { display: flex; flex-wrap: wrap; gap: 8px; margin-top: 12px; }
+.drawer-top-actions .button { margin-top: 0; text-decoration: none; flex: 1 1 130px; }
 .drawer-logout { margin-top: 12px; }
 .drawer-close { width: 37px; height: 37px; flex: 0 0 auto; border: 1px solid var(--line); border-radius: 50%; background: #fff; color: #555665; font-size: 23px; }
 .post-sale-summary { display: grid; grid-template-columns: repeat(3, minmax(0, 1fr)); gap: 8px; margin: 15px 0; }
