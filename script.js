@@ -94,10 +94,19 @@
   if (!accountForm) return;
 
   const accountMessage = document.getElementById("shopMessage");
+  const authModalMessage = document.getElementById("authModalMessage");
   const accountStatus = document.getElementById("accountStatus");
   const registrationFields = document.getElementById("accountRegistrationFields");
   const nameInput = document.getElementById("accountName");
   const phoneInput = document.getElementById("accountPhone");
+  const cedulaInput = document.getElementById("accountCedula");
+  const addressInput = document.getElementById("accountAddress");
+  const cedulaFileInput = document.getElementById("accountCedulaFile");
+  const cedulaPreview = document.getElementById("accountCedulaPreview");
+  const selfieFileInput = document.getElementById("accountSelfieFile");
+  const selfieGuideBtn = document.getElementById("accountSelfieGuideBtn");
+  const selfiePreview = document.getElementById("accountSelfiePreview");
+  const forgotPasswordBtn = document.getElementById("authForgotPasswordBtn");
   const emailInput = document.getElementById("accountEmail");
   const passwordInput = document.getElementById("accountPassword");
   const submitButton = document.getElementById("accountSubmitButton");
@@ -106,17 +115,56 @@
   let supabaseClient;
   let isRegistration = false;
   let handledUserId = null;
+  let capturedSelfieFile = null;
 
   function setAuthMessage(text, kind = "") {
-    accountMessage.textContent = text;
-    accountMessage.className = `shop-message${kind ? ` ${kind}` : ""}`;
+    if (accountMessage) {
+      accountMessage.textContent = text;
+      accountMessage.className = `shop-message${kind ? ` ${kind}` : ""}`;
+    }
+    if (authModalMessage) {
+      authModalMessage.textContent = text;
+      authModalMessage.className = `auth-modal-message${kind ? ` ${kind}` : ""}`;
+      authModalMessage.hidden = !text;
+    }
   }
+
+  function bindPreview(inputEl, imgEl, onSelect) {
+    inputEl?.addEventListener("change", () => {
+      const f = inputEl.files?.[0] || null;
+      if (typeof onSelect === "function") onSelect(f);
+      if (f && imgEl) {
+        const reader = new FileReader();
+        reader.onload = () => { imgEl.src = String(reader.result || ""); imgEl.hidden = false; };
+        reader.readAsDataURL(f);
+      } else if (imgEl) {
+        imgEl.hidden = true;
+      }
+    });
+  }
+  bindPreview(cedulaFileInput, cedulaPreview);
+  bindPreview(selfieFileInput, selfiePreview, (f) => { if (f) capturedSelfieFile = f; });
+
+  selfieGuideBtn?.addEventListener("click", () => {
+    window.CCTVSHOP_SELFIE_GUIDE?.openSelfieGuide({
+      onCapture: (file, dataUrl) => {
+        capturedSelfieFile = file;
+        if (selfiePreview) {
+          selfiePreview.src = dataUrl;
+          selfiePreview.hidden = false;
+        }
+        setAuthMessage("Selfie capturada correctamente.", "success");
+      }
+    });
+  });
 
   function setRegistrationMode(enabled) {
     isRegistration = enabled;
     registrationFields.hidden = !enabled;
     nameInput.required = enabled;
     phoneInput.required = enabled;
+    if (cedulaInput) cedulaInput.required = enabled;
+    if (addressInput) addressInput.required = enabled;
     submitButton.textContent = enabled ? "Crear cuenta" : "Iniciar sesión";
     signUpButton.textContent = enabled ? "Ya tengo cuenta" : "Crear cuenta";
     passwordInput.autocomplete = enabled ? "new-password" : "current-password";
@@ -252,22 +300,50 @@
       if (isRegistration) {
         const fullName = nameInput.value.trim();
         const phone = phoneInput.value.trim();
+        const cedula = cedulaInput?.value.trim() || "";
+        const address = addressInput?.value.trim() || "";
+        const cedulaFile = cedulaFileInput?.files?.[0] || null;
+        const selfieFile = capturedSelfieFile || selfieFileInput?.files?.[0] || null;
         const { data, error } = await supabaseClient.auth.signUp({
           email,
           password,
-          options: { data: { full_name: fullName, phone } }
+          options: {
+            emailRedirectTo: `${window.location.origin}${window.location.pathname}`,
+            data: { full_name: fullName, phone, cedula, address }
+          }
         });
         if (error) throw error;
         if (data.user && Array.isArray(data.user.identities) && data.user.identities.length === 0) {
           setAuthMessage("Este correo ya está registrado. Inicia sesión con tu contraseña o usa Google.", "error");
         } else if (data.session && data.user) {
+          const guide = window.CCTVSHOP_SELFIE_GUIDE;
+          const [cedulaPath, selfiePath] = await Promise.all([
+            guide?.uploadCustomerDoc ? guide.uploadCustomerDoc(supabaseClient, data.user.id, cedulaFile, "cedula") : null,
+            guide?.uploadCustomerDoc ? guide.uploadCustomerDoc(supabaseClient, data.user.id, selfieFile, "selfie") : null
+          ]);
+          const profPayload = {
+            user_id: data.user.id,
+            full_name: fullName,
+            phone,
+            cedula: cedula || null,
+            address: address || null,
+            role: "cliente"
+          };
+          if (cedulaPath) profPayload.cedula_photo_path = cedulaPath;
+          if (selfiePath) profPayload.selfie_path = selfiePath;
+          await supabaseClient.from("profiles").upsert(profPayload, { onConflict: "user_id" });
           await handleSignedInUser(data.user);
         } else {
-          setAuthMessage("Cuenta creada. Confirma tu correo para activar el perfil e iniciar sesión.", "success");
+          setAuthMessage("Cuenta creada. Revisa tu correo para confirmarla e iniciar sesión.", "success");
         }
       } else {
         const { data, error } = await supabaseClient.auth.signInWithPassword({ email, password });
-        if (error) throw error;
+        if (error) {
+          if (/invalid login credentials/i.test(error.message || "")) {
+            throw new Error("Correo o contraseña incorrectos. Si creaste esta cuenta con Google, entra con Google o pulsa «¿Olvidaste o aún no tienes contraseña?».");
+          }
+          throw error;
+        }
         if (data.user) await handleSignedInUser(data.user);
       }
     } catch (error) {
@@ -280,6 +356,25 @@
   signUpButton.addEventListener("click", () => {
     setRegistrationMode(!isRegistration);
     setAuthMessage("");
+  });
+
+  forgotPasswordBtn?.addEventListener("click", async () => {
+    const email = emailInput.value.trim();
+    if (!email) {
+      setAuthMessage("Escribe tu correo electrónico arriba para enviarte el enlace.", "error");
+      emailInput.focus();
+      return;
+    }
+    forgotPasswordBtn.disabled = true;
+    const { error } = await supabaseClient.auth.resetPasswordForEmail(email, {
+      redirectTo: `${window.location.origin}${window.location.pathname}`
+    });
+    forgotPasswordBtn.disabled = false;
+    if (error) {
+      setAuthMessage(`No se pudo enviar el enlace: ${error.message}`, "error");
+      return;
+    }
+    setAuthMessage("Te enviamos un enlace a tu correo para crear o restablecer tu contraseña.", "success");
   });
 
   oauthButtons.forEach((button) => {

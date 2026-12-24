@@ -34,6 +34,7 @@
     <link rel="stylesheet" href="app.css" />
     <script src="https://cdn.jsdelivr.net/npm/@supabase/supabase-js@2"></script>
     <script src="supabase-config.js"></script>
+    <script src="selfie-guide.js" defer></script>
     <script src="app.js" defer></script>
     <script src="session-timeout.js" defer></script>
   </head>
@@ -273,8 +274,35 @@
               <div id="appSignupFields" class="form-stack" hidden>
                 <label for="appRegName">Nombre completo</label>
                 <input id="appRegName" type="text" maxlength="120" autocomplete="name" placeholder="Tu nombre y apellido" />
-                <label for="appRegPhone">Teléfono / WhatsApp</label>
-                <input id="appRegPhone" type="tel" maxlength="40" autocomplete="tel" placeholder="Ej. 0412-0000000" />
+                <div class="grid-two">
+                  <div>
+                    <label for="appRegPhone">Teléfono / WhatsApp</label>
+                    <input id="appRegPhone" type="tel" maxlength="40" autocomplete="tel" placeholder="Ej. 0412-0000000" />
+                  </div>
+                  <div>
+                    <label for="appRegCedula">Cédula</label>
+                    <input id="appRegCedula" type="text" maxlength="30" placeholder="Ej. V-12345678" />
+                  </div>
+                </div>
+                <label for="appRegAddress">Dirección</label>
+                <input id="appRegAddress" type="text" maxlength="300" autocomplete="street-address" placeholder="Ciudad, sector o dirección" />
+
+                <div class="kyc-box">
+                  <label for="appRegCedulaFile">Foto de la cédula</label>
+                  <div class="kyc-row-actions">
+                    <input id="appRegCedulaFile" type="file" accept="image/*" capture="environment" />
+                    <img id="appRegCedulaPreview" class="kyc-preview" alt="Vista previa de cédula" hidden />
+                  </div>
+                </div>
+
+                <div class="kyc-box">
+                  <label for="appRegSelfieFile">Selfie de verificación (subir o guía en vivo)</label>
+                  <div class="kyc-row-actions">
+                    <button id="appRegSelfieGuideBtn" class="kyc-guide-btn" type="button">📷 Selfie guiada (Quieto / Derecha / Izquierda)</button>
+                    <input id="appRegSelfieFile" type="file" accept="image/*" capture="user" />
+                    <img id="appRegSelfiePreview" class="kyc-preview" alt="Vista previa de selfie" hidden />
+                  </div>
+                </div>
               </div>
 
               <label for="appAuthEmail">Correo electrónico</label>
@@ -282,6 +310,8 @@
 
               <label for="appAuthPassword">Contraseña</label>
               <input id="appAuthPassword" type="password" minlength="8" autocomplete="current-password" placeholder="Mínimo 8 caracteres" required />
+
+              <button id="appForgotPasswordBtn" class="auth-forgot-btn" type="button">¿Olvidaste o aún no tienes contraseña? Recibir enlace</button>
 
               <button id="appAuthSubmitBtn" class="btn btn-primary btn-block" type="submit">Iniciar sesión</button>
             </form>

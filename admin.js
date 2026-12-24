@@ -2319,10 +2319,31 @@
     });
     loginButton.disabled = false;
     if (error) {
-      setMessage(loginMessage, `No se pudo iniciar sesión: ${error.message}`, "error");
+      const msg = /invalid login credentials/i.test(error.message || "")
+        ? "Correo o contraseña incorrectos. Si esta cuenta usa Google, entra con Google o pulsa «¿Olvidaste o aún no tienes contraseña?»."
+        : `No se pudo iniciar sesión: ${error.message}`;
+      setMessage(loginMessage, msg, "error");
       return;
     }
     await authorizeSession(data.session, true);
+  });
+
+  document.getElementById("adminForgotPasswordBtn")?.addEventListener("click", async () => {
+    const emailEl = document.getElementById("email");
+    const email = emailEl?.value.trim() || "";
+    if (!email) {
+      setMessage(loginMessage, "Escribe tu correo arriba para enviarte el enlace.", "error");
+      emailEl?.focus();
+      return;
+    }
+    const { error } = await supabaseClient.auth.resetPasswordForEmail(email, {
+      redirectTo: `${window.location.origin}${window.location.pathname}`
+    });
+    if (error) {
+      setMessage(loginMessage, `No se pudo enviar el enlace: ${error.message}`, "error");
+      return;
+    }
+    setMessage(loginMessage, "Te enviamos un enlace a tu correo para crear o restablecer tu contraseña.", "success");
   });
 
   document.querySelectorAll("[data-oauth-provider]").forEach((button) => {

@@ -42,6 +42,7 @@
     <link rel="stylesheet" href="styles.css" />
     <script src="https://cdn.jsdelivr.net/npm/@supabase/supabase-js@2"></script>
     <script src="supabase-config.js"></script>
+    <script src="selfie-guide.js" defer></script>
     <script src="script.js" defer></script>
     <script src="store.js" defer></script>
     <script src="pwa.js" defer></script>
@@ -427,13 +428,41 @@
         <div id="accountRegistrationFields" class="auth-reg-fields" hidden>
           <label for="accountName">Nombre completo</label>
           <input id="accountName" name="full_name" type="text" maxlength="120" autocomplete="name" placeholder="Tu nombre y apellido" />
-          <label for="accountPhone">Teléfono</label>
-          <input id="accountPhone" name="phone" type="tel" maxlength="40" autocomplete="tel" placeholder="Ej. 0412-0000000" />
+          <div class="form-two">
+            <div>
+              <label for="accountPhone">Teléfono / WhatsApp</label>
+              <input id="accountPhone" name="phone" type="tel" maxlength="40" autocomplete="tel" placeholder="Ej. 0412-0000000" />
+            </div>
+            <div>
+              <label for="accountCedula">Cédula</label>
+              <input id="accountCedula" name="cedula" type="text" maxlength="30" placeholder="Ej. V-12345678" />
+            </div>
+          </div>
+          <label for="accountAddress">Dirección</label>
+          <input id="accountAddress" name="address" type="text" maxlength="300" autocomplete="street-address" placeholder="Ciudad, sector o dirección" />
+
+          <div class="kyc-box">
+            <label for="accountCedulaFile">Foto de la cédula</label>
+            <div class="kyc-row-actions">
+              <input id="accountCedulaFile" type="file" accept="image/*" capture="environment" />
+              <img id="accountCedulaPreview" class="kyc-preview" alt="Vista previa de cédula" hidden />
+            </div>
+          </div>
+
+          <div class="kyc-box">
+            <label for="accountSelfieFile">Selfie de verificación (subir o guía en vivo)</label>
+            <div class="kyc-row-actions">
+              <button id="accountSelfieGuideBtn" class="kyc-guide-btn" type="button">📷 Selfie guiada (Quieto / Derecha / Izquierda)</button>
+              <input id="accountSelfieFile" type="file" accept="image/*" capture="user" />
+              <img id="accountSelfiePreview" class="kyc-preview" alt="Vista previa de selfie" hidden />
+            </div>
+          </div>
         </div>
         <label for="accountEmail">Correo electrónico</label>
         <input id="accountEmail" name="email" type="email" autocomplete="email" placeholder="tu@correo.com" required />
         <label for="accountPassword">Contraseña</label>
         <input id="accountPassword" name="password" type="password" autocomplete="current-password" minlength="8" placeholder="Mínimo 8 caracteres" required />
+        <button id="authForgotPasswordBtn" class="auth-forgot-btn" type="button">¿Olvidaste o aún no tienes contraseña? Recibir enlace</button>
         <div class="auth-buttons">
           <button id="accountSubmitButton" class="button button-primary" type="submit">Iniciar sesión</button>
           <button id="signUpButton" class="button button-hairline" type="button">Crear cuenta</button>

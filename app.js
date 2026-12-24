@@ -879,6 +879,8 @@
   });
 
   // Auth & Profile Synchronization
+  let capturedAppSelfieFile = null;
+
   function setAuthMode(signup) {
     isSignupMode = signup;
     document.getElementById("appModeLoginBtn")?.classList.toggle("is-active", !signup);
@@ -887,11 +889,68 @@
     if (fields) fields.hidden = !signup;
     const regName = document.getElementById("appRegName");
     const regPhone = document.getElementById("appRegPhone");
+    const regCedula = document.getElementById("appRegCedula");
+    const regAddress = document.getElementById("appRegAddress");
     if (regName) regName.required = signup;
     if (regPhone) regPhone.required = signup;
+    if (regCedula) regCedula.required = signup;
+    if (regAddress) regAddress.required = signup;
     const sub = document.getElementById("appAuthSubmitBtn");
     if (sub) sub.textContent = signup ? "Crear cuenta sincronizada" : "Iniciar sesión";
   }
+
+  document.getElementById("appRegCedulaFile")?.addEventListener("change", (e) => {
+    const f = e.target.files?.[0];
+    const img = document.getElementById("appRegCedulaPreview");
+    if (f && img) {
+      const r = new FileReader();
+      r.onload = () => { img.src = String(r.result || ""); img.hidden = false; };
+      r.readAsDataURL(f);
+    } else if (img) img.hidden = true;
+  });
+
+  document.getElementById("appRegSelfieFile")?.addEventListener("change", (e) => {
+    const f = e.target.files?.[0] || null;
+    if (f) capturedAppSelfieFile = f;
+    const img = document.getElementById("appRegSelfiePreview");
+    if (f && img) {
+      const r = new FileReader();
+      r.onload = () => { img.src = String(r.result || ""); img.hidden = false; };
+      r.readAsDataURL(f);
+    } else if (img) img.hidden = true;
+  });
+
+  document.getElementById("appRegSelfieGuideBtn")?.addEventListener("click", () => {
+    window.CCTVSHOP_SELFIE_GUIDE?.openSelfieGuide({
+      onCapture: (file, dataUrl) => {
+        capturedAppSelfieFile = file;
+        const img = document.getElementById("appRegSelfiePreview");
+        if (img) {
+          img.src = dataUrl;
+          img.hidden = false;
+        }
+        showToast("Selfie capturada correctamente.", "success");
+      }
+    });
+  });
+
+  document.getElementById("appForgotPasswordBtn")?.addEventListener("click", async () => {
+    const emailEl = document.getElementById("appAuthEmail");
+    const email = emailEl?.value.trim() || "";
+    if (!email) {
+      showToast("Escribe tu correo arriba para enviarte el enlace.", "error");
+      emailEl?.focus();
+      return;
+    }
+    const { error } = await supabaseClient.auth.resetPasswordForEmail(email, {
+      redirectTo: `${window.location.origin}${window.location.pathname}`
+    });
+    if (error) {
+      showToast(`No se pudo enviar el enlace: ${error.message}`, "error");
+      return;
+    }
+    showToast("Enlace enviado a tu correo para crear/restablecer contraseña.", "success");
+  });
   document.getElementById("appModeLoginBtn")?.addEventListener("click", () => setAuthMode(false));
   document.getElementById("appModeSignupBtn")?.addEventListener("click", () => setAuthMode(true));
 
@@ -985,15 +1044,38 @@
       if (isSignupMode) {
         const full_name = document.getElementById("appRegName").value.trim();
         const phone = document.getElementById("appRegPhone").value.trim();
+        const cedula = document.getElementById("appRegCedula")?.value.trim() || "";
+        const address = document.getElementById("appRegAddress")?.value.trim() || "";
+        const cedulaFile = document.getElementById("appRegCedulaFile")?.files?.[0] || null;
+        const selfieFile = capturedAppSelfieFile || document.getElementById("appRegSelfieFile")?.files?.[0] || null;
         const { data, error } = await supabaseClient.auth.signUp({
           email,
           password,
-          options: { data: { full_name, phone } }
+          options: {
+            emailRedirectTo: `${window.location.origin}${window.location.pathname}`,
+            data: { full_name, phone, cedula, address }
+          }
         });
         if (error) throw error;
         if (data.user && Array.isArray(data.user.identities) && data.user.identities.length === 0) {
           showToast("Este correo ya está registrado. Inicia sesión o usa Google.", "error");
         } else if (data.user && data.session) {
+          const guide = window.CCTVSHOP_SELFIE_GUIDE;
+          const [cedulaPath, selfiePath] = await Promise.all([
+            guide?.uploadCustomerDoc ? guide.uploadCustomerDoc(supabaseClient, data.user.id, cedulaFile, "cedula") : null,
+            guide?.uploadCustomerDoc ? guide.uploadCustomerDoc(supabaseClient, data.user.id, selfieFile, "selfie") : null
+          ]);
+          const profPayload = {
+            user_id: data.user.id,
+            full_name,
+            phone,
+            cedula: cedula || null,
+            address: address || null,
+            role: "cliente"
+          };
+          if (cedulaPath) profPayload.cedula_photo_path = cedulaPath;
+          if (selfiePath) profPayload.selfie_path = selfiePath;
+          await supabaseClient.from("profiles").upsert(profPayload, { onConflict: "user_id" });
           await syncSessionUser(data.user);
           showToast("Cuenta creada e iniciada.", "success");
         } else {
@@ -1001,7 +1083,12 @@
         }
       } else {
         const { data, error } = await supabaseClient.auth.signInWithPassword({ email, password });
-        if (error) throw error;
+        if (error) {
+          if (/invalid login credentials/i.test(error.message || "")) {
+            throw new Error("Correo o contraseña incorrectos. Si entraste con Google antes, usa Google o «¿Olvidaste o aún no tienes contraseña?».");
+          }
+          throw error;
+        }
         if (data.user) await syncSessionUser(data.user);
         showToast("Sesión iniciada y sincronizada.", "success");
       }
