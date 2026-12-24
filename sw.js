@@ -1,4 +1,4 @@
-const CACHE_NAME = "cctvcomshop-shell-v18";
+const CACHE_NAME = "cctvcomshop-shell-v19";
 const STATIC_ASSETS = [
   "./",
   "./index.html",
@@ -42,6 +42,10 @@ self.addEventListener("fetch", (event) => {
 
   const url = new URL(request.url);
   if (url.origin !== self.location.origin) return;
+  if (/\/(admin\.html|admin\.js|admin\.css|supabase-config\.js|selfie-guide\.js)$/i.test(url.pathname)) {
+    event.respondWith(fetch(request, { cache: "no-store" }));
+    return;
+  }
 
   event.respondWith(
     fetch(request)

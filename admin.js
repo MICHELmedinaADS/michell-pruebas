@@ -1608,11 +1608,20 @@
     card.hidden = false;
   }
 
+  function escapeHtml(val) {
+    return String(val ?? "")
+      .replace(/&/g, "&amp;")
+      .replace(/</g, "&lt;")
+      .replace(/>/g, "&gt;")
+      .replace(/"/g, "&quot;")
+      .replace(/'/g, "&#39;");
+  }
+
   function printDeliveryNote(sale, format = "letter") {
     const isPos = format === "pos";
     const payMeta = parseSalePaymentMeta(sale.notes);
     const trackMeta = parseSaleTrackingMeta(sale.notes);
-    const ref = String(sale.id || "").slice(0, 8).toUpperCase() || "S/N";
+    const ref = escapeHtml(String(sale.id || "").slice(0, 8).toUpperCase() || "S/N");
     const totalUsd = Number(sale.total_usd || 0);
     const delUsd = trackMeta.deliveryCost || 0;
     const grandUsd = totalUsd + delUsd;
@@ -1622,6 +1631,7 @@
       setMessage(postSaleMessage, "Permite ventanas emergentes para imprimir la Nota de Entrega.", "error");
       return;
     }
+    try { win.opener = null; } catch {}
     const bodyWidth = isPos ? "74mm" : "190mm";
     const fontSize = isPos ? "11px" : "13px";
     win.document.write(`<!doctype html><html lang="es"><head><meta charset="utf-8"><title>Nota de Entrega #${ref}</title>
@@ -1638,18 +1648,18 @@
         @media print{.no-print{display:none;}body{padding:0;}}
       </style></head><body>
       <div class="sheet">
-        <div class="hdr"><div><strong>CCTVComShop</strong><br><small>Nota de Entrega · #${ref}</small></div><small>${formatSaleDate(sale.sale_date)}</small></div>
+        <div class="hdr"><div><strong>CCTVComShop</strong><br><small>Nota de Entrega · #${ref}</small></div><small>${escapeHtml(formatSaleDate(sale.sale_date))}</small></div>
         <div class="meta">
-          <p><strong>Cliente:</strong> ${String(sale.customer_name || "Consumidor final").replace(/</g, "&lt;")}</p>
-          <p><strong>Contacto:</strong> ${String(sale.customer_contact || "—").replace(/</g, "&lt;")}</p>
-          <p><strong>Pago:</strong> ${payMeta.currency || "USD"} · ${payMeta.terms || "Contado"}</p>
-          ${trackMeta.label ? `<p><strong>Tracking:</strong> ${trackMeta.label}</p>` : ""}
+          <p><strong>Cliente:</strong> ${escapeHtml(sale.customer_name || "Consumidor final")}</p>
+          <p><strong>Contacto:</strong> ${escapeHtml(sale.customer_contact || "—")}</p>
+          <p><strong>Pago:</strong> ${escapeHtml(payMeta.currency || "USD")} · ${escapeHtml(payMeta.terms || "Contado")}</p>
+          ${trackMeta.label ? `<p><strong>Tracking:</strong> ${escapeHtml(trackMeta.label)}</p>` : ""}
         </div>
         <table><thead><tr><th>Producto</th><th>Cant.</th><th>Precio</th></tr></thead>
-          <tbody><tr><td>${String(sale.product_name || "Producto").replace(/</g, "&lt;")}</td><td>${sale.quantity}</td><td>${formatUsd(totalUsd)}</td></tr></tbody>
+          <tbody><tr><td>${escapeHtml(sale.product_name || "Producto")}</td><td>${escapeHtml(sale.quantity)}</td><td>${escapeHtml(formatUsd(totalUsd))}</td></tr></tbody>
         </table>
-        ${delUsd > 0 ? `<p class="tot" style="font-size:12px;">Delivery: ${formatUsd(delUsd)}</p>` : ""}
-        <p class="tot">Total USD: ${formatUsd(grandUsd)}<br><small style="font-weight:400;">Total Bs (BCV): ${bsTotal}</small></p>
+        ${delUsd > 0 ? `<p class="tot" style="font-size:12px;">Delivery: ${escapeHtml(formatUsd(delUsd))}</p>` : ""}
+        <p class="tot">Total USD: ${escapeHtml(formatUsd(grandUsd))}<br><small style="font-weight:400;">Total Bs (BCV): ${escapeHtml(bsTotal)}</small></p>
         <div class="sig">Firma conforme / Recibido</div>
         <button class="no-print" onclick="window.print()" style="margin-top:16px;width:100%;padding:10px;background:#8f0d16;color:#fff;border:0;border-radius:8px;cursor:pointer;font-weight:700;">Imprimir ${isPos ? "Ticket POS" : "Nota Carta"}</button>
       </div>
