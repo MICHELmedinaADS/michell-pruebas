@@ -385,15 +385,20 @@ textarea { min-height: 80px; resize: vertical; }
 .detail-info { display: flex; flex-direction: column; gap: 12px; }
 .detail-category-pill { align-self: flex-start; border-radius: 999px; background: var(--accent-soft); padding: 5px 11px; color: var(--accent); font-size: 10px; font-weight: 780; letter-spacing: .05em; text-transform: uppercase; }
 .detail-info h2 { margin: 0; font-size: clamp(22px, 2.6vw, 28px); line-height: 1.2; }
-.detail-price-box { border: 1px solid #ececf1; border-radius: 14px; background: #fafafd; padding: 14px 16px; display: flex; flex-direction: column; gap: 6px; }
-.detail-price-dual { display: grid; grid-template-columns: repeat(2, minmax(0, 1fr)); gap: 12px; align-items: start; }
-.detail-price-col { display: grid; gap: 3px; min-width: 0; }
-.detail-promo-col { border-left: 1px solid #e2e4ec; padding-left: 12px; }
-.detail-promo-value { font-size: 22px; font-weight: 820; letter-spacing: -.03em; color: var(--success); }
+.detail-price-box { display: flex; flex-direction: column; gap: 8px; }
+.detail-price-dual { display: grid; grid-template-columns: repeat(2, minmax(0, 1fr)); gap: 10px; align-items: stretch; }
+.detail-option-card { width: 100%; display: flex; flex-direction: column; align-items: flex-start; gap: 5px; min-width: 0; border: 2px solid #e3e5ee; border-radius: 14px; background: #fafafd; padding: 13px 14px; text-align: left; color: var(--ink); transition: border-color .16s ease, background .16s ease, box-shadow .16s ease; }
+.detail-option-card:hover { border-color: #c8cbd8; background: #fff; }
+.detail-option-card.is-selected { border-color: var(--accent); background: #fffafa; box-shadow: 0 4px 14px rgba(143,13,22,.12); }
+.detail-option-card.detail-promo-col.is-selected { border-color: #16a34a; background: #f0fdf4; box-shadow: 0 4px 14px rgba(22,163,74,.14); }
+.detail-option-tag { border-radius: 999px; background: #eceef4; padding: 3px 8px; color: #525568; font-size: 9px; font-weight: 780; letter-spacing: .04em; text-transform: uppercase; }
+.detail-option-card.is-selected .detail-option-tag { background: var(--accent-soft); color: var(--accent); }
+.detail-option-tag-promo { background: #dcfce7; color: #15803d; }
+.detail-promo-value { font-size: 21px; font-weight: 820; letter-spacing: -.03em; color: var(--success); }
 .detail-promo-col small { color: var(--muted); font-size: 10px; font-weight: 600; }
-.detail-price-label { color: var(--muted); font-size: 10px; font-weight: 750; letter-spacing: .06em; text-transform: uppercase; }
-.detail-price-value .amount-in-usd { font-size: 24px; font-weight: 820; letter-spacing: -.04em; color: var(--ink); }
-.detail-price-value .amount-in-bs { font-size: 11px; margin-top: 3px; }
+.detail-price-label { color: var(--muted); font-size: 10px; font-weight: 750; letter-spacing: .05em; text-transform: uppercase; }
+.detail-price-value .amount-in-usd { font-size: 22px; font-weight: 820; letter-spacing: -.04em; color: var(--ink); }
+.detail-price-value .amount-in-bs { font-size: 11px; margin-top: 2px; }
 .detail-stock-badge { align-self: flex-start; margin: 0; border-radius: 999px; background: #eaf7ef; padding: 5px 11px; color: #15803d; font-size: 11px; font-weight: 750; }
 .detail-stock-badge.is-out { background: #fcebe8; color: var(--danger); }
 .detail-description-block h3 { margin: 0 0 6px; font-size: 12px; font-weight: 780; text-transform: uppercase; letter-spacing: .04em; color: #5f6170; }

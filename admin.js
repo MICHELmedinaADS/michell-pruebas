@@ -82,8 +82,11 @@
   const detailThumbsEmpty = document.getElementById("detailThumbsEmpty");
   const detailCategory = document.getElementById("detailCategory");
   const detailProductTitle = document.getElementById("detailProductTitle");
+  const detailOptionBcv = document.getElementById("detailOptionBcv");
+  const detailOptionUsdt = document.getElementById("detailOptionUsdt");
   const detailProductPrice = document.getElementById("detailProductPrice");
   const detailPromoPrice = document.getElementById("detailPromoPrice");
+  let selectedPurchaseOption = "bcv";
   const detailStockBadge = document.getElementById("detailStockBadge");
   const detailProductDescription = document.getElementById("detailProductDescription");
   const detailBuyWhatsapp = document.getElementById("detailBuyWhatsapp");
@@ -1228,13 +1231,38 @@
     return urls;
   }
 
-  function buildWhatsappUrl(product) {
+  function buildWhatsappUrl(product, option = "bcv") {
     const rawPhone = String(window.CCTVSHOP_WHATSAPP_PHONE || "").replace(/\D+/g, "");
-    const priceUsd = formatUsd(Number(product.price || 0));
+    const priceUsd = Number(product.price || 0);
     const usdR = getActiveUsdRate();
-    const priceBs = usdR ? ` (${formatBs(Number(product.price || 0) * usdR)})` : "";
-    const text = `Hola, quiero comprar: ${product.name}\nPrecio: ${priceUsd}${priceBs}\n¿Está disponible?`;
+    const usdtR = getActiveUsdtRate();
+    let optionLine = `Precio del producto (BCV): ${formatUsd(priceUsd)}${usdR ? ` (${formatBs(priceUsd * usdR)})` : ""}`;
+    if (option === "usdt") {
+      const promoUsdt = usdR && usdtR ? formatUsdt(priceUsd * (usdR / usdtR)) : formatUsd(priceUsd);
+      optionLine = `Precio promo (Divisa / USDT): ${promoUsdt}`;
+    }
+    const text = `Hola, quiero comprar: ${product.name}\nOpción elegida: ${optionLine}\n¿Está disponible?`;
     return rawPhone ? `https://wa.me/${rawPhone}?text=${encodeURIComponent(text)}` : "#";
+  }
+
+  function applyPurchaseOptionSelection(option) {
+    selectedPurchaseOption = option === "usdt" ? "usdt" : "bcv";
+    if (detailOptionBcv) {
+      const active = selectedPurchaseOption === "bcv";
+      detailOptionBcv.classList.toggle("is-selected", active);
+      detailOptionBcv.setAttribute("aria-checked", String(active));
+    }
+    if (detailOptionUsdt) {
+      const active = selectedPurchaseOption === "usdt";
+      detailOptionUsdt.classList.toggle("is-selected", active);
+      detailOptionUsdt.setAttribute("aria-checked", String(active));
+    }
+    if (detailProduct && detailBuyWhatsapp) {
+      detailBuyWhatsapp.href = buildWhatsappUrl(detailProduct, selectedPurchaseOption);
+      detailBuyWhatsapp.textContent = selectedPurchaseOption === "usdt"
+        ? "Comprar en Divisa / USDT por WhatsApp"
+        : "Comprar a tasa BCV por WhatsApp";
+    }
   }
 
   function isVideoUrl(url) {
@@ -1312,7 +1340,6 @@
     detailCategory.textContent = getCategoryName(product);
     detailProductTitle.textContent = product.name;
     const usdR = getActiveUsdRate();
-    const eurR = getActiveEurRate();
     const usdtR = getActiveUsdtRate();
     const priceUsd = Number(product.price || 0);
     setDualAmount(detailProductPrice, priceUsd);
@@ -1329,23 +1356,7 @@
         detailPromoPrice.textContent = formatUsd(priceUsd);
       }
     }
-    if (detailRateBreakdown) {
-      detailRateBreakdown.replaceChildren();
-      const rows = [];
-      if (usdR) rows.push([`USD → Bs (${formatBs(usdR)})`, formatBs(priceUsd * usdR)]);
-      if (usdR && eurR) rows.push([`EUR → Bs (${formatBs(eurR)})`, `${formatEur(priceUsd * (usdR / eurR))} (${formatBs(priceUsd * usdR)})`]);
-      if (usdR && usdtR) rows.push([`USDT → Bs (${formatBs(usdtR)})`, `${formatUsdt(priceUsd * (usdR / usdtR))} · ${usdtSourceLabel}`]);
-      for (const [label, value] of rows) {
-        const r = document.createElement("div");
-        r.className = "detail-rate-row";
-        const s = document.createElement("span");
-        s.textContent = label;
-        const st = document.createElement("strong");
-        st.textContent = value;
-        r.append(s, st);
-        detailRateBreakdown.append(r);
-      }
-    }
+    applyPurchaseOptionSelection("bcv");
     const inStock = Number(product.stock || 0) > 0;
     detailStockBadge.textContent = inStock ? `En stock (${product.stock} disp.)` : "Agotado";
     detailStockBadge.classList.toggle("is-out", !inStock);
@@ -2155,6 +2166,8 @@
 
   if (productDetailClose) productDetailClose.addEventListener("click", closeProductDetail);
   if (productDetailBackdrop) productDetailBackdrop.addEventListener("click", closeProductDetail);
+  if (detailOptionBcv) detailOptionBcv.addEventListener("click", () => applyPurchaseOptionSelection("bcv"));
+  if (detailOptionUsdt) detailOptionUsdt.addEventListener("click", () => applyPurchaseOptionSelection("usdt"));
   if (detailPrevImage) {
     detailPrevImage.addEventListener("click", () => {
       if (detailImages.length < 2) return;
