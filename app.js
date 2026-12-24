@@ -52,6 +52,17 @@
   });
   window.setInterval(() => { if (themeMode === "auto") applyTheme("auto"); }, 60000);
 
+  // 3D Splash controller
+  const splashEl = document.getElementById("appSplash3d");
+  if (splashEl) {
+    const dismissSplash = () => splashEl.classList.add("is-done");
+    window.setTimeout(dismissSplash, 1550);
+    splashEl.addEventListener("click", dismissSplash);
+    splashEl.addEventListener("keydown", (ev) => {
+      if (ev.key === "Enter" || ev.key === " ") dismissSplash();
+    });
+  }
+
   // Toast helper
   const toastEl = document.getElementById("appToast");
   let toastTimer = null;
@@ -118,7 +129,7 @@
     return `Bs. ${new Intl.NumberFormat("es-VE", { minimumFractionDigits: 2, maximumFractionDigits: 2 }).format(Number(v || 0))}`;
   }
   function formatUsdt(v) {
-    return `${new Intl.NumberFormat("en-US", { minimumFractionDigits: 2, maximumFractionDigits: 2 }).format(Number(v || 0))} USDT`;
+    return `${new Intl.NumberFormat("es-VE", { minimumFractionDigits: 2, maximumFractionDigits: 2 }).format(Number(v || 0))} USDT`;
   }
   function getCategoryLabel(p) {
     if (p.category === "other" && p.category_other?.trim()) return p.category_other.trim();
@@ -309,16 +320,16 @@
     const priceUsd = Number(product.price || 0);
     const usdEl = document.createElement("strong");
     usdEl.className = "p-usd";
-    usdEl.textContent = formatUsd(priceUsd);
+    usdEl.textContent = usdRate ? formatBs(priceUsd * usdRate) : formatUsd(priceUsd);
     const bsEl = document.createElement("span");
     bsEl.className = "p-bs";
-    bsEl.textContent = usdRate ? formatBs(priceUsd * usdRate) : `${product.stock} disp.`;
+    bsEl.textContent = usdRate ? `Ref. ${formatUsd(priceUsd)} · ${product.stock} disp.` : `${product.stock} disp.`;
     prices.append(usdEl, bsEl);
 
     if (usdRate && usdtRate) {
       const promo = document.createElement("span");
       promo.className = "p-promo";
-      promo.textContent = `Promo: ${formatUsdt(priceUsd * (usdRate / usdtRate))}`;
+      promo.textContent = `Oferta: ${formatUsdt(priceUsd * (usdRate / usdtRate))}`;
       prices.append(promo);
     }
 
@@ -444,8 +455,8 @@
     if (!sheetProduct) return;
     const unitUsd = Number(sheetProduct.price || 0);
     const totalUsd = unitUsd * sheetQty;
-    document.getElementById("sheetPriceBcv").textContent = formatUsd(totalUsd);
-    document.getElementById("sheetPriceBs").textContent = usdRate ? formatBs(totalUsd * usdRate) : "Tasa BCV";
+    document.getElementById("sheetPriceBs").textContent = usdRate ? formatBs(totalUsd * usdRate) : formatUsd(totalUsd);
+    document.getElementById("sheetPriceBcv").textContent = usdRate ? `Ref. ${formatUsd(totalUsd)}` : "Tasa BCV";
     const promoVal = usdRate && usdtRate ? formatUsdt(totalUsd * (usdRate / usdtRate)) : formatUsd(totalUsd);
     document.getElementById("sheetPriceUsdt").textContent = promoVal;
     document.getElementById("sheetQtyValue").textContent = String(sheetQty);
@@ -884,6 +895,7 @@
   document.getElementById("appModeLoginBtn")?.addEventListener("click", () => setAuthMode(false));
   document.getElementById("appModeSignupBtn")?.addEventListener("click", () => setAuthMode(true));
 
+  let initialRouteResolved = false;
   async function syncSessionUser(user) {
     currentUser = user;
     const authCard = document.getElementById("appAuthCard");
@@ -900,7 +912,16 @@
       if (adminJump) adminJump.hidden = true;
       syncCheckoutVisibility();
       await loadMyOrders();
+      if (!initialRouteResolved) {
+        initialRouteResolved = true;
+        if (!initialTab) switchTab("account");
+      }
       return;
+    }
+
+    if (!initialRouteResolved) {
+      initialRouteResolved = true;
+      if (!initialTab) switchTab("catalog");
     }
 
     if (authCard) authCard.hidden = true;
@@ -935,6 +956,8 @@
     syncCheckoutVisibility();
     await loadMyOrders();
   }
+
+  document.getElementById("appBrowseGuestBtn")?.addEventListener("click", () => switchTab("catalog"));
 
   document.getElementById("appAuthForm")?.addEventListener("submit", async (e) => {
     e.preventDefault();

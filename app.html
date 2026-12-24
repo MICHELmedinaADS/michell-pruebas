@@ -38,6 +38,21 @@
     <script src="session-timeout.js" defer></script>
   </head>
   <body>
+    <!-- 3D Animated Intro Splash -->
+    <div id="appSplash3d" class="splash-3d" role="button" tabindex="0" aria-label="Entrar a CCTVComShop">
+      <div class="splash-stage">
+        <div class="splash-ring ring-a"></div>
+        <div class="splash-ring ring-b"></div>
+        <div class="splash-coin">
+          <img src="assets/cctvcomshop-logo.png" width="118" height="118" alt="CCTVComShop" />
+        </div>
+      </div>
+      <div class="splash-brand-text">
+        <strong>CCTVCom<span>Shop</span></strong>
+        <small>Sincronizado en tiempo real</small>
+      </div>
+    </div>
+
     <div class="app-shell">
       <header class="app-topbar">
         <a class="app-brand" href="index.html" title="Ir a la página matriz">
@@ -239,7 +254,11 @@
           </div>
 
           <!-- Auth Card (Logged out) -->
-          <div id="appAuthCard" class="surface-card">
+          <div id="appAuthCard" class="surface-card auth-3d-card">
+            <div class="login-3d-hero" aria-hidden="true">
+              <div class="login-3d-orbit"></div>
+              <img class="login-3d-coin" src="assets/cctvcomshop-logo.png" width="76" height="76" alt="" />
+            </div>
             <div class="commission-callout">
               <strong>Compra o vende ganando comisión</strong>
               <span>Tu misma cuenta funciona en esta App y en la página matriz. Comercializa el catálogo al mismo precio público y gana comisión por venta confirmada.</span>
@@ -270,6 +289,7 @@
             <div class="oauth-stack">
               <button class="btn btn-outline btn-block" type="button" data-app-oauth="google">Continuar con Google</button>
               <button class="btn btn-outline btn-block" type="button" data-app-oauth="facebook">Continuar con Facebook</button>
+              <button id="appBrowseGuestBtn" class="btn btn-outline btn-block" type="button">Explorar tienda primero →</button>
               <a class="btn btn-outline btn-block" href="index.html">← Volver al Inicio (Landing Page)</a>
             </div>
           </div>
@@ -402,12 +422,12 @@
 
           <div class="price-selector" role="radiogroup" aria-label="Modalidad de precio">
             <button id="sheetOptBcv" class="price-opt is-selected" type="button" role="radio" aria-checked="true">
-              <small>Precio BCV · Bolívares</small>
-              <strong id="sheetPriceBcv">$0.00</strong>
-              <span id="sheetPriceBs">Bs. —</span>
+              <small>Precio 100% Bolívares (BCV)</small>
+              <strong id="sheetPriceBs">Bs. —</strong>
+              <span id="sheetPriceBcv">Ref. $0.00</span>
             </button>
             <button id="sheetOptUsdt" class="price-opt is-promo" type="button" role="radio" aria-checked="false">
-              <small>Promo · Divisa / USDT</small>
+              <small>Oferta en divisa (USDT)</small>
               <strong id="sheetPriceUsdt">—</strong>
               <span>Pago directo en divisa</span>
             </button>

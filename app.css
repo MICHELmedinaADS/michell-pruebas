@@ -869,3 +869,122 @@ h1, h2, h3 { font-family: var(--font-display); }
   font-weight: 700;
   font-size: 12px;
 }
+
+/* 3D Animated Intro Splash & Login Card */
+.splash-3d {
+  position: fixed;
+  inset: 0;
+  z-index: 120;
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  justify-content: center;
+  gap: 24px;
+  background: radial-gradient(circle at 50% 42%, rgba(166, 17, 28, .35), #05060a 68%);
+  cursor: pointer;
+  transition: opacity .5s ease, visibility .5s ease, transform .5s ease;
+}
+.splash-3d.is-done {
+  opacity: 0;
+  visibility: hidden;
+  transform: scale(1.06);
+  pointer-events: none;
+}
+.splash-stage {
+  position: relative;
+  width: 190px;
+  height: 190px;
+  display: grid;
+  place-items: center;
+  perspective: 900px;
+  transform-style: preserve-3d;
+}
+.splash-ring {
+  position: absolute;
+  inset: 6px;
+  border-radius: 50%;
+  border: 2px solid rgba(239, 68, 68, .55);
+  box-shadow: 0 0 24px rgba(239, 68, 68, .35);
+}
+.splash-ring.ring-a { animation: spinOrbitA 2.8s linear infinite; }
+.splash-ring.ring-b {
+  inset: 16px;
+  border-color: rgba(255, 255, 255, .35);
+  animation: spinOrbitB 2.2s linear infinite;
+}
+.splash-coin {
+  transform-style: preserve-3d;
+  animation: coinIntro3d 1.4s cubic-bezier(.22, 1, .36, 1) forwards;
+}
+.splash-coin img {
+  border-radius: 50%;
+  display: block;
+  box-shadow: 0 18px 46px rgba(166, 17, 28, .6), 0 0 0 2px rgba(255, 255, 255, .18);
+}
+.splash-brand-text {
+  text-align: center;
+  animation: fadeUpSplash .8s ease .25s both;
+}
+.splash-brand-text strong {
+  display: block;
+  font-family: var(--font-display);
+  font-size: 28px;
+  color: #fff;
+  letter-spacing: -.04em;
+}
+.splash-brand-text strong span { color: #ef4444; }
+.splash-brand-text small {
+  display: block;
+  margin-top: 4px;
+  color: #94a3b8;
+  font-size: 12px;
+  letter-spacing: .08em;
+  text-transform: uppercase;
+}
+@keyframes coinIntro3d {
+  0% { opacity: 0; transform: translateZ(-120px) rotateY(-180deg) scale(.6); }
+  65% { opacity: 1; transform: translateZ(20px) rotateY(14deg) scale(1.06); }
+  100% { opacity: 1; transform: translateZ(0) rotateY(0deg) scale(1); }
+}
+@keyframes spinOrbitA {
+  from { transform: rotateX(68deg) rotateY(18deg) rotateZ(0deg); }
+  to { transform: rotateX(68deg) rotateY(18deg) rotateZ(360deg); }
+}
+@keyframes spinOrbitB {
+  from { transform: rotateX(-64deg) rotateY(-24deg) rotateZ(360deg); }
+  to { transform: rotateX(-64deg) rotateY(-24deg) rotateZ(0deg); }
+}
+@keyframes fadeUpSplash {
+  from { opacity: 0; transform: translateY(12px); }
+  to { opacity: 1; transform: translateY(0); }
+}
+
+.auth-3d-card { perspective: 1000px; }
+.login-3d-hero {
+  position: relative;
+  height: 102px;
+  display: grid;
+  place-items: center;
+  margin-bottom: 12px;
+  perspective: 800px;
+}
+.login-3d-orbit {
+  position: absolute;
+  width: 96px;
+  height: 96px;
+  border-radius: 50%;
+  border: 1.5px solid rgba(239, 68, 68, .48);
+  animation: spinOrbitA 6s linear infinite;
+}
+.login-3d-coin {
+  border-radius: 50%;
+  box-shadow: 0 12px 30px rgba(166, 17, 28, .45);
+  animation: floatCoin3d 4.2s ease-in-out infinite;
+}
+@keyframes floatCoin3d {
+  0%, 100% { transform: rotateY(-8deg) rotateX(6deg) translateY(0); }
+  50% { transform: rotateY(8deg) rotateX(-6deg) translateY(-5px); }
+}
+@media (prefers-reduced-motion: reduce) {
+  .splash-ring, .splash-coin, .login-3d-orbit, .login-3d-coin { animation: none !important; }
+}

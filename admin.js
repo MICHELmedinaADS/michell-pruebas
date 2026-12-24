@@ -1946,14 +1946,35 @@
       desc.textContent = product.description?.trim() || "Toca «Ver descripción» para ver detalles y comprar.";
 
       const priceRow = document.createElement("div");
-      priceRow.className = "dropanas-price-row";
-      const priceLabel = document.createElement("span");
-      priceLabel.className = "dropanas-price-label";
-      priceLabel.textContent = "Precio total";
-      const priceVal = document.createElement("div");
-      priceVal.className = "dropanas-price";
-      setDualAmount(priceVal, Number(product.price || 0));
-      priceRow.append(priceLabel, priceVal);
+      priceRow.className = "dropanas-price-dual";
+      const usdR = getActiveUsdRate();
+      const usdtR = getActiveUsdtRate();
+      const priceUsd = Number(product.price || 0);
+
+      const bcvBox = document.createElement("div");
+      bcvBox.className = "dropanas-price-col";
+      const bcvLbl = document.createElement("span");
+      bcvLbl.className = "dropanas-price-label";
+      bcvLbl.textContent = "Precio (Bs BCV)";
+      const bcvMain = document.createElement("strong");
+      bcvMain.className = "dropanas-price-bs";
+      bcvMain.textContent = usdR ? formatBs(priceUsd * usdR) : formatUsd(priceUsd);
+      const bcvSub = document.createElement("small");
+      bcvSub.className = "dropanas-price-ref";
+      bcvSub.textContent = usdR ? `Ref. ${formatUsd(priceUsd)}` : "Tasa BCV pendiente";
+      bcvBox.append(bcvLbl, bcvMain, bcvSub);
+
+      const promoBox = document.createElement("div");
+      promoBox.className = "dropanas-price-col is-promo";
+      const promoLbl = document.createElement("span");
+      promoLbl.className = "dropanas-price-label";
+      promoLbl.textContent = "Oferta en divisa";
+      const promoMain = document.createElement("strong");
+      promoMain.className = "dropanas-price-usdt";
+      promoMain.textContent = usdR && usdtR ? formatUsdt(priceUsd * (usdR / usdtR)) : formatUsd(priceUsd);
+      promoBox.append(promoLbl, promoMain);
+
+      priceRow.append(bcvBox, promoBox);
 
       const actions = document.createElement("div");
       actions.className = "dropanas-card-actions";
@@ -2638,32 +2659,32 @@
           doc.text(descLines, textX, descStartY);
         }
 
-        // Price block (BCV + promo Divisa/USDT — never exposes cost)
+        // Price block (100% Bolívares BCV principal + Oferta en divisa/USDT — never exposes cost)
         const priceY = y + cardH - 12;
         doc.setDrawColor(241, 245, 249);
         doc.line(textX, priceY - 3, x + cardW - 4, priceY - 3);
         const priceUsd = Number(p.price || 0);
         doc.setFont("helvetica", "normal");
-        doc.setFontSize(6.6);
+        doc.setFontSize(6.4);
         doc.setTextColor(100, 116, 139);
-        doc.text("PRECIO (BCV)", textX, priceY + 0.5);
+        doc.text("PRECIO (BS BCV)", textX, priceY + 0.5);
         doc.setFont("helvetica", "bold");
-        doc.setFontSize(10.5);
+        doc.setFontSize(10.2);
         doc.setTextColor(15, 23, 42);
-        doc.text(formatUsd(priceUsd), textX, priceY + 5.2);
+        doc.text(usdR ? formatBs(priceUsd * usdR) : formatUsd(priceUsd), textX, priceY + 5.2);
         if (usdR) {
           doc.setFont("helvetica", "normal");
           doc.setFontSize(6.8);
           doc.setTextColor(100, 116, 139);
-          doc.text(formatBs(priceUsd * usdR), textX, priceY + 8.8);
+          doc.text(`Ref. ${formatUsd(priceUsd)}`, textX, priceY + 8.8);
         }
 
         if (usdR && usdtR) {
           const promoUsdt = priceUsd * (usdR / usdtR);
           doc.setFont("helvetica", "normal");
-          doc.setFontSize(6.6);
+          doc.setFontSize(6.4);
           doc.setTextColor(21, 128, 61);
-          doc.text("PROMO DIVISA / USDT", x + cardW - 4, priceY + 0.5, { align: "right" });
+          doc.text("OFERTA EN DIVISA", x + cardW - 4, priceY + 0.5, { align: "right" });
           doc.setFont("helvetica", "bold");
           doc.setFontSize(10.2);
           doc.text(formatUsdt(promoUsdt), x + cardW - 4, priceY + 5.2, { align: "right" });

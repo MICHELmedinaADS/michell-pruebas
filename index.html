@@ -140,6 +140,60 @@
             </div>
           </header>
 
+          <div id="storeRateStrip" class="store-rate-strip" aria-live="polite">
+            <span id="storeRateBcv">USD BCV: Consultando…</span>
+            <span id="storeRateUsdt">USDT P2P: Consultando…</span>
+          </div>
+
+          <div class="store-filter-panel" aria-label="Filtros del catálogo">
+            <div class="store-filter-top">
+              <label class="store-search-box" for="storeSearch">
+                <svg viewBox="0 0 24 24" width="16" height="16" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><circle cx="11" cy="11" r="7"/><path d="m20 20-3.5-3.5"/></svg>
+                <input id="storeSearch" type="search" placeholder="Buscar producto por nombre o descripción…" aria-label="Buscar producto" />
+              </label>
+              <div class="store-filter-toggles">
+                <label class="store-switch">
+                  <span class="store-switch-heart" aria-hidden="true">♥</span>
+                  <span>Favoritos</span>
+                  <input id="storeOnlyFavorites" type="checkbox" />
+                  <span class="store-slider" aria-hidden="true"></span>
+                </label>
+                <label class="store-switch">
+                  <span aria-hidden="true">✓</span>
+                  <span>En stock</span>
+                  <input id="storeOnlyInStock" type="checkbox" checked />
+                  <span class="store-slider" aria-hidden="true"></span>
+                </label>
+              </div>
+            </div>
+            <div class="store-filter-bottom">
+              <div class="store-filter-field">
+                <label for="storeCategoryFilter">Categoría</label>
+                <select id="storeCategoryFilter" aria-label="Filtrar por categoría">
+                  <option value="">Todas las categorías</option>
+                </select>
+              </div>
+              <div class="store-filter-field">
+                <label for="storeSortFilter">Ordenar por</label>
+                <select id="storeSortFilter" aria-label="Ordenar productos">
+                  <option value="name_asc">Nombre (A–Z)</option>
+                  <option value="price_asc">Menor precio</option>
+                  <option value="price_desc">Mayor precio</option>
+                  <option value="stock_desc">Mayor stock</option>
+                </select>
+              </div>
+              <div class="store-filter-field store-price-range">
+                <label for="storePriceMin">Rango de precio (USD)</label>
+                <div class="store-range-inputs">
+                  <input id="storePriceMin" type="number" min="0" step="0.01" inputmode="decimal" placeholder="Mín" aria-label="Precio mínimo USD" />
+                  <span aria-hidden="true">—</span>
+                  <input id="storePriceMax" type="number" min="0" step="0.01" inputmode="decimal" placeholder="Máx" aria-label="Precio máximo USD" />
+                </div>
+              </div>
+              <button id="storeClearFilters" class="button button-hairline store-clear-btn" type="button">Limpiar filtros</button>
+            </div>
+          </div>
+
           <p id="shopMessage" class="shop-message" role="status" aria-live="polite"></p>
           <div id="shopProducts" class="shop-products"></div>
 
@@ -392,6 +446,51 @@
       <a id="authGoAdminLink" class="button button-primary auth-signout" href="admin.html" hidden>Ir al Panel Administrativo ↗</a>
       <button id="signOutButton" class="button button-hairline auth-signout" type="button" hidden>Cerrar sesión</button>
       <a id="authBackHomeBtn" class="button button-hairline auth-home-btn" href="#inicio">← Volver al Inicio</a>
+    </div>
+
+    <!-- Product Dynamic Multimedia Detail Modal -->
+    <div id="storeDetailBackdrop" class="auth-backdrop" hidden></div>
+    <div id="storeDetailModal" class="store-detail-modal" role="dialog" aria-modal="true" aria-labelledby="storeDetailTitle" hidden>
+      <button id="storeDetailClose" class="auth-close" type="button" aria-label="Cerrar detalle del producto">×</button>
+      <div class="store-detail-layout">
+        <div class="store-detail-gallery">
+          <div class="store-detail-stage">
+            <button id="storeDetailPrev" class="store-gallery-nav prev" type="button" aria-label="Anterior">‹</button>
+            <img id="storeDetailImg" alt="Producto" />
+            <video id="storeDetailVideo" controls playsinline hidden></video>
+            <button id="storeDetailNext" class="store-gallery-nav next" type="button" aria-label="Siguiente">›</button>
+          </div>
+          <div id="storeDetailThumbs" class="store-detail-thumbs"></div>
+        </div>
+
+        <div class="store-detail-info">
+          <div class="store-detail-badges">
+            <span id="storeDetailCat" class="store-cat-pill">Categoría</span>
+            <span id="storeDetailStock" class="store-stock-pill">En stock</span>
+          </div>
+          <h2 id="storeDetailTitle">Producto</h2>
+
+          <div class="store-detail-prices" role="radiogroup" aria-label="Opciones de compra">
+            <button id="storeOptBcv" class="store-price-opt is-selected" type="button" role="radio" aria-checked="true">
+              <small>Precio 100% Bolívares (BCV)</small>
+              <strong id="storeDetailBs">Bs. —</strong>
+              <span id="storeDetailUsdRef">Ref. $0.00</span>
+            </button>
+            <button id="storeOptUsdt" class="store-price-opt is-promo" type="button" role="radio" aria-checked="false">
+              <small>Oferta en divisa (USDT)</small>
+              <strong id="storeDetailUsdt">—</strong>
+              <span>Pago directo en divisa</span>
+            </button>
+          </div>
+
+          <p id="storeDetailDesc" class="store-detail-desc"></p>
+
+          <div class="store-detail-actions">
+            <a id="storeDetailWhatsapp" class="button button-whatsapp" href="#" target="_blank" rel="noopener noreferrer">Comprar por WhatsApp</a>
+            <button id="storeDetailAddCart" class="button button-primary" type="button">Agregar al pedido</button>
+          </div>
+        </div>
+      </div>
     </div>
 
     <!-- Universal App Install Modal (Android & iPhone) -->
