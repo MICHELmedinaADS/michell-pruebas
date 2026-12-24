@@ -19,7 +19,7 @@ window.CCTVSHOP_WHATSAPP_PHONE = "584127069314";
 // Enlaces públicos de redes sociales (deja vacío "" cualquier red que aún no quieras mostrar).
 window.CCTVSHOP_SOCIAL_LINKS = {
   instagram: "",
-  tiktok: "",
+  tiktok: "https://www.tiktok.com/@cctvcomchop?lang=en",
   facebook: "",
   youtube: "",
   telegram: ""
