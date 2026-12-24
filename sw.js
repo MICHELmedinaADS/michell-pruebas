@@ -1,4 +1,4 @@
-const CACHE_NAME = "cctvcomshop-shell-v1";
+const CACHE_NAME = "cctvcomshop-shell-v2";
 const STATIC_ASSETS = [
   "./",
   "./index.html",
@@ -9,7 +9,10 @@ const STATIC_ASSETS = [
   "./assets/favicon.png",
   "./assets/apple-touch-icon.png",
   "./assets/icon-192.png",
-  "./assets/icon-512.png"
+  "./assets/icon-512.png",
+  "./assets/hero-ptz.jpg",
+  "./assets/bento-cctv.jpg",
+  "./assets/bento-commerce.jpg"
 ];
 
 self.addEventListener("install", (event) => {
@@ -35,7 +38,6 @@ self.addEventListener("fetch", (event) => {
   const url = new URL(request.url);
   if (url.origin !== self.location.origin) return;
 
-  // Network-first so GitHub Pages updates appear immediately while keeping offline fallback.
   event.respondWith(
     fetch(request)
       .then((response) => {
