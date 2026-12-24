@@ -137,8 +137,23 @@
       .eq("user_id", user.id)
       .maybeSingle();
     if (profileError) throw new Error(`No se pudo cargar el perfil: ${profileError.message}`);
-    if (!profile) throw new Error("No existe un perfil vinculado a esta cuenta. Comprueba el trigger de perfiles en Supabase.");
-    return { role: profile.role || "customer", profile };
+    if (!profile) {
+      const metadata = user.user_metadata || {};
+      const fallbackProfile = {
+        user_id: user.id,
+        full_name: (metadata.full_name || metadata.name || user.email || "Usuario").trim(),
+        phone: (metadata.phone || "").trim() || null,
+        role: "cliente"
+      };
+      const { data: created, error: createErr } = await supabaseClient
+        .from("profiles")
+        .upsert(fallbackProfile, { onConflict: "user_id" })
+        .select("role, full_name, phone, address, cedula, rif")
+        .single();
+      if (createErr) throw new Error(`No se pudo crear el perfil vinculado a esta cuenta: ${createErr.message}`);
+      return { role: created.role || "cliente", profile: created };
+    }
+    return { role: profile.role || "cliente", profile };
   }
 
   async function syncProfile(user, profile) {
@@ -243,7 +258,9 @@
           options: { data: { full_name: fullName, phone } }
         });
         if (error) throw error;
-        if (data.session && data.user) {
+        if (data.user && Array.isArray(data.user.identities) && data.user.identities.length === 0) {
+          setAuthMessage("Este correo ya está registrado. Inicia sesión con tu contraseña o usa Google.", "error");
+        } else if (data.session && data.user) {
           await handleSignedInUser(data.user);
         } else {
           setAuthMessage("Cuenta creada. Confirma tu correo para activar el perfil e iniciar sesión.", "success");

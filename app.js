@@ -935,8 +935,24 @@
       supabaseClient.from("profiles").select("role, full_name, phone, address, cedula, rif").eq("user_id", user.id).maybeSingle()
     ]);
 
-    currentRole = adminRow ? "admin" : (profRow?.role || "customer");
-    profile = profRow || {};
+    let resolvedProf = profRow;
+    if (!resolvedProf && !adminRow) {
+      const meta = user.user_metadata || {};
+      const { data: createdProf } = await supabaseClient
+        .from("profiles")
+        .upsert({
+          user_id: user.id,
+          full_name: (meta.full_name || meta.name || user.email || "Usuario").trim(),
+          phone: (meta.phone || "").trim() || null,
+          role: "cliente"
+        }, { onConflict: "user_id" })
+        .select("role, full_name, phone, address, cedula, rif")
+        .maybeSingle();
+      if (createdProf) resolvedProf = createdProf;
+    }
+
+    currentRole = adminRow ? "admin" : (resolvedProf?.role || "cliente");
+    profile = resolvedProf || {};
     const roleLabels = { admin: "Administrador", employee: "Empleado / Ventas", vendedor: "Vendedor", cliente: "Cliente", customer: "Cliente" };
     document.getElementById("appUserRoleBadge").textContent = roleLabels[currentRole] || "Cliente";
     if (adminJump) adminJump.hidden = !(currentRole === "admin" || currentRole === "employee");
@@ -975,7 +991,9 @@
           options: { data: { full_name, phone } }
         });
         if (error) throw error;
-        if (data.user && data.session) {
+        if (data.user && Array.isArray(data.user.identities) && data.user.identities.length === 0) {
+          showToast("Este correo ya está registrado. Inicia sesión o usa Google.", "error");
+        } else if (data.user && data.session) {
           await syncSessionUser(data.user);
           showToast("Cuenta creada e iniciada.", "success");
         } else {
@@ -1017,13 +1035,14 @@
     const btn = document.getElementById("appSaveProfileBtn");
     btn.disabled = true;
     const payload = {
+      user_id: currentUser.id,
       full_name: document.getElementById("appProfName").value.trim(),
       phone: document.getElementById("appProfPhone").value.trim() || null,
       cedula: document.getElementById("appProfCedula").value.trim() || null,
       rif: document.getElementById("appProfRif").value.trim() || null,
       address: document.getElementById("appProfAddress").value.trim() || null
     };
-    const { error } = await supabaseClient.from("profiles").update(payload).eq("user_id", currentUser.id);
+    const { error } = await supabaseClient.from("profiles").upsert(payload, { onConflict: "user_id" });
     btn.disabled = false;
     if (error) {
       showToast(`No se pudo guardar: ${error.message}`, "error");
