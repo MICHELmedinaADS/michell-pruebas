@@ -111,6 +111,16 @@
         image.alt = "";
         image.loading = "lazy";
         card.append(image);
+      } else {
+        const placeholder = document.createElement("div");
+        placeholder.className = "shop-product-placeholder";
+        placeholder.setAttribute("aria-hidden", "true");
+        const logoImg = document.createElement("img");
+        logoImg.src = "assets/cctvcomshop-logo.png";
+        logoImg.alt = "";
+        logoImg.loading = "lazy";
+        placeholder.append(logoImg);
+        card.append(placeholder);
       }
       const title = document.createElement("h3");
       title.textContent = product.name;

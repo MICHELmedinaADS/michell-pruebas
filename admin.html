@@ -4,7 +4,11 @@
     <meta charset="UTF-8" />
     <meta name="viewport" content="width=device-width, initial-scale=1.0" />
     <meta name="robots" content="noindex, nofollow" />
+    <meta name="theme-color" content="#8f0d16" />
     <title>Administración | CCTVComShop</title>
+    <link rel="icon" type="image/png" href="assets/favicon.png" />
+    <link rel="apple-touch-icon" href="assets/apple-touch-icon.png" />
+    <link rel="manifest" href="manifest.json" />
     <link rel="stylesheet" href="admin.css" />
     <link rel="stylesheet" href="admin-currency.css" />
     <script src="https://cdn.jsdelivr.net/npm/@supabase/supabase-js@2"></script>
@@ -14,7 +18,10 @@
   <body>
     <main class="admin-shell">
       <section id="loginPanel" class="panel login-panel" aria-labelledby="loginTitle">
-        <a class="brand login-brand" href="index.html">CCTVComShop <span>Administración</span></a>
+        <a class="brand login-brand" href="index.html">
+          <img class="login-brand-logo" src="assets/cctvcomshop-logo.png" width="48" height="48" alt="" />
+          <span class="login-brand-text"><strong>CCTVComShop</strong><span>Administración</span></span>
+        </a>
         <p class="eyebrow">Acceso restringido</p>
         <h1 id="loginTitle">Panel de administración</h1>
         <p class="intro">Inicia sesión con la cuenta de administrador autorizada.</p>
@@ -35,7 +42,7 @@
       <section id="dashboard" class="admin-layout" hidden aria-labelledby="dashboardTitle">
         <aside id="adminSidebar" class="admin-sidebar">
           <a class="brand sidebar-brand" href="index.html" aria-label="CCTVComShop, inicio">
-            <span class="brand-mark" aria-hidden="true">C</span>
+            <img class="brand-mark brand-mark-img" src="assets/cctvcomshop-logo.png" width="38" height="38" alt="" />
             <span>CCTVComShop<small>ADMINISTRACIÓN</small></span>
           </a>
           <p class="sidebar-label">MENÚ PRINCIPAL</p>
@@ -63,7 +70,7 @@
         <div class="workspace">
           <header class="workspace-topbar">
             <button id="sidebarToggle" class="sidebar-toggle" type="button" aria-label="Abrir menú" aria-expanded="false" aria-controls="adminSidebar">☰</button>
-            <div class="mobile-brand">CCTVComShop</div>
+            <div class="mobile-brand"><img class="mobile-brand-logo" src="assets/cctvcomshop-logo.png" width="24" height="24" alt="" /><span>CCTVComShop</span></div>
             <div class="topbar-spacer"></div>
             <div class="exchange-rate topbar-rate" aria-live="polite">
               <span class="rate-symbol" aria-hidden="true">↔</span>
@@ -134,6 +141,13 @@
             </section>
 
             <section class="dashboard-view" data-view-panel="products" hidden aria-labelledby="productsViewTitle">
+              <header class="print-catalog-header" aria-hidden="true">
+                <img src="assets/cctvcomshop-logo.png" width="56" height="56" alt="" />
+                <div>
+                  <strong>CCTVComShop</strong>
+                  <span>Catálogo Megabodega · cctvcom.work.gd</span>
+                </div>
+              </header>
               <div class="page-heading"><div><p class="eyebrow">CATÁLOGO Y EXISTENCIAS</p><h1 id="productsViewTitle">Megabodega</h1><p class="intro">Administra tus productos y prepara una copia imprimible del catálogo.</p></div><div class="products-heading-actions"><button id="exportCatalogButton" class="button button-primary" type="button"><span aria-hidden="true">⇩</span> Exportar catálogo a PDF</button><button id="addProductButton" class="button button-primary" type="button" hidden><span aria-hidden="true">＋</span> Agregar producto</button></div></div>
               <div class="exchange-rate rate-detail multi-rate-bar">
                 <div class="multi-rate-grid" aria-label="Tasas de cambio activas">
@@ -319,6 +333,10 @@
                   </div>
                 </div>
               </div>
+              <footer class="print-catalog-footer" aria-hidden="true">
+                <span>Catálogo oficial CCTVComShop · cctvcom.work.gd</span>
+                <span>Precios sujetos a confirmación de disponibilidad y tasa del día.</span>
+              </footer>
             </section>
 
             <section id="ordersPanel" class="dashboard-view orders-view" data-view-panel="orders" aria-labelledby="ordersTitle" hidden>
@@ -421,10 +439,13 @@
                 <button id="saleInvoiceClose" class="drawer-close detail-close" type="button" aria-label="Cerrar comprobante">×</button>
                 <div class="invoice-sheet">
                   <div class="invoice-header">
-                    <div>
-                      <p class="eyebrow">CCTVCOMSHOP · cctvcom.work.gd</p>
-                      <h2 id="invoiceModalTitle">Comprobante de venta</h2>
-                      <p class="invoice-ref">Ref.: <strong id="invoiceRefCode">—</strong></p>
+                    <div class="invoice-brand-row">
+                      <img class="invoice-logo" src="assets/cctvcomshop-logo.png" width="56" height="56" alt="CCTVComShop" />
+                      <div>
+                        <p class="eyebrow">CCTVCOMSHOP · cctvcom.work.gd</p>
+                        <h2 id="invoiceModalTitle">Comprobante de venta</h2>
+                        <p class="invoice-ref">Ref.: <strong id="invoiceRefCode">—</strong></p>
+                      </div>
                     </div>
                     <div class="invoice-meta">
                       <span>Fecha: <strong id="invoiceDate">—</strong></span>
@@ -467,7 +488,7 @@
                     <span>Notas</span>
                     <p id="invoiceNotes"></p>
                   </div>
-                  <p class="invoice-disclaimer">Comprobante interno / nota de venta. No constituye factura fiscal homologada.</p>
+                  <p class="invoice-disclaimer">CCTVComShop · cctvcom.work.gd · Comprobante interno / nota de venta. No constituye factura fiscal homologada.</p>
                 </div>
                 <div class="invoice-actions">
                   <button id="invoicePrintButton" class="button button-primary" type="button">Imprimir / PDF</button>

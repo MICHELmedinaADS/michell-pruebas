@@ -1,0 +1,25 @@
+{
+  "name": "CCTVComShop",
+  "short_name": "CCTVComShop",
+  "description": "Catálogo de productos, sistemas de seguridad CCTV y panel administrativo CCTVComShop.",
+  "lang": "es",
+  "start_url": "./index.html",
+  "scope": "./",
+  "display": "standalone",
+  "theme_color": "#8f0d16",
+  "background_color": "#0f172a",
+  "icons": [
+    {
+      "src": "assets/icon-192.png",
+      "sizes": "192x192",
+      "type": "image/png",
+      "purpose": "any maskable"
+    },
+    {
+      "src": "assets/icon-512.png",
+      "sizes": "512x512",
+      "type": "image/png",
+      "purpose": "any maskable"
+    }
+  ]
+}
