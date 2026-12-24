@@ -215,13 +215,57 @@
                       <p class="eyebrow">VISTA DEL CATÁLOGO</p>
                       <h2 id="productsTitle">Catálogo Megabodega</h2>
                     </div>
-                    <div class="catalog-toolbar">
-                      <input id="catalogSearch" class="catalog-search" type="search" placeholder="Buscar producto…" aria-label="Buscar producto en Megabodega" />
-                      <select id="catalogCategoryFilter" class="catalog-filter" aria-label="Filtrar por categoría">
-                        <option value="">Todas las categorías</option>
-                      </select>
+                    <div class="catalog-header-actions">
                       <button id="addCategoryButton" class="button button-secondary" type="button" hidden>+ Categoría</button>
                       <button id="refreshButton" class="button button-secondary" type="button">Actualizar</button>
+                    </div>
+                  </div>
+                  <div class="dropanas-filter-panel" aria-label="Filtros del catálogo Megabodega">
+                    <div class="filter-top-row">
+                      <label class="filter-search-box" for="catalogSearch">
+                        <span class="filter-search-icon" aria-hidden="true">⌕</span>
+                        <input id="catalogSearch" type="search" placeholder="Buscar producto por nombre…" aria-label="Buscar producto en Megabodega" />
+                      </label>
+                      <div class="filter-toggles">
+                        <label class="filter-switch">
+                          <span class="filter-switch-icon is-heart" aria-hidden="true">♥</span>
+                          <span>Favoritos</span>
+                          <input id="catalogOnlyFavorites" type="checkbox" />
+                          <span class="filter-slider" aria-hidden="true"></span>
+                        </label>
+                        <label class="filter-switch">
+                          <span class="filter-switch-icon" aria-hidden="true">✓</span>
+                          <span>En stock</span>
+                          <input id="catalogOnlyInStock" type="checkbox" />
+                          <span class="filter-slider" aria-hidden="true"></span>
+                        </label>
+                      </div>
+                    </div>
+                    <div class="filter-bottom-row">
+                      <div class="filter-field">
+                        <label for="catalogCategoryFilter">Categoría</label>
+                        <select id="catalogCategoryFilter" class="catalog-filter" aria-label="Filtrar por categoría">
+                          <option value="">Todas las categorías</option>
+                        </select>
+                      </div>
+                      <div class="filter-field">
+                        <label for="catalogSortFilter">Ordenar por</label>
+                        <select id="catalogSortFilter" class="catalog-filter" aria-label="Ordenar productos">
+                          <option value="newest">Más recientes</option>
+                          <option value="price_asc">Menor precio</option>
+                          <option value="price_desc">Mayor precio</option>
+                          <option value="stock_desc">Mayor stock</option>
+                        </select>
+                      </div>
+                      <div class="filter-field filter-price-range">
+                        <label for="catalogPriceMin">Rango de precio (USD)</label>
+                        <div class="price-range-inputs">
+                          <input id="catalogPriceMin" type="number" min="0" step="0.01" inputmode="decimal" placeholder="Mín" aria-label="Precio mínimo USD" />
+                          <span aria-hidden="true">—</span>
+                          <input id="catalogPriceMax" type="number" min="0" step="0.01" inputmode="decimal" placeholder="Máx" aria-label="Precio máximo USD" />
+                        </div>
+                      </div>
+                      <button id="clearCatalogFiltersButton" class="button button-secondary filter-clear-btn" type="button">Limpiar filtros</button>
                     </div>
                   </div>
                   <div id="emptyState" class="empty-state" hidden>No hay productos que coincidan. Agrega el primero desde el formulario.</div>

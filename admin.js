@@ -18,6 +18,18 @@
   const productsGrid = document.getElementById("productsGrid");
   const catalogSearch = document.getElementById("catalogSearch");
   const catalogCategoryFilter = document.getElementById("catalogCategoryFilter");
+  const catalogOnlyFavorites = document.getElementById("catalogOnlyFavorites");
+  const catalogOnlyInStock = document.getElementById("catalogOnlyInStock");
+  const catalogSortFilter = document.getElementById("catalogSortFilter");
+  const catalogPriceMin = document.getElementById("catalogPriceMin");
+  const catalogPriceMax = document.getElementById("catalogPriceMax");
+  const clearCatalogFiltersButton = document.getElementById("clearCatalogFiltersButton");
+  const favoritesStorageKey = "cctvshop_favorites_v1";
+  let favoriteProductIds = new Set();
+  try {
+    const savedFavs = JSON.parse(localStorage.getItem(favoritesStorageKey) || "[]");
+    if (Array.isArray(savedFavs)) favoriteProductIds = new Set(savedFavs.filter(Boolean));
+  } catch { /* ignore */ }
   const addCategoryButton = document.getElementById("addCategoryButton");
   const editRatesButton = document.getElementById("editRatesButton");
   const rateUsdCardValue = document.getElementById("rateUsdCardValue");
@@ -1398,7 +1410,18 @@
 
     const searchQuery = (catalogSearch?.value || "").trim().toLocaleLowerCase("es");
     const categoryQuery = catalogCategoryFilter?.value || "";
+    const onlyFavs = Boolean(catalogOnlyFavorites?.checked);
+    const onlyInStock = Boolean(catalogOnlyInStock?.checked);
+    const minPriceVal = catalogPriceMin?.value.trim() ? Number(catalogPriceMin.value) : null;
+    const maxPriceVal = catalogPriceMax?.value.trim() ? Number(catalogPriceMax.value) : null;
+    const sortMode = catalogSortFilter?.value || "newest";
+
     const filteredProducts = products.filter((product) => {
+      if (onlyFavs && !favoriteProductIds.has(product.id)) return false;
+      if (onlyInStock && Number(product.stock || 0) <= 0) return false;
+      const pPrice = Number(product.price || 0);
+      if (minPriceVal !== null && Number.isFinite(minPriceVal) && pPrice < minPriceVal) return false;
+      if (maxPriceVal !== null && Number.isFinite(maxPriceVal) && pPrice > maxPriceVal) return false;
       if (categoryQuery) {
         if (categoryQuery.startsWith("custom:")) {
           const expected = categoryQuery.slice(7).trim().toLocaleLowerCase("es");
@@ -1413,6 +1436,14 @@
       }
       return true;
     });
+
+    if (sortMode === "price_asc") {
+      filteredProducts.sort((a, b) => Number(a.price || 0) - Number(b.price || 0));
+    } else if (sortMode === "price_desc") {
+      filteredProducts.sort((a, b) => Number(b.price || 0) - Number(a.price || 0));
+    } else if (sortMode === "stock_desc") {
+      filteredProducts.sort((a, b) => Number(b.stock || 0) - Number(a.stock || 0));
+    }
 
     emptyState.hidden = filteredProducts.length > 0;
 
@@ -1449,6 +1480,22 @@
       stockPill.className = `dropanas-stock-pill${inStock ? "" : " is-out"}`;
       stockPill.textContent = inStock ? `Stock: ${product.stock}` : "Agotado";
       media.append(stockPill);
+
+      const favBtn = document.createElement("button");
+      const isFav = favoriteProductIds.has(product.id);
+      favBtn.type = "button";
+      favBtn.className = `dropanas-fav-btn${isFav ? " is-active" : ""}`;
+      favBtn.setAttribute("aria-label", isFav ? "Quitar de favoritos" : "Agregar a favoritos");
+      favBtn.setAttribute("aria-pressed", String(isFav));
+      favBtn.textContent = isFav ? "♥" : "♡";
+      favBtn.addEventListener("click", (event) => {
+        event.stopPropagation();
+        if (favoriteProductIds.has(product.id)) favoriteProductIds.delete(product.id);
+        else favoriteProductIds.add(product.id);
+        try { localStorage.setItem(favoritesStorageKey, JSON.stringify([...favoriteProductIds])); } catch { /* ignore */ }
+        renderProducts();
+      });
+      media.append(favBtn);
 
       if (images.length > 1) {
         const photoCount = document.createElement("span");
@@ -2204,6 +2251,23 @@
 
   if (catalogSearch) catalogSearch.addEventListener("input", renderProducts);
   if (catalogCategoryFilter) catalogCategoryFilter.addEventListener("change", renderProducts);
+  if (catalogOnlyFavorites) catalogOnlyFavorites.addEventListener("change", renderProducts);
+  if (catalogOnlyInStock) catalogOnlyInStock.addEventListener("change", renderProducts);
+  if (catalogSortFilter) catalogSortFilter.addEventListener("change", renderProducts);
+  if (catalogPriceMin) catalogPriceMin.addEventListener("input", renderProducts);
+  if (catalogPriceMax) catalogPriceMax.addEventListener("input", renderProducts);
+  if (clearCatalogFiltersButton) {
+    clearCatalogFiltersButton.addEventListener("click", () => {
+      if (catalogSearch) catalogSearch.value = "";
+      if (catalogCategoryFilter) catalogCategoryFilter.value = "";
+      if (catalogOnlyFavorites) catalogOnlyFavorites.checked = false;
+      if (catalogOnlyInStock) catalogOnlyInStock.checked = false;
+      if (catalogSortFilter) catalogSortFilter.value = "newest";
+      if (catalogPriceMin) catalogPriceMin.value = "";
+      if (catalogPriceMax) catalogPriceMax.value = "";
+      renderProducts();
+    });
+  }
 
   if (historySearch) historySearch.addEventListener("input", renderSalesHistory);
   if (historyStatusFilter) historyStatusFilter.addEventListener("change", renderSalesHistory);
