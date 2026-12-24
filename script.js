@@ -167,11 +167,11 @@
       if (profile) profile = await syncProfile(user, profile);
       window.CCTVSHOP_CURRENT_ROLE = role;
       window.dispatchEvent(new CustomEvent("cctvshop:role", { detail: { role, userId: user.id } }));
-      const roleNames = { admin: "Administrador", employee: "Empleado", customer: "Cliente", user: "Cliente" };
+      const roleNames = { admin: "Administrador", employee: "Empleado", vendedor: "Vendedor", cliente: "Cliente", customer: "Cliente", user: "Cliente" };
       accountStatus.textContent = `Sesión activa: ${user.email || "cuenta de usuario"} · Rol: ${roleNames[role] || role}.`;
       const adminLink = document.getElementById("authGoAdminLink");
       if (adminLink) adminLink.hidden = !(role === "admin" || role === "employee");
-      if (!["admin", "employee", "customer", "user"].includes(role)) {
+      if (!["admin", "employee", "vendedor", "cliente", "customer", "user"].includes(role)) {
         throw new Error("El rol de esta cuenta no está permitido.");
       }
       const checkout = document.getElementById("checkoutForm");
@@ -214,6 +214,17 @@
 
   supabaseClient = window.supabase.createClient(config.url, config.anonKey);
   window.CCTVSHOP_SUPABASE_CLIENT = supabaseClient;
+
+  fetch(`${config.url}/auth/v1/settings`, { headers: { apikey: config.anonKey } })
+    .then((r) => (r.ok ? r.json() : null))
+    .then((settings) => {
+      if (!settings?.external) return;
+      oauthButtons.forEach((btn) => {
+        const p = btn.dataset.oauthProvider;
+        if (p && settings.external[p] === false) btn.hidden = true;
+      });
+    })
+    .catch(() => {});
 
   accountForm.addEventListener("submit", async (event) => {
     event.preventDefault();

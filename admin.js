@@ -1014,7 +1014,7 @@
     if (!usersTable) return;
     const admins = userProfiles.filter((u) => u.role === "admin").length;
     const employees = userProfiles.filter((u) => u.role === "employee").length;
-    const customers = userProfiles.filter((u) => u.role === "customer").length;
+    const customers = userProfiles.filter((u) => ["cliente", "customer", "vendedor"].includes(u.role)).length;
     if (usersTotalCount) usersTotalCount.textContent = String(userProfiles.length);
     if (usersAdminCount) usersAdminCount.textContent = String(admins);
     if (usersEmployeeCount) usersEmployeeCount.textContent = String(employees);
@@ -1025,7 +1025,7 @@
     const wrap = usersTable.closest(".table-wrap");
     if (wrap) wrap.hidden = userProfiles.length === 0;
 
-    const roleLabels = { admin: "Administrador", employee: "Empleado", customer: "Cliente" };
+    const roleLabels = { admin: "Administrador", employee: "Empleado", vendedor: "Vendedor", cliente: "Cliente", customer: "Cliente" };
     for (const profile of userProfiles) {
       const row = document.createElement("tr");
       const nameCell = document.createElement("td");
@@ -1036,7 +1036,7 @@
       const badge = document.createElement("span");
       badge.className = "sale-status";
       if (profile.role === "employee") badge.dataset.status = "follow_up";
-      else if (profile.role === "customer") badge.dataset.status = "warranty";
+      else if (profile.role === "cliente" || profile.role === "customer" || profile.role === "vendedor") badge.dataset.status = "warranty";
       badge.textContent = roleLabels[profile.role] || profile.role || "Sin rol";
       roleCell.append(badge);
       const actCell = document.createElement("td");
@@ -1051,7 +1051,7 @@
         const isEmp = profile.role === "employee";
         toggleBtn.textContent = isEmp ? "Quitar acceso empleado" : "Dar acceso empleado";
         toggleBtn.addEventListener("click", async () => {
-          const nextRole = isEmp ? "customer" : "employee";
+          const nextRole = isEmp ? "cliente" : "employee";
           if (!window.confirm(`¿Cambiar el rol de “${nameCell.textContent}” a ${roleLabels[nextRole]}?`)) return;
           toggleBtn.disabled = true;
           const { error } = await supabaseClient.from("profiles").update({ role: nextRole }).eq("user_id", profile.user_id);
@@ -3273,6 +3273,16 @@
 
   supabaseClient = window.supabase.createClient(config.url, config.anonKey);
   window.CCTVSHOP_SUPABASE_CLIENT = supabaseClient;
+  fetch(`${config.url}/auth/v1/settings`, { headers: { apikey: config.anonKey } })
+    .then((r) => (r.ok ? r.json() : null))
+    .then((settings) => {
+      if (!settings?.external) return;
+      document.querySelectorAll("[data-oauth-provider]").forEach((btn) => {
+        const p = btn.dataset.oauthProvider;
+        if (p && settings.external[p] === false) btn.hidden = true;
+      });
+    })
+    .catch(() => {});
   supabaseClient.auth.onAuthStateChange((event, session) => {
     if (event === "SIGNED_OUT" || !session) {
       resetProductForm();

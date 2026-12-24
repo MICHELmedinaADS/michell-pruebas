@@ -916,7 +916,7 @@
 
     currentRole = adminRow ? "admin" : (profRow?.role || "customer");
     profile = profRow || {};
-    const roleLabels = { admin: "Administrador", employee: "Empleado / Ventas", customer: "Cliente / Vendedor" };
+    const roleLabels = { admin: "Administrador", employee: "Empleado / Ventas", vendedor: "Vendedor", cliente: "Cliente", customer: "Cliente" };
     document.getElementById("appUserRoleBadge").textContent = roleLabels[currentRole] || "Cliente";
     if (adminJump) adminJump.hidden = !(currentRole === "admin" || currentRole === "employee");
 
@@ -1165,6 +1165,16 @@
 
   supabaseClient = window.supabase.createClient(config.url, config.anonKey);
   window.CCTVSHOP_SUPABASE_CLIENT = supabaseClient;
+  fetch(`${config.url}/auth/v1/settings`, { headers: { apikey: config.anonKey } })
+    .then((r) => (r.ok ? r.json() : null))
+    .then((settings) => {
+      if (!settings?.external) return;
+      document.querySelectorAll("[data-app-oauth]").forEach((btn) => {
+        const p = btn.dataset.appOauth;
+        if (p && settings.external[p] === false) btn.hidden = true;
+      });
+    })
+    .catch(() => {});
   refreshRates();
   window.setInterval(() => { if (!document.hidden) refreshRates(); }, 60000);
   loadCatalog();
