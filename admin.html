@@ -227,55 +227,6 @@
                 <article class="summary-card"><span>Valor del inventario al costo</span><strong id="inventoryTotalUsd">$0.00</strong></article>
                 <article class="summary-card"><span>Margen potencial total</span><strong id="inventoryMarginUsd">$0.00</strong></article>
               </div>
-              <section id="productEditorDrawer" class="product-editor-drawer" aria-labelledby="formTitle" aria-hidden="true" hidden>
-                  <div class="product-editor-header"><div><p class="eyebrow">CATÁLOGO Y EXISTENCIAS</p><h2 id="formTitle">Agregar producto</h2></div><button id="productEditorClose" class="drawer-close" type="button" aria-label="Cerrar formulario de producto">×</button></div>
-                  <form id="productForm" class="form-stack">
-                    <label for="productName">Nombre</label><input id="productName" name="name" type="text" maxlength="120" required />
-                    <div class="form-row">
-                      <div><label for="productSku">Código / SKU (escáner)</label><input id="productSku" name="sku" type="text" maxlength="80" placeholder="Ej. 7501234567890" /></div>
-                      <div><label for="productSerial">Serial (opcional)</label><input id="productSerial" name="serial_number" type="text" maxlength="100" placeholder="Ej. SN-001234" /></div>
-                    </div>
-                    <label for="productDescription">Descripción</label><textarea id="productDescription" name="description" rows="3" maxlength="2000"></textarea>
-                    <label for="productCategory">Categoría</label>
-                    <select id="productCategory" name="category" required><option value="resale">Productos para reventa</option><option value="professional_services">Servicios profesionales</option><option value="security">Seguridad CCTV</option><option value="ecommerce_mentoring">Mentoría de e-commerce</option><option value="other">Otra</option></select>
-                    <div id="otherCategoryField" hidden><label for="productCategoryOther">Especifica la categoría</label><input id="productCategoryOther" name="category_other" type="text" maxlength="80" /></div>
-                    <label for="currencyMode">Moneda para ingresar costo y precio</label><select id="currencyMode" name="currency_mode"><option value="USDT">USDT → Bs (convertido a USD BCV)</option><option value="EUR">EUR → Bs (convertido a USD BCV)</option><option value="USD" selected>USD → Bs (tasa BCV)</option></select>
-                    <div class="form-row"><div><label for="productCost">Costo unitario</label><input id="productCost" name="cost" type="number" min="0" step="0.01" inputmode="decimal" required /></div><div><label for="productPrice">Precio de venta</label><input id="productPrice" name="price" type="number" min="0" step="0.01" inputmode="decimal" required /></div></div>
-                    <p id="editorConversionPreview" class="field-hint">El precio debe ser igual o mayor al costo. Se guarda en USD y se convierte automáticamente a Bs, EUR y USDT.</p>
-                    <section id="marketBenchmarkBox" class="market-benchmark-box" aria-label="Comparador de precios de mercado">
-                      <div class="bench-header">
-                        <strong>Comparar en el mercado</strong>
-                        <button id="benchAiButton" class="button button-secondary bench-ai-btn" type="button">Analizar con IA</button>
-                      </div>
-                      <div class="bench-links">
-                        <a id="benchMlLink" class="bench-link" href="https://listado.mercadolibre.com.ve/" target="_blank" rel="noopener noreferrer">Mercado Libre VE ↗</a>
-                        <a id="benchFbLink" class="bench-link" href="https://www.facebook.com/marketplace/" target="_blank" rel="noopener noreferrer">Facebook Marketplace ↗</a>
-                      </div>
-                      <div class="form-row">
-                        <div>
-                          <label for="benchMlPrice">Ref. Mercado Libre (USD)</label>
-                          <input id="benchMlPrice" type="number" min="0" step="0.01" inputmode="decimal" placeholder="Ej. 25.00" />
-                        </div>
-                        <div>
-                          <label for="benchFbPrice">Ref. Marketplace (USD)</label>
-                          <input id="benchFbPrice" type="number" min="0" step="0.01" inputmode="decimal" placeholder="Ej. 22.00" />
-                        </div>
-                      </div>
-                      <p id="benchResult" class="bench-result" hidden></p>
-                      <p id="benchStatus" class="field-hint">Mercado Libre exige OAuth y Marketplace no tiene API pública: abre los enlaces directos o ingresa los precios observados para calcular tu competitividad y margen. Puedes automatizarlo luego conectando una Edge Function con IA en supabase-config.js.</p>
-                    </section>
-                    <label for="productStock">Cantidad en inventario</label><input id="productStock" name="stock" type="number" min="0" step="1" inputmode="numeric" value="0" required />
-                    <label for="productImage">Imagen principal del producto</label><input id="productImage" name="image" type="file" accept="image/jpeg,image/png,image/webp" />
-                    <p class="field-hint">JPG, PNG o WebP; máximo 5 MB.</p>
-                    <div id="imagePreview" class="image-preview" hidden><img id="imagePreviewImg" alt="Vista previa del producto" /><span id="imagePreviewText"></span></div>
-                    <label id="removeImageLabel" class="checkbox-label" for="removeProductImage" hidden><input id="removeProductImage" type="checkbox" /> Quitar imagen actual</label>
-                    <label for="productGalleryImages">Imágenes y videos adicionales (galería)</label><input id="productGalleryImages" name="gallery_images" type="file" accept="image/jpeg,image/png,image/webp,video/mp4,video/webm" multiple />
-                    <p class="field-hint">Puedes subir varias fotos (JPG, PNG, WebP) o videos cortos (MP4, WebM) para la galería del producto.</p>
-                    <div id="galleryPreviewList" class="gallery-preview-list" hidden></div>
-                    <div class="form-actions"><button id="saveProductButton" class="button button-primary" type="submit">Guardar producto</button><button id="cancelEditButton" class="button button-secondary" type="button" hidden>Cancelar</button></div>
-                  </form>
-              </section>
-              <div id="productEditorBackdrop" class="product-editor-backdrop" hidden></div>
               <div class="content-grid">
                 <section class="panel products-panel" aria-labelledby="productsTitle">
                   <div class="section-heading products-catalog-header">
@@ -838,6 +789,55 @@
             <button id="salePostPrintSkipBtn" class="button button-secondary" type="button">Solo registrar (no imprimir)</button>
           </div>
         </div>
+        <section id="productEditorDrawer" class="product-editor-drawer" aria-labelledby="formTitle" aria-hidden="true" hidden>
+          <div class="product-editor-header"><div><p class="eyebrow">CATÁLOGO Y EXISTENCIAS</p><h2 id="formTitle">Agregar producto</h2></div><button id="productEditorClose" class="drawer-close" type="button" aria-label="Cerrar formulario de producto">×</button></div>
+          <form id="productForm" class="form-stack">
+            <label for="productName">Nombre</label><input id="productName" name="name" type="text" maxlength="120" required />
+            <div class="form-row">
+              <div><label for="productSku">Código / SKU (escáner)</label><input id="productSku" name="sku" type="text" maxlength="80" placeholder="Ej. 7501234567890" /></div>
+              <div><label for="productSerial">Serial (opcional)</label><input id="productSerial" name="serial_number" type="text" maxlength="100" placeholder="Ej. SN-001234" /></div>
+            </div>
+            <label for="productDescription">Descripción</label><textarea id="productDescription" name="description" rows="3" maxlength="2000"></textarea>
+            <label for="productCategory">Categoría</label>
+            <select id="productCategory" name="category" required><option value="resale">Productos para reventa</option><option value="professional_services">Servicios profesionales</option><option value="security">Seguridad CCTV</option><option value="ecommerce_mentoring">Mentoría de e-commerce</option><option value="other">Otra</option></select>
+            <div id="otherCategoryField" hidden><label for="productCategoryOther">Especifica la categoría</label><input id="productCategoryOther" name="category_other" type="text" maxlength="80" /></div>
+            <label for="currencyMode">Moneda para ingresar costo y precio</label><select id="currencyMode" name="currency_mode"><option value="USDT">USDT → Bs (convertido a USD BCV)</option><option value="EUR">EUR → Bs (convertido a USD BCV)</option><option value="USD" selected>USD → Bs (tasa BCV)</option></select>
+            <div class="form-row"><div><label for="productCost">Costo unitario</label><input id="productCost" name="cost" type="number" min="0" step="0.01" inputmode="decimal" required /></div><div><label for="productPrice">Precio de venta</label><input id="productPrice" name="price" type="number" min="0" step="0.01" inputmode="decimal" required /></div></div>
+            <p id="editorConversionPreview" class="field-hint">El precio debe ser igual o mayor al costo. Se guarda en USD y se convierte automáticamente a Bs, EUR y USDT.</p>
+            <section id="marketBenchmarkBox" class="market-benchmark-box" aria-label="Comparador de precios de mercado">
+              <div class="bench-header">
+                <strong>Comparar en el mercado</strong>
+                <button id="benchAiButton" class="button button-secondary bench-ai-btn" type="button">Analizar con IA</button>
+              </div>
+              <div class="bench-links">
+                <a id="benchMlLink" class="bench-link" href="https://listado.mercadolibre.com.ve/" target="_blank" rel="noopener noreferrer">Mercado Libre VE ↗</a>
+                <a id="benchFbLink" class="bench-link" href="https://www.facebook.com/marketplace/" target="_blank" rel="noopener noreferrer">Facebook Marketplace ↗</a>
+              </div>
+              <div class="form-row">
+                <div>
+                  <label for="benchMlPrice">Ref. Mercado Libre (USD)</label>
+                  <input id="benchMlPrice" type="number" min="0" step="0.01" inputmode="decimal" placeholder="Ej. 25.00" />
+                </div>
+                <div>
+                  <label for="benchFbPrice">Ref. Marketplace (USD)</label>
+                  <input id="benchFbPrice" type="number" min="0" step="0.01" inputmode="decimal" placeholder="Ej. 22.00" />
+                </div>
+              </div>
+              <p id="benchResult" class="bench-result" hidden></p>
+              <p id="benchStatus" class="field-hint">Mercado Libre exige OAuth y Marketplace no tiene API pública: abre los enlaces directos o ingresa los precios observados para calcular tu competitividad y margen. Puedes automatizarlo luego conectando una Edge Function con IA en supabase-config.js.</p>
+            </section>
+            <label for="productStock">Cantidad en inventario</label><input id="productStock" name="stock" type="number" min="0" step="1" inputmode="numeric" value="0" required />
+            <label for="productImage">Imagen principal del producto</label><input id="productImage" name="image" type="file" accept="image/jpeg,image/png,image/webp" />
+            <p class="field-hint">JPG, PNG o WebP; máximo 5 MB.</p>
+            <div id="imagePreview" class="image-preview" hidden><img id="imagePreviewImg" alt="Vista previa del producto" /><span id="imagePreviewText"></span></div>
+            <label id="removeImageLabel" class="checkbox-label" for="removeProductImage" hidden><input id="removeProductImage" type="checkbox" /> Quitar imagen actual</label>
+            <label for="productGalleryImages">Imágenes y videos adicionales (galería)</label><input id="productGalleryImages" name="gallery_images" type="file" accept="image/jpeg,image/png,image/webp,video/mp4,video/webm" multiple />
+            <p class="field-hint">Puedes subir varias fotos (JPG, PNG, WebP) o videos cortos (MP4, WebM) para la galería del producto.</p>
+            <div id="galleryPreviewList" class="gallery-preview-list" hidden></div>
+            <div class="form-actions"><button id="saveProductButton" class="button button-primary" type="submit">Guardar producto</button><button id="cancelEditButton" class="button button-secondary" type="button" hidden>Cancelar</button></div>
+          </form>
+        </section>
+        <div id="productEditorBackdrop" class="product-editor-backdrop" hidden></div>
       </section>
     </main>
   </body>

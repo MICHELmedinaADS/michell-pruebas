@@ -1,4 +1,4 @@
-const CACHE_NAME = "cctvcomshop-shell-v27";
+const CACHE_NAME = "cctvcomshop-shell-v28";
 const STATIC_ASSETS = [
   "./",
   "./index.html",
