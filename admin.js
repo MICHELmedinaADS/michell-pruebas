@@ -1632,23 +1632,30 @@
       return;
     }
     try { win.opener = null; } catch {}
-    const bodyWidth = isPos ? "74mm" : "190mm";
-    const fontSize = isPos ? "11px" : "13px";
+    const bodyWidth = isPos ? "74mm" : "138mm";
+    const fontSize = isPos ? "11px" : "12px";
     win.document.write(`<!doctype html><html lang="es"><head><meta charset="utf-8"><title>Nota de Entrega #${ref}</title>
       <style>
-        body{font-family:Arial,sans-serif;color:#111;margin:0;padding:${isPos ? "8px" : "24px"};font-size:${fontSize};}
-        .sheet{width:${bodyWidth};margin:0 auto;border:${isPos ? "0" : "1px solid #d1d5db"};padding:${isPos ? "0" : "22px"};border-radius:10px;}
-        .hdr{display:flex;align-items:center;justify-content:space-between;border-bottom:2px solid #8f0d16;padding-bottom:10px;margin-bottom:12px;}
-        .hdr strong{font-size:${isPos ? "15px" : "20px"};color:#8f0d16;}
-        .meta p{margin:3px 0;}
-        table{width:100%;border-collapse:collapse;margin:12px 0;}
-        th,td{border-bottom:1px solid #e5e7eb;padding:6px 4px;text-align:left;}
-        .tot{font-size:${isPos ? "13px" : "16px"};font-weight:700;text-align:right;margin-top:8px;}
-        .sig{margin-top:${isPos ? "22px" : "46px"};border-top:1px dashed #6b7280;padding-top:6px;text-align:center;font-size:11px;color:#4b5563;}
+        body{font-family:Arial,sans-serif;color:#111;margin:0;padding:${isPos ? "6px" : "16px"};font-size:${fontSize};}
+        .sheet{width:${bodyWidth};max-width:100%;margin:0 auto;border:${isPos ? "0" : "1px solid #d1d5db"};padding:${isPos ? "0" : "14px 16px"};border-radius:8px;box-sizing:border-box;}
+        .hdr{display:flex;align-items:flex-start;justify-content:space-between;gap:8px;border-bottom:2px solid #8f0d16;padding-bottom:8px;margin-bottom:10px;}
+        .hdr strong{font-size:${isPos ? "14px" : "17px"};color:#8f0d16;display:block;line-height:1.15;}
+        .biz-meta{margin:3px 0 0;font-size:${isPos ? "10px" : "11px"};color:#374151;line-height:1.35;}
+        .meta p{margin:2px 0;}
+        table{width:100%;border-collapse:collapse;margin:10px 0;}
+        th,td{border-bottom:1px solid #e5e7eb;padding:5px 4px;text-align:left;}
+        .tot{font-size:${isPos ? "12px" : "14px"};font-weight:700;text-align:right;margin-top:6px;}
+        .sig{margin-top:${isPos ? "18px" : "28px"};border-top:1px dashed #6b7280;padding-top:5px;text-align:center;font-size:10px;color:#4b5563;}
         @media print{.no-print{display:none;}body{padding:0;}}
       </style></head><body>
       <div class="sheet">
-        <div class="hdr"><div><strong>CCTVComShop</strong><br><small>Nota de Entrega · #${ref}</small></div><small>${escapeHtml(formatSaleDate(sale.sale_date))}</small></div>
+        <div class="hdr">
+          <div>
+            <strong>CCTVComShop</strong>
+            <div class="biz-meta">Tel: 0412-7069314<br>Almacén Los Teques, kilómetro 16<br>Nota de Entrega · #${ref}</div>
+          </div>
+          <small style="white-space:nowrap;color:#4b5563;">${escapeHtml(formatSaleDate(sale.sale_date))}</small>
+        </div>
         <div class="meta">
           <p><strong>Cliente:</strong> ${escapeHtml(sale.customer_name || "Consumidor final")}</p>
           <p><strong>Contacto:</strong> ${escapeHtml(sale.customer_contact || "—")}</p>
@@ -1658,10 +1665,10 @@
         <table><thead><tr><th>Producto</th><th>Cant.</th><th>Precio</th></tr></thead>
           <tbody><tr><td>${escapeHtml(sale.product_name || "Producto")}</td><td>${escapeHtml(sale.quantity)}</td><td>${escapeHtml(formatUsd(totalUsd))}</td></tr></tbody>
         </table>
-        ${delUsd > 0 ? `<p class="tot" style="font-size:12px;">Delivery: ${escapeHtml(formatUsd(delUsd))}</p>` : ""}
+        ${delUsd > 0 ? `<p class="tot" style="font-size:11px;">Delivery: ${escapeHtml(formatUsd(delUsd))}</p>` : ""}
         <p class="tot">Total USD: ${escapeHtml(formatUsd(grandUsd))}<br><small style="font-weight:400;">Total Bs (BCV): ${escapeHtml(bsTotal)}</small></p>
         <div class="sig">Firma conforme / Recibido</div>
-        <button class="no-print" onclick="window.print()" style="margin-top:16px;width:100%;padding:10px;background:#8f0d16;color:#fff;border:0;border-radius:8px;cursor:pointer;font-weight:700;">Imprimir ${isPos ? "Ticket POS" : "Nota Carta"}</button>
+        <button class="no-print" onclick="window.print()" style="margin-top:12px;width:100%;padding:9px;background:#8f0d16;color:#fff;border:0;border-radius:8px;cursor:pointer;font-weight:700;">Imprimir ${isPos ? "Ticket POS" : "Nota de Entrega"}</button>
       </div>
       <script>window.addEventListener("load",()=>setTimeout(()=>window.print(),250));</script>
     </body></html>`);
