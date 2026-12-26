@@ -578,30 +578,42 @@
                 <button id="refreshCashflowButton" class="button button-secondary" type="button">Actualizar caja</button>
               </div>
               <p id="cashflowMessage" class="message" role="status" aria-live="polite"></p>
-              <div class="history-summary-grid" aria-label="Resumen de caja">
+              <div class="history-summary-grid" aria-label="Resumen de caja" style="grid-template-columns:repeat(auto-fit,minmax(170px,1fr));">
                 <article class="history-stat"><span>Ingresos por ventas</span><strong id="cfSalesIncome">$0.00</strong></article>
                 <article class="history-stat"><span>Otros ingresos</span><strong id="cfOtherIncome">$0.00</strong></article>
-                <article class="history-stat"><span>Egresos / Gastos</span><strong id="cfTotalExpense">$0.00</strong></article>
-                <article class="history-stat"><span>Balance neto</span><strong id="cfNetBalance">$0.00</strong><small id="cfNetBalanceBs" style="display:block;font-size:11px;color:var(--muted);">—</small></article>
+                <article class="history-stat"><span>Salidas pagadas</span><strong id="cfTotalExpense">$0.00</strong></article>
+                <article class="history-stat"><span>Cuentas pendientes</span><strong id="cfPendingExpense" style="color:#b45309;">$0.00</strong><small id="cfPendingCount" style="display:block;font-size:11px;color:var(--muted);">0 por pagar</small></article>
+                <article class="history-stat"><span>Balance neto (real)</span><strong id="cfNetBalance">$0.00</strong><small id="cfNetBalanceBs" style="display:block;font-size:11px;color:var(--muted);">—</small></article>
               </div>
               <form id="cashflowForm" class="form-stack" style="margin:16px 0;padding:16px;border:1px solid var(--line);border-radius:14px;background:#f8fafc;">
-                <h2 style="margin:0 0 4px;font-size:15px;">Registrar movimiento de caja</h2>
+                <h2 style="margin:0 0 4px;font-size:15px;">Registrar movimiento o cuenta pendiente</h2>
                 <div class="form-row">
-                  <div><label for="cfType">Tipo</label><select id="cfType" required><option value="ingreso">Ingreso (entrada)</option><option value="egreso" selected>Egreso (gasto / salida)</option></select></div>
-                  <div><label for="cfCategory">Categoría</label><select id="cfCategory"><option value="Gasto operativo">Gasto operativo</option><option value="Delivery / Envío">Delivery / Envío</option><option value="Compra inventario">Compra inventario</option><option value="Nómina / Comisión">Nómina / Comisión</option><option value="Alquiler / Servicios">Alquiler / Servicios</option><option value="Abono cliente">Abono cliente</option><option value="Otro ingreso">Otro ingreso</option><option value="General">General</option></select></div>
+                  <div><label for="cfType">Tipo</label><select id="cfType" required><option value="ingreso">Ingreso (entrada)</option><option value="egreso" selected>Egreso (salida / cuenta por pagar)</option></select></div>
+                  <div><label for="cfStatus">Estado</label><select id="cfStatus"><option value="pagado" selected>Pagado / Salida ejecutada</option><option value="pendiente">Pendiente por pagar (cuenta)</option></select></div>
+                  <div><label for="cfCategory">Categoría</label><select id="cfCategory"><option value="Gasto operativo">Gasto operativo</option><option value="Delivery / Envío">Delivery / Envío</option><option value="Compra inventario">Compra inventario</option><option value="Proveedor">Proveedor</option><option value="Nómina / Comisión">Nómina / Comisión</option><option value="Alquiler / Servicios">Alquiler / Servicios</option><option value="Abono cliente">Abono cliente</option><option value="Otro ingreso">Otro ingreso</option><option value="General">General</option></select></div>
                   <div><label for="cfAmount">Monto (USD)</label><input id="cfAmount" type="number" min="0.01" step="0.01" inputmode="decimal" placeholder="0.00" required /></div>
                 </div>
                 <div class="form-row">
-                  <div><label for="cfMethod">Método</label><select id="cfMethod"><option value="Efectivo USD">Efectivo USD</option><option value="Pago Móvil Bs">Pago Móvil Bs</option><option value="USDT Binance">USDT Binance</option><option value="Zelle">Zelle</option><option value="Transferencia">Transferencia</option><option value="EUR">EUR</option></select></div>
+                  <div><label for="cfBeneficiary">Proveedor / Beneficiario</label><input id="cfBeneficiary" type="text" maxlength="120" placeholder="Ej. Proveedor, motorizado, empleado…" /></div>
+                  <div><label for="cfMethod">Método de pago</label><select id="cfMethod"><option value="Efectivo USD">Efectivo USD</option><option value="Pago Móvil Bs">Pago Móvil Bs</option><option value="USDT Binance">USDT Binance</option><option value="Zelle">Zelle</option><option value="Transferencia">Transferencia</option><option value="EUR">EUR</option></select></div>
                   <div><label for="cfDate">Fecha</label><input id="cfDate" type="date" required /></div>
-                  <div><label for="cfDesc">Descripción</label><input id="cfDesc" type="text" maxlength="200" placeholder="Ej. Pago de delivery, alquiler, abono…" required /></div>
+                  <div id="cfDueDateWrap"><label for="cfDueDate">Vencimiento (opcional)</label><input id="cfDueDate" type="date" /></div>
+                </div>
+                <div class="form-row">
+                  <div style="grid-column:1 / -1;"><label for="cfDesc">Descripción</label><input id="cfDesc" type="text" maxlength="200" placeholder="Ej. Factura pendiente proveedor, pago de delivery, alquiler, abono…" required /></div>
                 </div>
                 <button id="cfSaveButton" class="button button-primary" type="submit" style="justify-self:start;">Registrar movimiento</button>
               </form>
-              <div id="cashflowEmpty" class="empty-state" hidden>Aún no hay movimientos de caja registrados.</div>
+              <div style="display:flex;flex-wrap:wrap;gap:8px;margin-bottom:12px;" role="tablist" aria-label="Filtrar movimientos de caja">
+                <button class="button button-primary cf-filter-btn is-active" type="button" data-cf-filter="all">Todos</button>
+                <button class="button button-secondary cf-filter-btn" type="button" data-cf-filter="pagado_egreso">Salidas pagadas</button>
+                <button class="button button-secondary cf-filter-btn" type="button" data-cf-filter="pendiente">Cuentas pendientes</button>
+                <button class="button button-secondary cf-filter-btn" type="button" data-cf-filter="ingreso">Ingresos</button>
+              </div>
+              <div id="cashflowEmpty" class="empty-state" hidden>Aún no hay movimientos de caja en esta vista.</div>
               <div class="table-wrap">
                 <table>
-                  <thead><tr><th>Fecha</th><th>Tipo</th><th>Categoría</th><th>Descripción</th><th>Método</th><th>Monto USD</th><th>Acciones</th></tr></thead>
+                  <thead><tr><th>Fecha / Vence</th><th>Tipo / Estado</th><th>Categoría</th><th>Beneficiario / Descripción</th><th>Método</th><th>Monto USD</th><th>Acciones</th></tr></thead>
                   <tbody id="cashflowTable"></tbody>
                 </table>
               </div>

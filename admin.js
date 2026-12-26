@@ -3611,17 +3611,31 @@
     closeSalePostPrintModal();
   });
 
-  // Admin Cashflow (Ingresos y Egresos)
+  // Admin Cashflow (Ingresos, Salidas pagadas y Cuentas pendientes)
   let cashMovements = [];
+  let cashflowFilter = "all";
   const cfDateInput = document.getElementById("cfDate");
   if (cfDateInput && !cfDateInput.value) cfDateInput.value = getCaracasDateKey();
+
+  document.querySelectorAll("[data-cf-filter]").forEach((btn) => {
+    btn.addEventListener("click", () => {
+      cashflowFilter = btn.dataset.cfFilter || "all";
+      document.querySelectorAll("[data-cf-filter]").forEach((b) => {
+        const active = b === btn;
+        b.classList.toggle("button-primary", active);
+        b.classList.toggle("button-secondary", !active);
+        b.classList.toggle("is-active", active);
+      });
+      renderCashflow();
+    });
+  });
 
   async function loadCashflow() {
     if (currentRole !== "admin") return;
     const msgEl = document.getElementById("cashflowMessage");
     const { data, error } = await supabaseClient
       .from("cash_movements")
-      .select("id, type, category, description, amount_usd, payment_method, movement_date, created_at")
+      .select("id, type, status, category, beneficiary, description, amount_usd, payment_method, movement_date, due_date, created_at")
       .order("movement_date", { ascending: false })
       .order("created_at", { ascending: false });
     if (error) {
@@ -3638,44 +3652,118 @@
     const empty = document.getElementById("cashflowEmpty");
     if (!table || currentRole !== "admin") return;
     const salesInc = sales.reduce((s, r) => s + Number(r.total_usd || 0), 0);
-    const otherInc = cashMovements.filter((m) => m.type === "ingreso").reduce((s, m) => s + Number(m.amount_usd || 0), 0);
-    const totalExp = cashMovements.filter((m) => m.type === "egreso").reduce((s, m) => s + Number(m.amount_usd || 0), 0);
-    const net = salesInc + otherInc - totalExp;
+    const otherInc = cashMovements
+      .filter((m) => m.type === "ingreso")
+      .reduce((s, m) => s + Number(m.amount_usd || 0), 0);
+    const paidExp = cashMovements
+      .filter((m) => m.type === "egreso" && m.status !== "pendiente")
+      .reduce((s, m) => s + Number(m.amount_usd || 0), 0);
+    const pendingList = cashMovements.filter((m) => m.type === "egreso" && m.status === "pendiente");
+    const pendingExp = pendingList.reduce((s, m) => s + Number(m.amount_usd || 0), 0);
+    const net = salesInc + otherInc - paidExp;
+
     const elSales = document.getElementById("cfSalesIncome");
     const elOther = document.getElementById("cfOtherIncome");
     const elExp = document.getElementById("cfTotalExpense");
+    const elPend = document.getElementById("cfPendingExpense");
+    const elPendCnt = document.getElementById("cfPendingCount");
     const elNet = document.getElementById("cfNetBalance");
     const elNetBs = document.getElementById("cfNetBalanceBs");
     if (elSales) elSales.textContent = formatUsd(salesInc);
     if (elOther) elOther.textContent = formatUsd(otherInc);
-    if (elExp) elExp.textContent = formatUsd(totalExp);
+    if (elExp) elExp.textContent = formatUsd(paidExp);
+    if (elPend) elPend.textContent = formatUsd(pendingExp);
+    if (elPendCnt) elPendCnt.textContent = `${pendingList.length} por pagar`;
     if (elNet) {
       elNet.textContent = formatUsd(net);
       elNet.style.color = net >= 0 ? "#15803d" : "#b91c1c";
     }
     if (elNetBs) elNetBs.textContent = bcvRate ? formatBs(net * bcvRate) : "—";
 
+    const filtered = cashMovements.filter((m) => {
+      if (cashflowFilter === "ingreso") return m.type === "ingreso";
+      if (cashflowFilter === "pendiente") return m.type === "egreso" && m.status === "pendiente";
+      if (cashflowFilter === "pagado_egreso") return m.type === "egreso" && m.status !== "pendiente";
+      return true;
+    });
+
     table.replaceChildren();
-    if (empty) empty.hidden = cashMovements.length > 0;
+    if (empty) empty.hidden = filtered.length > 0;
     const wrap = table.closest(".table-wrap");
-    if (wrap) wrap.hidden = cashMovements.length === 0;
-    for (const mov of cashMovements) {
+    if (wrap) wrap.hidden = filtered.length === 0;
+    for (const mov of filtered) {
+      const isPending = mov.type === "egreso" && mov.status === "pendiente";
       const row = document.createElement("tr");
-      const cDate = document.createElement("td"); cDate.textContent = formatSaleDate(mov.movement_date);
+      const cDate = document.createElement("td");
+      const dTxt = formatSaleDate(mov.movement_date);
+      if (mov.due_date && isPending) {
+        const stack = document.createElement("div");
+        stack.className = "user-name-stack";
+        const s1 = document.createElement("strong"); s1.textContent = dTxt;
+        const s2 = document.createElement("small"); s2.textContent = `Vence: ${formatSaleDate(mov.due_date)}`;
+        s2.style.color = "#b45309";
+        stack.append(s1, s2);
+        cDate.append(stack);
+      } else {
+        cDate.textContent = dTxt;
+      }
+
       const cType = document.createElement("td");
       const badge = document.createElement("span");
       badge.className = "sale-status";
-      if (mov.type === "egreso") badge.dataset.status = "warranty";
-      badge.textContent = mov.type === "ingreso" ? "Ingreso" : "Egreso";
+      if (isPending) {
+        badge.dataset.status = "follow_up";
+        badge.textContent = "Pendiente";
+      } else if (mov.type === "egreso") {
+        badge.dataset.status = "warranty";
+        badge.textContent = "Salida pagada";
+      } else {
+        badge.textContent = "Ingreso";
+      }
       cType.append(badge);
+
       const cCat = document.createElement("td"); cCat.textContent = mov.category || "General";
-      const cDesc = document.createElement("td"); cDesc.textContent = mov.description || "—";
+      const cDesc = document.createElement("td");
+      if (mov.beneficiary) {
+        const dStack = document.createElement("div");
+        dStack.className = "user-name-stack";
+        const bEl = document.createElement("strong"); bEl.textContent = mov.beneficiary;
+        const sEl = document.createElement("small"); sEl.textContent = mov.description || "—";
+        dStack.append(bEl, sEl);
+        cDesc.append(dStack);
+      } else {
+        cDesc.textContent = mov.description || "—";
+      }
+
       const cMethod = document.createElement("td"); cMethod.textContent = mov.payment_method || "—";
       const cAmt = document.createElement("td");
       cAmt.textContent = `${mov.type === "egreso" ? "-" : "+"}${formatUsd(Number(mov.amount_usd || 0))}`;
       cAmt.style.fontWeight = "700";
-      cAmt.style.color = mov.type === "egreso" ? "#b91c1c" : "#15803d";
+      cAmt.style.color = isPending ? "#b45309" : (mov.type === "egreso" ? "#b91c1c" : "#15803d");
+
       const cAct = document.createElement("td");
+      const actWrap = document.createElement("div");
+      actWrap.className = "row-actions";
+      if (isPending) {
+        const payBtn = document.createElement("button");
+        payBtn.type = "button";
+        payBtn.textContent = "Marcar pagado";
+        payBtn.addEventListener("click", async () => {
+          payBtn.disabled = true;
+          const { error } = await supabaseClient
+            .from("cash_movements")
+            .update({ status: "pagado" })
+            .eq("id", mov.id);
+          if (error) {
+            payBtn.disabled = false;
+            setMessage(document.getElementById("cashflowMessage"), error.message, "error");
+            return;
+          }
+          await loadCashflow();
+          setMessage(document.getElementById("cashflowMessage"), `«${mov.description}» marcado como salida pagada.`, "success");
+        });
+        actWrap.append(payBtn);
+      }
       const delBtn = document.createElement("button");
       delBtn.type = "button";
       delBtn.className = "delete-button";
@@ -3689,7 +3777,8 @@
         }
         await loadCashflow();
       });
-      cAct.append(delBtn);
+      actWrap.append(delBtn);
+      cAct.append(actWrap);
       row.append(cDate, cType, cCat, cDesc, cMethod, cAmt, cAct);
       table.append(row);
     }
@@ -3702,12 +3791,19 @@
     const btn = document.getElementById("cfSaveButton");
     const msgEl = document.getElementById("cashflowMessage");
     btn.disabled = true;
+    const mType = document.getElementById("cfType").value;
+    const mStatus = mType === "egreso" ? (document.getElementById("cfStatus")?.value || "pagado") : "pagado";
+    const dueDateVal = document.getElementById("cfDueDate")?.value || "";
+    const beneficiaryVal = document.getElementById("cfBeneficiary")?.value.trim() || "";
     const payload = {
-      type: document.getElementById("cfType").value,
+      type: mType,
+      status: mStatus,
       category: document.getElementById("cfCategory").value,
+      beneficiary: beneficiaryVal || null,
       amount_usd: Number(document.getElementById("cfAmount").value),
       payment_method: document.getElementById("cfMethod").value,
       movement_date: document.getElementById("cfDate").value,
+      due_date: dueDateVal || null,
       description: document.getElementById("cfDesc").value.trim(),
       created_by: currentUserId
     };
@@ -3719,8 +3815,10 @@
     }
     document.getElementById("cfAmount").value = "";
     document.getElementById("cfDesc").value = "";
+    const bEl = document.getElementById("cfBeneficiary"); if (bEl) bEl.value = "";
+    const dEl = document.getElementById("cfDueDate"); if (dEl) dEl.value = "";
     await loadCashflow();
-    setMessage(msgEl, "Movimiento registrado en caja.", "success");
+    setMessage(msgEl, mStatus === "pendiente" ? "Cuenta pendiente registrada." : "Movimiento registrado en caja.", "success");
   });
   if (refreshUsersButton) refreshUsersButton.addEventListener("click", loadUsers);
   document.addEventListener("keydown", (event) => {
