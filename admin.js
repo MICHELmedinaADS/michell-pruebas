@@ -1537,9 +1537,6 @@
     });
   }
 
-  const salePaymentCurrency = document.getElementById("salePaymentCurrency");
-  const salePaymentTerms = document.getElementById("salePaymentTerms");
-  const salePaymentHint = document.getElementById("salePaymentHint");
   const salePriceLabel = document.getElementById("salePriceLabel");
   const salePriceHint = document.getElementById("salePriceHint");
   const saleQuantity = document.getElementById("saleQuantity");
@@ -1989,7 +1986,16 @@
       const channelCell = document.createElement("td");
       const payMeta = parseSalePaymentMeta(sale.notes);
       const channelLabel = saleChannelLabels[sale.channel] || sale.channel || "—";
+      const isCreditPending = payMeta.terms === "Crédito" && sale.status !== "completed";
       channelCell.textContent = payMeta.currency ? `${channelLabel} · ${payMeta.currency} (${payMeta.terms})` : channelLabel;
+      if (isCreditPending) {
+        const creditBadge = document.createElement("span");
+        creditBadge.className = "sale-status";
+        creditBadge.dataset.status = "warranty";
+        creditBadge.style.marginLeft = "6px";
+        creditBadge.textContent = "Por cobrar";
+        channelCell.append(creditBadge);
+      }
       const statusCell = document.createElement("td");
       const badge = document.createElement("span");
       badge.className = "sale-status";
@@ -3397,7 +3403,7 @@
   });
 
   function updateSalePriceLabelAndHint() {
-    const mode = salePaymentCurrency?.value || "USD";
+    const mode = "USD";
     const curName = paymentCurrencyLabels[mode] || mode;
     if (salePriceLabel) salePriceLabel.textContent = `Precio unitario (${curName})`;
     if (!salePriceHint) return;
@@ -3429,7 +3435,7 @@
 
   function applySaleProductPriceForCurrency() {
     const product = products.find((item) => item.id === saleProduct.value);
-    const mode = salePaymentCurrency?.value || "USD";
+    const mode = "USD";
     if (!product) {
       updateSalePriceLabelAndHint();
       return;
@@ -3447,18 +3453,7 @@
     saleForm.reset();
     saleDate.value = getCaracasDateKey();
     if (saleQuantity) saleQuantity.value = "1";
-    if (salePaymentCurrency) salePaymentCurrency.value = "USD";
-    if (salePaymentTerms) salePaymentTerms.value = "contado";
-    if (salePaymentHint) salePaymentHint.hidden = true;
     updateSalePriceLabelAndHint();
-  }
-  if (salePaymentTerms && salePaymentHint) {
-    salePaymentTerms.addEventListener("change", () => {
-      salePaymentHint.hidden = salePaymentTerms.value !== "credito";
-    });
-  }
-  if (salePaymentCurrency) {
-    salePaymentCurrency.addEventListener("change", applySaleProductPriceForCurrency);
   }
   if (saleQuantity) saleQuantity.addEventListener("input", updateSalePriceLabelAndHint);
   salePrice.addEventListener("input", updateSalePriceLabelAndHint);
@@ -3684,65 +3679,38 @@
     }
   });
 
-  saleForm.addEventListener("submit", async (event) => {
-    event.preventDefault();
+  let pendingSalePayload = null;
+  const saleTermsModal = document.getElementById("saleTermsModal");
+  const saleTermsBackdrop = document.getElementById("saleTermsBackdrop");
+  const saleTermsMeta = document.getElementById("saleTermsMeta");
+  function closeSaleTermsModal() {
+    if (saleTermsModal) saleTermsModal.hidden = true;
+    if (saleTermsBackdrop) saleTermsBackdrop.hidden = true;
+    pendingSalePayload = null;
+  }
+  async function finalizePendingSale(terms) {
+    const payload = pendingSalePayload;
+    if (!payload) return;
+    closeSaleTermsModal();
     saveSaleButton.disabled = true;
-    setMessage(postSaleMessage, "Registrando venta…");
-    const formData = new FormData(saleForm);
-    const quantity = Number(formData.get("quantity"));
-    const paymentCurrency = String(formData.get("payment_currency") || "USD");
-    const enteredUnitPrice = Number(formData.get("unit_price"));
-    const convertedUnitPrice = convertToUsd(enteredUnitPrice, paymentCurrency);
-    if (convertedUnitPrice === null || !Number.isFinite(convertedUnitPrice)) {
-      saveSaleButton.disabled = false;
-      setMessage(postSaleMessage, `No se puede registrar en ${paymentCurrency} sin tasa disponible. Actualiza o ajusta las tasas.`, "error");
-      return;
-    }
-    const unitPrice = roundCurrency(convertedUnitPrice);
-    const productId = String(formData.get("product_id"));
-    const customerName = String(formData.get("customer_name")).trim();
-    if (!productId || !customerName || !Number.isInteger(quantity) || quantity < 1 || !Number.isFinite(unitPrice) || unitPrice < 0) {
-      saveSaleButton.disabled = false;
-      setMessage(postSaleMessage, "Completa el producto, cliente, cantidad y precio correctamente.", "error");
-      return;
-    }
-    const product = products.find((item) => item.id === productId);
-    if (!product || quantity > product.stock) {
-      saveSaleButton.disabled = false;
-      setMessage(postSaleMessage, "La cantidad supera el stock disponible.", "error");
-      return;
-    }
+    setMessage(postSaleMessage, terms === "credito" ? "Registrando venta a crédito (por cobrar)…" : "Registrando venta de contado…");
     const builtNotes = formatPaymentNotesWithMeta(
-      String(formData.get("payment_currency") || "USD"),
-      String(formData.get("payment_terms") || "contado"),
-      String(formData.get("notes") || ""),
-      String(formData.get("delivery_status") || "pendiente"),
-      String(formData.get("delivery_cost") || "")
+      payload.paymentCurrency,
+      terms,
+      payload.rawNotes,
+      payload.deliveryStatus,
+      payload.deliveryCost
     );
-    const saleDateVal = String(formData.get("sale_date"));
-    const saleStatusVal = String(formData.get("status"));
-    const saleContactVal = String(formData.get("customer_contact")).trim() || null;
-
-    const itemsToSell = posCart.length > 0
-      ? posCart.map((c) => ({ product_id: c.id, name: c.name, quantity: c.quantity, unit_price: roundCurrency(c.unit_price) }))
-      : [{ product_id: productId, name: product?.name || "Producto", quantity, unit_price: unitPrice }];
-
-    if (!customerName || itemsToSell.some((i) => !i.product_id || i.quantity < 1)) {
-      saveSaleButton.disabled = false;
-      setMessage(postSaleMessage, "Selecciona un cliente y al menos un producto para registrar la venta.", "error");
-      return;
-    }
-
-    for (const item of itemsToSell) {
+    for (const item of payload.itemsToSell) {
       const { error } = await supabaseClient.rpc("register_sale", {
         sale_product_id: item.product_id,
-        sale_customer_name: customerName,
-        sale_customer_contact: saleContactVal,
+        sale_customer_name: payload.customerName,
+        sale_customer_contact: payload.saleContactVal,
         sale_quantity: item.quantity,
         sale_unit_price: item.unit_price,
-        sale_status: saleStatusVal,
-        sale_date: saleDateVal,
-        sale_channel: String(formData.get("channel")) || null,
+        sale_status: payload.saleStatusVal,
+        sale_date: payload.saleDateVal,
+        sale_channel: payload.channelVal,
         sale_notes: builtNotes
       });
       if (error) {
@@ -3752,21 +3720,21 @@
       }
     }
     saveSaleButton.disabled = false;
-    const totalUsdCombined = itemsToSell.reduce((acc, i) => acc + i.unit_price * i.quantity, 0);
-    const totalQtyCombined = itemsToSell.reduce((acc, i) => acc + i.quantity, 0);
-    const combinedNames = itemsToSell.map((i) => `${i.name} (x${i.quantity})`).join(" + ");
+    const totalUsdCombined = payload.itemsToSell.reduce((acc, i) => acc + i.unit_price * i.quantity, 0);
+    const totalQtyCombined = payload.itemsToSell.reduce((acc, i) => acc + i.quantity, 0);
+    const combinedNames = payload.itemsToSell.map((i) => `${i.name} (x${i.quantity})`).join(" + ");
     const justRegisteredSale = {
       id: `POS-${Date.now().toString(36).toUpperCase()}`,
       product_name: combinedNames,
-      customer_name: customerName,
-      customer_contact: saleContactVal,
+      customer_name: payload.customerName,
+      customer_contact: payload.saleContactVal,
       quantity: totalQtyCombined,
       unit_price: roundCurrency(totalUsdCombined / Math.max(1, totalQtyCombined)),
       total_usd: roundCurrency(totalUsdCombined),
-      sale_date: saleDateVal,
-      status: saleStatusVal,
+      sale_date: payload.saleDateVal,
+      status: payload.saleStatusVal,
       notes: builtNotes,
-      items: itemsToSell.map((i) => ({
+      items: payload.itemsToSell.map((i) => ({
         name: i.name,
         quantity: i.quantity,
         unit_price: roundCurrency(i.unit_price),
@@ -3778,8 +3746,69 @@
     resetSaleForm();
     await Promise.all([loadProducts(), loadSales()]);
     broadcastLiveSync("catalog");
-    setMessage(postSaleMessage, `✓ ${itemsToSell.length} producto(s) registrados y stock actualizado.`, "success");
+    setMessage(
+      postSaleMessage,
+      terms === "credito"
+        ? `✓ Venta registrada A CRÉDITO (${payload.itemsToSell.length} producto(s)). Agregada a cuentas por cobrar del cliente.`
+        : `✓ Venta registrada DE CONTADO (${payload.itemsToSell.length} producto(s)). Stock actualizado.`,
+      "success"
+    );
     openSalePostPrintModal(justRegisteredSale);
+  }
+  document.getElementById("saleTermsContadoBtn")?.addEventListener("click", () => finalizePendingSale("contado"));
+  document.getElementById("saleTermsCreditoBtn")?.addEventListener("click", () => finalizePendingSale("credito"));
+  document.getElementById("saleTermsCancelBtn")?.addEventListener("click", closeSaleTermsModal);
+  document.getElementById("saleTermsClose")?.addEventListener("click", closeSaleTermsModal);
+  saleTermsBackdrop?.addEventListener("click", closeSaleTermsModal);
+
+  saleForm.addEventListener("submit", async (event) => {
+    event.preventDefault();
+    const formData = new FormData(saleForm);
+    const quantity = Number(formData.get("quantity"));
+    const enteredUnitPrice = Number(formData.get("unit_price"));
+    const unitPrice = roundCurrency(enteredUnitPrice);
+    const productId = String(formData.get("product_id"));
+    const customerName = String(formData.get("customer_name")).trim();
+    const product = products.find((item) => item.id === productId);
+    const itemsToSell = posCart.length > 0
+      ? posCart.map((c) => ({ product_id: c.id, name: c.name, quantity: c.quantity, unit_price: roundCurrency(c.unit_price) }))
+      : [{ product_id: productId, name: product?.name || "Producto", quantity, unit_price: unitPrice }];
+
+    if (!customerName || itemsToSell.some((i) => !i.product_id || i.quantity < 1 || !Number.isFinite(i.unit_price) || i.unit_price < 0)) {
+      setMessage(postSaleMessage, "Selecciona un cliente y al menos un producto válido para registrar la venta.", "error");
+      return;
+    }
+    if (posCart.length === 0 && (!product || quantity > product.stock)) {
+      setMessage(postSaleMessage, "La cantidad supera el stock disponible.", "error");
+      return;
+    }
+
+    const totalUsdPreview = itemsToSell.reduce((acc, i) => acc + i.unit_price * i.quantity, 0);
+    const usdR = getActiveUsdRate();
+    const bsPreview = usdR ? formatBs(totalUsdPreview * usdR) : formatUsd(totalUsdPreview);
+    const promoPreview = formatPromoUsdt(totalUsdPreview);
+    const defaultCur = posCart.length > 0
+      ? (posCart[0].rateMode === "USDT" ? "USDT" : posCart[0].rateMode === "EUR" ? "EUR" : "USD")
+      : "USD";
+
+    pendingSalePayload = {
+      itemsToSell,
+      customerName,
+      saleContactVal: String(formData.get("customer_contact")).trim() || null,
+      saleDateVal: String(formData.get("sale_date")),
+      saleStatusVal: String(formData.get("status")),
+      channelVal: String(formData.get("channel")) || null,
+      paymentCurrency: defaultCur,
+      rawNotes: String(formData.get("notes") || ""),
+      deliveryStatus: String(formData.get("delivery_status") || "pendiente"),
+      deliveryCost: String(formData.get("delivery_cost") || "")
+    };
+
+    if (saleTermsMeta) {
+      saleTermsMeta.textContent = `${customerName} · ${itemsToSell.length} producto(s) · Total: ${bsPreview} (Divisa: ${promoPreview})`;
+    }
+    if (saleTermsBackdrop) saleTermsBackdrop.hidden = false;
+    if (saleTermsModal) saleTermsModal.hidden = false;
   });
 
   categorySelect.addEventListener("change", () => {
