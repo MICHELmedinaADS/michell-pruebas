@@ -1541,8 +1541,13 @@
   function parseSalePaymentMeta(notes) {
     const raw = String(notes || "");
     const match = raw.match(/\[Pago:\s*([A-Z]+)\s*·\s*(Contado|Crédito)\]/i);
-    if (!match) return { currency: "", terms: "", cleanNotes: raw.trim() };
-    const cleanNotes = raw.replace(match[0], "").trim();
+    const cleaned = raw
+      .replace(/\[Factura:\s*[^\]]+\]/gi, "")
+      .replace(/\[BCV:\s*[\d.,]+\]/gi, "")
+      .replace(/\[USDT:\s*[\d.,]+\]/gi, "")
+      .replace(/\[Tracking:[^\]]+\]/gi, "");
+    if (!match) return { currency: "", terms: "", cleanNotes: cleaned.trim() };
+    const cleanNotes = cleaned.replace(match[0], "").trim();
     return {
       currency: match[1].toUpperCase(),
       terms: /crédito|credito/i.test(match[2]) ? "Crédito" : "Contado",
@@ -1550,10 +1555,96 @@
     };
   }
 
-  function formatPaymentNotesWithMeta(currency, terms, userNotes, deliveryStatus = "", deliveryCost = "") {
+  function parseSaleInvoiceMeta(notes) {
+    const raw = String(notes || "");
+    const invMatch = raw.match(/\[Factura:\s*([^\]]+)\]/i);
+    const bcvMatch = raw.match(/\[BCV:\s*([\d.,]+)\]/i);
+    const usdtMatch = raw.match(/\[USDT:\s*([\d.,]+)\]/i);
+    return {
+      invoiceNo: invMatch ? invMatch[1].trim().toUpperCase() : "",
+      rateBcv: bcvMatch ? Number(bcvMatch[1].replace(",", ".")) || null : null,
+      rateUsdt: usdtMatch ? Number(usdtMatch[1].replace(",", ".")) || null : null
+    };
+  }
+
+  function getNextInvoiceNumber() {
+    let maxNum = 0;
+    for (const s of sales) {
+      const m = parseSaleInvoiceMeta(s.notes).invoiceNo.match(/FAC-(\d+)/i);
+      if (m) {
+        const n = Number(m[1]);
+        if (Number.isFinite(n) && n > maxNum) maxNum = n;
+      }
+    }
+    return `FAC-${String(maxNum + 1).padStart(4, "0")}`;
+  }
+
+  function groupSalesIntoInvoices(rows) {
+    const map = new Map();
+    const out = [];
+    for (const s of rows) {
+      const invMeta = parseSaleInvoiceMeta(s.notes);
+      if (!invMeta.invoiceNo) {
+        out.push({
+          ...s,
+          invoiceNo: "",
+          rateBcv: invMeta.rateBcv,
+          rateUsdt: invMeta.rateUsdt,
+          sourceSales: [s],
+          items: [{
+            name: s.product_name || "Producto",
+            quantity: Number(s.quantity || 1),
+            unit_price: Number(s.unit_price || 0),
+            total_usd: Number(s.total_usd || 0)
+          }]
+        });
+        continue;
+      }
+      if (!map.has(invMeta.invoiceNo)) {
+        const grp = {
+          ...s,
+          invoiceNo: invMeta.invoiceNo,
+          rateBcv: invMeta.rateBcv,
+          rateUsdt: invMeta.rateUsdt,
+          quantity: Number(s.quantity || 0),
+          total_usd: Number(s.total_usd || 0),
+          profit_usd: Number(s.profit_usd || 0),
+          sourceSales: [s],
+          items: [{
+            name: s.product_name || "Producto",
+            quantity: Number(s.quantity || 1),
+            unit_price: Number(s.unit_price || 0),
+            total_usd: Number(s.total_usd || 0)
+          }]
+        };
+        map.set(invMeta.invoiceNo, grp);
+        out.push(grp);
+      } else {
+        const grp = map.get(invMeta.invoiceNo);
+        grp.quantity += Number(s.quantity || 0);
+        grp.total_usd = roundCurrency(grp.total_usd + Number(s.total_usd || 0));
+        grp.profit_usd = roundCurrency(grp.profit_usd + Number(s.profit_usd || 0));
+        grp.sourceSales.push(s);
+        grp.items.push({
+          name: s.product_name || "Producto",
+          quantity: Number(s.quantity || 1),
+          unit_price: Number(s.unit_price || 0),
+          total_usd: Number(s.total_usd || 0)
+        });
+        grp.product_name = grp.items.map((it) => `${it.name} (x${it.quantity})`).join(" + ");
+      }
+    }
+    return out;
+  }
+
+  function formatPaymentNotesWithMeta(currency, terms, userNotes, deliveryStatus = "", deliveryCost = "", invoiceNo = "", frozenBcv = null, frozenUsdt = null) {
     const curLabel = paymentCurrencyLabels[currency] || currency || "USD";
     const termLabel = paymentTermsLabels[terms] || "Contado";
-    const parts = [`Pago: ${curLabel} · ${termLabel}`];
+    const parts = [];
+    if (invoiceNo) parts.push(`Factura: ${invoiceNo}`);
+    if (Number.isFinite(frozenBcv) && frozenBcv > 0) parts.push(`BCV: ${frozenBcv.toFixed(2)}`);
+    if (Number.isFinite(frozenUsdt) && frozenUsdt > 0) parts.push(`USDT: ${frozenUsdt.toFixed(2)}`);
+    parts.push(`Pago: ${curLabel} · ${termLabel}`);
     if (deliveryStatus) {
       const trackLabels = { pendiente: "Pendiente", despachado: "Despachado", entregado: "Entregado", devuelto: "Devuelto" };
       const dCost = Number(deliveryCost);
@@ -1630,33 +1721,36 @@
     }];
   }
 
-  function formatPromoUsdt(usdValue) {
-    const usdR = getActiveUsdRate();
-    const usdtR = getActiveUsdtRate();
+  function formatPromoUsdt(usdValue, overrideUsdR = null, overrideUsdtR = null) {
+    const usdR = overrideUsdR || getActiveUsdRate();
+    const usdtR = overrideUsdtR || getActiveUsdtRate();
     if (usdR && usdtR) return formatUsdt(Number(usdValue || 0) * (usdR / usdtR));
     return formatUsd(Number(usdValue || 0));
   }
 
   function getLogoAbsoluteUrl() {
     try {
-      return new URL("assets/logo-192.png", window.location.href).href;
+      return new URL("assets/cctvcomshop-logo.png", window.location.href).href;
     } catch {
-      return "assets/logo-192.png";
+      return "assets/cctvcomshop-logo.png";
     }
   }
 
   function printDeliveryNote(sale, format = "pos") {
     const isPos = format === "pos";
     const payMeta = parseSalePaymentMeta(sale.notes);
+    const invMeta = parseSaleInvoiceMeta(sale.notes);
     const trackMeta = parseSaleTrackingMeta(sale.notes);
-    const ref = escapeHtml(String(sale.id || "").slice(0, 8).toUpperCase() || "S/N");
+    const invoiceLabel = sale.invoiceNo || invMeta.invoiceNo || String(sale.id || "").slice(0, 8).toUpperCase() || "S/N";
+    const ref = escapeHtml(invoiceLabel);
     const lineItems = getSaleLineItems(sale);
     const totalUsd = lineItems.reduce((acc, it) => acc + Number(it.total_usd || 0), 0) || Number(sale.total_usd || 0);
     const delUsd = trackMeta.deliveryCost || 0;
     const grandUsd = totalUsd + delUsd;
-    const usdR = getActiveUsdRate();
+    const usdR = sale.rateBcv || invMeta.rateBcv || getActiveUsdRate();
+    const usdtR = sale.rateUsdt || invMeta.rateUsdt || getActiveUsdtRate();
     const bsTotal = usdR ? formatBs(grandUsd * usdR) : "—";
-    const promoUsdtTxt = formatPromoUsdt(grandUsd);
+    const promoUsdtTxt = formatPromoUsdt(grandUsd, usdR, usdtR);
     const logoUrl = escapeHtml(getLogoAbsoluteUrl());
     const win = window.open("", "_blank", isPos ? "width=360,height=680" : "width=820,height=920");
     if (!win) {
@@ -1721,13 +1815,20 @@
         ${delUsd > 0 ? `<p style="text-align:right;margin:2px 0;font-size:10.5px;">Delivery: ${escapeHtml(usdR ? formatBs(delUsd * usdR) : formatUsd(delUsd))}</p>` : ""}
         <p class="tot-bs">TOTAL (BCV): ${escapeHtml(bsTotal)}</p>
         <div class="promo-box">
-          <span>Promoción (Divisa / USDT)</span>
+          <span>Oferta pago en divisa / USDT</span>
           <strong>${escapeHtml(promoUsdtTxt)}</strong>
         </div>
         <div class="sig">Firma conforme / Recibido</div>
         <button class="no-print" onclick="window.print()" style="margin-top:12px;width:100%;padding:9px;background:#8f0d16;color:#fff;border:0;border-radius:8px;cursor:pointer;font-weight:700;">Imprimir ${isPos ? "Ticket Térmico" : "Factura de Venta"}</button>
       </div>
-      <script>window.addEventListener("load",()=>setTimeout(()=>window.print(),300));</script>
+      <script>
+        (function(){
+          var triggered=false;
+          function go(){if(triggered)return;triggered=true;setTimeout(function(){window.print();},250);}
+          var img=document.querySelector(".brand-row img");
+          if(img && !img.complete){img.addEventListener("load",go);img.addEventListener("error",go);setTimeout(go,1200);}else{window.addEventListener("load",go);}
+        })();
+      </script>
     </body></html>`);
     win.document.close();
   }
@@ -1740,15 +1841,17 @@
       return;
     }
     const payMeta = parseSalePaymentMeta(sale.notes);
+    const invMeta = parseSaleInvoiceMeta(sale.notes);
     const trackMeta = parseSaleTrackingMeta(sale.notes);
-    const ref = String(sale.id || "").slice(0, 8).toUpperCase() || "S/N";
+    const ref = sale.invoiceNo || invMeta.invoiceNo || String(sale.id || "").slice(0, 8).toUpperCase() || "S/N";
     const lineItems = getSaleLineItems(sale);
     const totalUsd = lineItems.reduce((acc, it) => acc + Number(it.total_usd || 0), 0) || Number(sale.total_usd || 0);
     const delUsd = trackMeta.deliveryCost || 0;
     const grandUsd = totalUsd + delUsd;
-    const usdR = getActiveUsdRate();
+    const usdR = sale.rateBcv || invMeta.rateBcv || getActiveUsdRate();
+    const usdtR = sale.rateUsdt || invMeta.rateUsdt || getActiveUsdtRate();
     const bsTotal = usdR ? formatBs(grandUsd * usdR) : "—";
-    const promoUsdtTxt = formatPromoUsdt(grandUsd);
+    const promoUsdtTxt = formatPromoUsdt(grandUsd, usdR, usdtR);
 
     try {
       const doc = new jsPDFCtor({ orientation: "portrait", unit: "mm", format: "a5" });
@@ -1830,7 +1933,7 @@
       doc.roundedRect(pageW - 78, y - 5, 66, 13, 2, 2, "FD");
       doc.setFontSize(7.5);
       doc.setTextColor(22, 101, 52);
-      doc.text("PROMOCIÓN (DIVISA / USDT)", pageW - 14, y - 0.5, { align: "right" });
+      doc.text("OFERTA PAGO EN DIVISA / USDT", pageW - 14, y - 0.5, { align: "right" });
       doc.setFontSize(11);
       doc.setTextColor(21, 128, 61);
       doc.text(promoUsdtTxt, pageW - 14, y + 5, { align: "right" });
@@ -1845,8 +1948,11 @@
   function openSaleInvoice(sale) {
     if (!saleInvoiceModal) return;
     activeInvoiceSale = sale;
-    const shortRef = String(sale.id || "").slice(0, 8).toUpperCase() || "S/N";
+    const invMeta = parseSaleInvoiceMeta(sale.notes);
+    const shortRef = sale.invoiceNo || invMeta.invoiceNo || String(sale.id || "").slice(0, 8).toUpperCase() || "S/N";
     const payMeta = parseSalePaymentMeta(sale.notes);
+    const usdR = sale.rateBcv || invMeta.rateBcv || getActiveUsdRate();
+    const usdtR = sale.rateUsdt || invMeta.rateUsdt || getActiveUsdtRate();
     invoiceRefCode.textContent = shortRef;
     invoiceDate.textContent = formatSaleDate(sale.sale_date);
     invoiceChannel.textContent = saleChannelLabels[sale.channel] || sale.channel || "Sin especificar";
@@ -1859,19 +1965,28 @@
     invoiceBuyerContact.textContent = sale.customer_contact || "Sin contacto";
 
     invoiceItemsBody.replaceChildren();
-    const row = document.createElement("tr");
-    const prodCell = document.createElement("td");
-    prodCell.textContent = sale.product_name || "Producto";
-    const qtyCell = document.createElement("td");
-    qtyCell.textContent = String(sale.quantity || 0);
-    const unitCell = document.createElement("td");
-    setDualCell(unitCell, Number(sale.unit_price || 0));
-    const totalCell = document.createElement("td");
-    setDualCell(totalCell, Number(sale.total_usd || 0));
-    row.append(prodCell, qtyCell, unitCell, totalCell);
-    invoiceItemsBody.append(row);
+    const lineItems = getSaleLineItems(sale);
+    for (const it of lineItems) {
+      const row = document.createElement("tr");
+      const prodCell = document.createElement("td");
+      prodCell.textContent = it.name || "Producto";
+      const qtyCell = document.createElement("td");
+      qtyCell.textContent = String(it.quantity || 0);
+      const unitCell = document.createElement("td");
+      unitCell.textContent = usdR ? `${formatBs(it.unit_price * usdR)} · ${formatPromoUsdt(it.unit_price, usdR, usdtR)}` : formatUsd(it.unit_price);
+      const totalCell = document.createElement("td");
+      totalCell.textContent = usdR ? `${formatBs(it.total_usd * usdR)} · ${formatPromoUsdt(it.total_usd, usdR, usdtR)}` : formatUsd(it.total_usd);
+      row.append(prodCell, qtyCell, unitCell, totalCell);
+      invoiceItemsBody.append(row);
+    }
 
-    setDualAmount(invoiceGrandTotal, Number(sale.total_usd || 0));
+    const totalUsdVal = Number(sale.total_usd || 0);
+    invoiceGrandTotal.replaceChildren();
+    const bsSpan = document.createElement("span");
+    bsSpan.textContent = usdR ? formatBs(totalUsdVal * usdR) : formatUsd(totalUsdVal);
+    const usdtSub = document.createElement("small");
+    usdtSub.textContent = `Oferta pago en divisa / USDT: ${formatPromoUsdt(totalUsdVal, usdR, usdtR)}`;
+    invoiceGrandTotal.append(bsSpan, usdtSub);
     invoiceProfit.textContent = formatUsd(Number(sale.profit_usd || 0));
     const hasNotes = Boolean(payMeta.cleanNotes);
     invoiceNotesWrap.hidden = !hasNotes;
@@ -1879,10 +1994,10 @@
 
     const contactDigits = String(sale.customer_contact || "").replace(/\D+/g, "");
     if (contactDigits.length >= 7) {
-      const priceUsd = formatUsd(Number(sale.total_usd || 0));
-      const usdR = getActiveUsdRate();
-      const priceBs = usdR ? ` (${formatBs(Number(sale.total_usd || 0) * usdR)})` : "";
-      const waText = `Hola ${sale.customer_name || ""}, te compartimos tu comprobante de compra en CCTVComShop.\nRef.: ${shortRef}\nProducto: ${sale.product_name} × ${sale.quantity}\nTotal: ${priceUsd}${priceBs}\nFecha: ${formatSaleDate(sale.sale_date)}`;
+      const priceBs = usdR ? formatBs(totalUsdVal * usdR) : formatUsd(totalUsdVal);
+      const promoTxt = formatPromoUsdt(totalUsdVal, usdR, usdtR);
+      const itemsTxt = lineItems.map((it) => `${it.name} × ${it.quantity}`).join(", ");
+      const waText = `Hola ${sale.customer_name || ""}, te compartimos tu Factura de Venta CCTVComShop.\nN° Factura: ${shortRef}\nProductos: ${itemsTxt}\nTotal (BCV): ${priceBs}\nOferta pago en divisa / USDT: ${promoTxt}\nFecha: ${formatSaleDate(sale.sale_date)}`;
       invoiceWhatsappLink.href = `https://wa.me/${contactDigits}?text=${encodeURIComponent(waText)}`;
       invoiceWhatsappLink.hidden = false;
     } else {
@@ -1954,24 +2069,34 @@
     const range = getHistoryRange(activeHistoryPeriod);
     historyPeriodLabel.textContent = range.label;
     const filteredSales = getFilteredHistorySales();
+    const groupedInvoices = groupSalesIntoInvoices(filteredSales);
 
     const totalUnits = filteredSales.reduce((sum, sale) => sum + Number(sale.quantity || 0), 0);
     const totalRevenue = filteredSales.reduce((sum, sale) => sum + Number(sale.total_usd || 0), 0);
     const totalProfit = filteredSales.reduce((sum, sale) => sum + Number(sale.profit_usd || 0), 0);
 
-    historySaleCount.textContent = String(filteredSales.length);
+    historySaleCount.textContent = String(groupedInvoices.length);
     historyUnitsSold.textContent = String(totalUnits);
     setDualAmount(historyRevenue, totalRevenue);
     setDualAmount(historyProfit, totalProfit);
 
     historySalesTable.replaceChildren();
-    historyEmptyState.hidden = filteredSales.length > 0;
-    if (historyTableWrap) historyTableWrap.hidden = filteredSales.length === 0;
+    historyEmptyState.hidden = groupedInvoices.length > 0;
+    if (historyTableWrap) historyTableWrap.hidden = groupedInvoices.length === 0;
 
-    for (const sale of filteredSales) {
+    for (const sale of groupedInvoices) {
       const row = document.createElement("tr");
       const dateCell = document.createElement("td");
-      dateCell.textContent = formatSaleDate(sale.sale_date);
+      const invCode = sale.invoiceNo || String(sale.id || "").slice(0, 8).toUpperCase() || "S/N";
+      const invStrong = document.createElement("strong");
+      invStrong.style.display = "block";
+      invStrong.style.color = "var(--accent)";
+      invStrong.style.fontSize = "11px";
+      invStrong.textContent = invCode;
+      const dateSmall = document.createElement("small");
+      dateSmall.textContent = formatSaleDate(sale.sale_date);
+      dateCell.append(invStrong, dateSmall);
+
       const productCell = document.createElement("td");
       productCell.textContent = sale.product_name || "Producto";
       const customerCell = document.createElement("td");
@@ -1998,7 +2123,18 @@
       badge.textContent = saleStatusLabels[sale.status] || sale.status;
       statusCell.append(badge);
       const totalCell = document.createElement("td");
-      setDualCell(totalCell, Number(sale.total_usd || 0));
+      const usdR = sale.rateBcv || getActiveUsdRate();
+      const usdtR = sale.rateUsdt || getActiveUsdtRate();
+      const totUsd = Number(sale.total_usd || 0);
+      const bsPrimary = document.createElement("span");
+      bsPrimary.className = "dual-primary";
+      bsPrimary.style.fontWeight = "700";
+      bsPrimary.textContent = usdR ? formatBs(totUsd * usdR) : formatUsd(totUsd);
+      const usdtSecondary = document.createElement("small");
+      usdtSecondary.className = "dual-secondary";
+      usdtSecondary.style.display = "block";
+      usdtSecondary.textContent = `Oferta: ${formatPromoUsdt(totUsd, usdR, usdtR)}`;
+      totalCell.append(bsPrimary, usdtSecondary);
       const actionsCell = document.createElement("td");
 
       const actions = document.createElement("div");
@@ -2011,7 +2147,25 @@
       returnBtn.type = "button";
       returnBtn.className = "return-button";
       returnBtn.textContent = "Devolver";
-      returnBtn.addEventListener("click", () => deleteSale(sale));
+      returnBtn.addEventListener("click", async () => {
+        const list = Array.isArray(sale.sourceSales) && sale.sourceSales.length > 0 ? sale.sourceSales : [sale];
+        if (list.length === 1) {
+          await deleteSale(list[0]);
+          return;
+        }
+        if (!window.confirm(`¿Devolver la factura ${invCode} (${list.length} productos)? Se restaurará el inventario de todos.`)) return;
+        setMessage(postSaleMessage, "Devolviendo factura…");
+        for (const s of list) {
+          const { error } = await supabaseClient.rpc("delete_sale", { sale_id: s.id });
+          if (error) {
+            setMessage(postSaleMessage, `No se pudo devolver ${s.product_name}: ${error.message}`, "error");
+            return;
+          }
+        }
+        await Promise.all([loadProducts(), loadSales()]);
+        broadcastLiveSync("catalog");
+        setMessage(postSaleMessage, `Factura ${invCode} devuelta y stock restaurado.`, "success");
+      });
       actions.append(invoiceBtn, returnBtn);
       actionsCell.append(actions);
       row.append(dateCell, productCell, customerCell, qtyCell, channelCell, statusCell, totalCell, actionsCell);
@@ -3650,12 +3804,18 @@
     const dc = document.getElementById("saleDeliveryCost")?.value || "";
     const ch = document.getElementById("saleChannel")?.value || "";
     const nt = document.getElementById("saleNotes")?.value || "";
+    const invoiceNo = getNextInvoiceNumber();
+    const frozenBcv = getActiveUsdRate();
+    const frozenUsdt = getActiveUsdtRate();
     const builtNotes = formatPaymentNotesWithMeta(
       payload.paymentCurrency,
       terms,
       nt,
       ds,
-      dc
+      dc,
+      invoiceNo,
+      frozenBcv,
+      frozenUsdt
     );
     for (const item of payload.itemsToSell) {
       const { error } = await supabaseClient.rpc("register_sale", {
@@ -3680,7 +3840,10 @@
     const totalQtyCombined = payload.itemsToSell.reduce((acc, i) => acc + i.quantity, 0);
     const combinedNames = payload.itemsToSell.map((i) => `${i.name} (x${i.quantity})`).join(" + ");
     const justRegisteredSale = {
-      id: `POS-${Date.now().toString(36).toUpperCase()}`,
+      id: invoiceNo,
+      invoiceNo,
+      rateBcv: frozenBcv,
+      rateUsdt: frozenUsdt,
       product_name: combinedNames,
       customer_name: payload.customerName,
       customer_contact: payload.saleContactVal,
