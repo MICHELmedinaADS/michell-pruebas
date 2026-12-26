@@ -2275,6 +2275,7 @@
     if (heroInventoryCost) heroInventoryCost.textContent = formatUsd(inventoryCost);
     if (heroInventoryMargin) heroInventoryMargin.textContent = formatUsd(inventoryMargin);
     renderOrdersInventoryTable();
+    syncCashflowProductSelect();
 
     const searchQuery = (catalogSearch?.value || "").trim().toLocaleLowerCase("es");
     const categoryQuery = catalogCategoryFilter?.value || "";
@@ -3784,6 +3785,51 @@
     }
   }
 
+  const cfProductSelect = document.getElementById("cfProductSelect");
+  const cfProductQty = document.getElementById("cfProductQty");
+  const cfNewProductBtn = document.getElementById("cfNewProductBtn");
+
+  function syncCashflowProductSelect() {
+    if (!cfProductSelect) return;
+    const prev = cfProductSelect.value || "";
+    cfProductSelect.replaceChildren();
+    const ph = document.createElement("option");
+    ph.value = "";
+    ph.textContent = "Sin producto vinculado";
+    cfProductSelect.append(ph);
+    for (const p of products) {
+      const opt = document.createElement("option");
+      opt.value = p.id;
+      opt.textContent = `${p.name} (Stock: ${p.stock} · Venta ${formatUsd(Number(p.price || 0))})`;
+      cfProductSelect.append(opt);
+    }
+    if (prev && [...cfProductSelect.options].some((o) => o.value === prev)) {
+      cfProductSelect.value = prev;
+    }
+  }
+
+  function applyCashflowProductToForm() {
+    const pid = cfProductSelect?.value || "";
+    if (!pid) return;
+    const prod = products.find((p) => p.id === pid);
+    if (!prod) return;
+    const qty = Math.max(1, Number(cfProductQty?.value || 1) || 1);
+    const mType = document.getElementById("cfType")?.value || "egreso";
+    const unit = mType === "egreso" ? Number(prod.cost || prod.price || 0) : Number(prod.price || 0);
+    const amtEl = document.getElementById("cfAmount");
+    const descEl = document.getElementById("cfDesc");
+    if (amtEl && Number.isFinite(unit)) amtEl.value = (unit * qty).toFixed(2);
+    if (descEl) descEl.value = `${prod.name} (x${qty})`;
+  }
+
+  cfProductSelect?.addEventListener("change", applyCashflowProductToForm);
+  cfProductQty?.addEventListener("input", applyCashflowProductToForm);
+  document.getElementById("cfType")?.addEventListener("change", applyCashflowProductToForm);
+  cfNewProductBtn?.addEventListener("click", () => {
+    resetProductForm();
+    openProductEditor();
+  });
+
   document.getElementById("refreshCashflowButton")?.addEventListener("click", loadCashflow);
   document.getElementById("cashflowForm")?.addEventListener("submit", async (e) => {
     e.preventDefault();
@@ -3815,6 +3861,8 @@
     }
     document.getElementById("cfAmount").value = "";
     document.getElementById("cfDesc").value = "";
+    if (cfProductSelect) cfProductSelect.value = "";
+    if (cfProductQty) cfProductQty.value = "1";
     const bEl = document.getElementById("cfBeneficiary"); if (bEl) bEl.value = "";
     const dEl = document.getElementById("cfDueDate"); if (dEl) dEl.value = "";
     await loadCashflow();

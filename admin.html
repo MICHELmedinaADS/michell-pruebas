@@ -600,6 +600,11 @@
                   <div id="cfDueDateWrap"><label for="cfDueDate">Vencimiento (opcional)</label><input id="cfDueDate" type="date" /></div>
                 </div>
                 <div class="form-row">
+                  <div><label for="cfProductSelect">Producto (opcional)</label><select id="cfProductSelect"><option value="">Sin producto vinculado</option></select></div>
+                  <div><label for="cfProductQty">Cantidad</label><input id="cfProductQty" type="number" min="1" step="1" value="1" /></div>
+                  <div style="display:flex;align-items:flex-end;"><button id="cfNewProductBtn" class="button button-secondary" type="button" style="width:100%;">+ Nuevo producto</button></div>
+                </div>
+                <div class="form-row">
                   <div style="grid-column:1 / -1;"><label for="cfDesc">Descripción</label><input id="cfDesc" type="text" maxlength="200" placeholder="Ej. Factura pendiente proveedor, pago de delivery, alquiler, abono…" required /></div>
                 </div>
                 <button id="cfSaveButton" class="button button-primary" type="submit" style="justify-self:start;">Registrar movimiento</button>
