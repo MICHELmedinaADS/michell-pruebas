@@ -591,7 +591,11 @@
                   <div><label for="cfType">Tipo</label><select id="cfType" required><option value="ingreso">Ingreso (entrada)</option><option value="egreso" selected>Egreso (salida / cuenta por pagar)</option></select></div>
                   <div><label for="cfStatus">Estado</label><select id="cfStatus"><option value="pagado" selected>Pagado / Salida ejecutada</option><option value="pendiente">Pendiente por pagar (cuenta)</option></select></div>
                   <div><label for="cfCategory">Categoría</label><select id="cfCategory"><option value="Gasto operativo">Gasto operativo</option><option value="Delivery / Envío">Delivery / Envío</option><option value="Compra inventario">Compra inventario</option><option value="Proveedor">Proveedor</option><option value="Nómina / Comisión">Nómina / Comisión</option><option value="Alquiler / Servicios">Alquiler / Servicios</option><option value="Abono cliente">Abono cliente</option><option value="Otro ingreso">Otro ingreso</option><option value="General">General</option></select></div>
-                  <div><label for="cfAmount">Monto (USD)</label><input id="cfAmount" type="number" min="0.01" step="0.01" inputmode="decimal" placeholder="0.00" required /></div>
+                  <div>
+                    <label id="cfAmountLabel" for="cfAmount">Monto (USD)</label>
+                    <input id="cfAmount" type="number" min="0.01" step="0.01" inputmode="decimal" placeholder="0.00" required />
+                    <p id="cfAmountPreview" class="field-hint" style="margin:4px 0 0;" aria-live="polite">Conversión automática con tasas en vivo.</p>
+                  </div>
                 </div>
                 <div class="form-row">
                   <div><label for="cfBeneficiary">Proveedor / Beneficiario</label><input id="cfBeneficiary" type="text" maxlength="120" placeholder="Ej. Proveedor, motorizado, empleado…" /></div>

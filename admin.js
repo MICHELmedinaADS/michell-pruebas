@@ -3880,7 +3880,51 @@
     const descEl = document.getElementById("cfDesc");
     if (amtEl && Number.isFinite(unit)) amtEl.value = (unit * qty).toFixed(2);
     if (descEl) descEl.value = `${prod.name} (x${qty})`;
+    updateCashflowAmountPreview();
   }
+
+  function getCashflowMethodCurrency() {
+    const method = document.getElementById("cfMethod")?.value || "Efectivo USD";
+    if (/pago móvil|bs/i.test(method)) return "VES";
+    if (/usdt/i.test(method)) return "USDT";
+    if (/\beur\b/i.test(method)) return "EUR";
+    return "USD";
+  }
+
+  function updateCashflowAmountPreview() {
+    const labelEl = document.getElementById("cfAmountLabel");
+    const previewEl = document.getElementById("cfAmountPreview");
+    const amtEl = document.getElementById("cfAmount");
+    if (!previewEl) return;
+    const cur = getCashflowMethodCurrency();
+    const curLabel = cur === "VES" ? "Bs" : cur;
+    if (labelEl) labelEl.textContent = `Monto (${curLabel})`;
+    const val = Number(amtEl?.value || 0);
+    if (!Number.isFinite(val) || val <= 0) {
+      previewEl.textContent = `Ingresa el monto en ${curLabel} para ver su conversión en vivo (BCV / USDT / EUR).`;
+      return;
+    }
+    const usdR = getActiveUsdRate();
+    const usdtR = getActiveUsdtRate();
+    const eurR = getActiveEurRate();
+    let usdEquiv = null;
+    if (cur === "USD") usdEquiv = val;
+    else if (cur === "VES" && usdR) usdEquiv = val / usdR;
+    else if (cur === "USDT" && usdR && usdtR) usdEquiv = (val * usdtR) / usdR;
+    else if (cur === "EUR" && usdR && eurR) usdEquiv = (val * eurR) / usdR;
+
+    if (usdEquiv === null) {
+      previewEl.textContent = "Tasa en línea no disponible todavía. Actualiza las tasas.";
+      return;
+    }
+    const bsEquiv = usdR ? formatBs(usdEquiv * usdR) : "—";
+    const usdtEquiv = usdR && usdtR ? formatUsdt((usdEquiv * usdR) / usdtR) : "—";
+    const eurEquiv = usdR && eurR ? `${((usdEquiv * usdR) / eurR).toFixed(2)} €` : "—";
+    previewEl.textContent = `Costo en USD (BCV): ${formatUsd(usdEquiv)} · ${bsEquiv} · ${usdtEquiv} · ${eurEquiv}`;
+  }
+
+  document.getElementById("cfAmount")?.addEventListener("input", updateCashflowAmountPreview);
+  document.getElementById("cfMethod")?.addEventListener("change", updateCashflowAmountPreview);
 
   cfProductSelect?.addEventListener("change", applyCashflowProductToForm);
   cfProductQty?.addEventListener("input", applyCashflowProductToForm);
@@ -3916,17 +3960,35 @@
       }
       uploadedInvoicePath = path;
     }
+    const rawAmount = Number(document.getElementById("cfAmount").value);
+    const cfCur = getCashflowMethodCurrency();
+    const usdR = getActiveUsdRate();
+    const usdtR = getActiveUsdtRate();
+    const eurR = getActiveEurRate();
+    let convertedUsd = rawAmount;
+    if (cfCur === "VES") {
+      if (!usdR) { btn.disabled = false; setMessage(msgEl, "Falta la tasa BCV para convertir Bs a USD.", "error"); return; }
+      convertedUsd = rawAmount / usdR;
+    } else if (cfCur === "USDT") {
+      if (!usdR || !usdtR) { btn.disabled = false; setMessage(msgEl, "Faltan tasas BCV/USDT para convertir.", "error"); return; }
+      convertedUsd = (rawAmount * usdtR) / usdR;
+    } else if (cfCur === "EUR") {
+      if (!usdR || !eurR) { btn.disabled = false; setMessage(msgEl, "Faltan tasas BCV/EUR para convertir.", "error"); return; }
+      convertedUsd = (rawAmount * eurR) / usdR;
+    }
+    const baseDesc = document.getElementById("cfDesc").value.trim();
+    const fullDesc = cfCur === "USD" ? baseDesc : `${baseDesc} [${rawAmount.toFixed(2)} ${cfCur === "VES" ? "Bs" : cfCur}]`;
     const payload = {
       type: mType,
       status: mStatus,
       category: document.getElementById("cfCategory").value,
       beneficiary: beneficiaryVal || null,
-      amount_usd: Number(document.getElementById("cfAmount").value),
+      amount_usd: roundCurrency(convertedUsd),
       payment_method: document.getElementById("cfMethod").value,
       movement_date: document.getElementById("cfDate").value,
       due_date: dueDateVal || null,
       invoice_path: uploadedInvoicePath,
-      description: document.getElementById("cfDesc").value.trim(),
+      description: fullDesc,
       created_by: currentUserId
     };
     const { error } = await supabaseClient.from("cash_movements").insert(payload);
