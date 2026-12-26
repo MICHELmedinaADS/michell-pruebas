@@ -689,19 +689,14 @@
               <section id="posCartPanel" class="pos-cart-panel" aria-label="Lista de productos POS">
                 <div class="pos-cart-head">
                   <span>🛒 Lista de compra</span>
-                  <div id="posRatePills" class="pos-rate-pills" role="group" aria-label="Tasa de visualización POS">
-                    <button type="button" class="pos-rate-pill" data-pos-rate="USDT" aria-pressed="false" title="Ver en USDT">USDT</button>
-                    <button type="button" class="pos-rate-pill" data-pos-rate="EUR" aria-pressed="false" title="Ver en EUR">EUR</button>
-                    <button type="button" class="pos-rate-pill is-active" data-pos-rate="BCV" aria-pressed="true" title="Ver en Bs (BCV)">BCV</button>
-                  </div>
-                  <button id="posClearCartBtn" type="button" style="background:none;border:0;color:var(--accent);font-size:10.5px;font-weight:700;cursor:pointer;">Vaciar</button>
+                  <button id="posClearCartBtn" type="button" style="background:none;border:0;color:var(--accent);font-size:10.5px;font-weight:700;cursor:pointer;margin-left:auto;">Vaciar</button>
                 </div>
                 <div id="posCartEmpty" class="pos-cart-empty">Escanea un código de barras o pulsa «+ Agregar» para añadir múltiples productos.</div>
                 <div id="posCartList" class="pos-cart-list" hidden></div>
                 <div id="posCartTotals" class="pos-cart-totals" hidden>
-                  <span>Total ítems: <b id="posCartCount">0</b></span>
+                  <span>Total ítems: <b id="posCartCount">0</b> · En Bolívares (BCV)</span>
                   <strong id="posCartTotalUsd">Bs —</strong>
-                  <span>Promoción (Divisa / USDT)</span>
+                  <span>Divisa / Promoción (USDT)</span>
                   <small id="posCartTotalMeta">—</small>
                 </div>
               </section>

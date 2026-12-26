@@ -3490,11 +3490,9 @@
   const posCartCount = document.getElementById("posCartCount");
   const posCartTotalUsd = document.getElementById("posCartTotalUsd");
   const posCartTotalMeta = document.getElementById("posCartTotalMeta");
-  const posRatePills = document.getElementById("posRatePills");
-  let posDisplayRate = "BCV"; // "USDT" | "EUR" | "BCV"
-  let posCart = []; // [{ id, name, sku, unit_price, quantity, stock }]
+  let posCart = []; // [{ id, name, sku, unit_price, quantity, stock, rateMode }]
 
-  function formatPosAmountByRate(usdAmount, mode = posDisplayRate) {
+  function formatPosAmountByRate(usdAmount, mode = "BCV") {
     const usdR = getActiveUsdRate();
     const eurR = getActiveEurRate();
     const usdtR = getActiveUsdtRate();
@@ -3520,6 +3518,7 @@
     let totalQty = 0;
     let totalUsd = 0;
     for (const item of posCart) {
+      const mode = item.rateMode || "BCV";
       totalQty += item.quantity;
       totalUsd += item.unit_price * item.quantity;
       const row = document.createElement("div");
@@ -3530,8 +3529,26 @@
       const nm = document.createElement("strong");
       nm.textContent = item.name;
       const sub = document.createElement("small");
-      sub.textContent = `${item.sku ? `${item.sku} · ` : ""}${formatPosAmountByRate(item.unit_price)} c/u = ${formatPosAmountByRate(item.unit_price * item.quantity)}`;
+      sub.textContent = `${item.sku ? `${item.sku} · ` : ""}${formatPosAmountByRate(item.unit_price, mode)} c/u = ${formatPosAmountByRate(item.unit_price * item.quantity, mode)}`;
       meta.append(nm, sub);
+
+      const ratePills = document.createElement("div");
+      ratePills.className = "pos-rate-pills";
+      ratePills.setAttribute("role", "group");
+      ratePills.setAttribute("aria-label", `Tasa para ${item.name}`);
+      for (const rKey of ["USDT", "EUR", "BCV"]) {
+        const pBtn = document.createElement("button");
+        pBtn.type = "button";
+        const isActive = mode === rKey;
+        pBtn.className = `pos-rate-pill${isActive ? " is-active" : ""}`;
+        pBtn.textContent = rKey;
+        pBtn.setAttribute("aria-pressed", String(isActive));
+        pBtn.addEventListener("click", () => {
+          item.rateMode = rKey;
+          renderPosCart();
+        });
+        ratePills.append(pBtn);
+      }
 
       const stepper = document.createElement("div");
       stepper.className = "pos-cart-stepper";
@@ -3567,34 +3584,20 @@
         renderPosCart();
       });
 
-      row.append(meta, stepper, del);
+      const side = document.createElement("div");
+      side.className = "pos-cart-side";
+      side.append(ratePills, stepper, del);
+
+      row.append(meta, side);
       posCartList.append(row);
     }
 
     if (posCartCount) posCartCount.textContent = String(totalQty);
-    if (posCartTotalUsd) posCartTotalUsd.textContent = formatPosAmountByRate(totalUsd);
+    if (posCartTotalUsd) posCartTotalUsd.textContent = formatPosAmountByRate(totalUsd, "BCV");
     if (posCartTotalMeta) {
-      const promoTxt = formatPromoUsdt(totalUsd);
-      posCartTotalMeta.textContent = promoTxt;
+      posCartTotalMeta.textContent = formatPromoUsdt(totalUsd);
     }
   }
-
-  posRatePills?.querySelectorAll("[data-pos-rate]").forEach((btn) => {
-    btn.addEventListener("click", () => {
-      posDisplayRate = btn.dataset.posRate || "BCV";
-      posRatePills.querySelectorAll("[data-pos-rate]").forEach((b) => {
-        const active = b === btn;
-        b.classList.toggle("is-active", active);
-        b.setAttribute("aria-pressed", String(active));
-      });
-      if (salePaymentCurrency) {
-        const map = { BCV: "VES", USDT: "USDT", EUR: "EUR" };
-        salePaymentCurrency.value = map[posDisplayRate] || "USD";
-        applySaleProductPriceForCurrency();
-      }
-      renderPosCart();
-    });
-  });
 
   const historySaleCountCard = document.getElementById("historySaleCountCard");
   function showTodaySalesInline() {
@@ -3636,7 +3639,8 @@
         sku: product.sku || product.serial_number || "",
         unit_price: Number(product.price || 0),
         quantity: Math.min(qtyToAdd, product.stock),
-        stock: Number(product.stock || 0)
+        stock: Number(product.stock || 0),
+        rateMode: "BCV"
       });
     }
     renderPosCart();
