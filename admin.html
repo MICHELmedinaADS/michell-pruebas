@@ -681,6 +681,14 @@
                 <input id="saleBarcodeInput" type="text" maxlength="100" placeholder="Escanea o escribe código y pulsa Buscar" autocomplete="off" />
                 <button id="saleBarcodeBtn" class="button button-secondary" type="button">Buscar</button>
               </div>
+              <label for="saleClientSelect">Cliente (Directorio)</label>
+              <div class="barcode-scan-row">
+                <select id="saleClientSelect" name="client_picker" required><option value="">Selecciona un cliente</option></select>
+                <button id="saleNewClientBtn" class="button button-secondary" type="button">+ Nuevo</button>
+              </div>
+              <input id="saleCustomer" name="customer_name" type="hidden" />
+              <input id="saleContact" name="customer_contact" type="hidden" />
+              <p id="saleClientInfoHint" class="field-hint" hidden></p>
               <label for="saleProduct">Producto vendido</label>
               <div class="barcode-scan-row">
                 <select id="saleProduct" name="product_id"><option value="">Selecciona un producto</option></select>
@@ -700,14 +708,6 @@
                   <small id="posCartTotalMeta">—</small>
                 </div>
               </section>
-              <label for="saleClientSelect">Cliente (Directorio)</label>
-              <div class="barcode-scan-row">
-                <select id="saleClientSelect" name="client_picker" required><option value="">Selecciona un cliente</option></select>
-                <button id="saleNewClientBtn" class="button button-secondary" type="button">+ Nuevo</button>
-              </div>
-              <input id="saleCustomer" name="customer_name" type="hidden" />
-              <input id="saleContact" name="customer_contact" type="hidden" />
-              <p id="saleClientInfoHint" class="field-hint" hidden></p>
               <div class="form-row"><div><label for="saleQuantity">Cantidad</label><input id="saleQuantity" name="quantity" type="number" min="1" step="1" value="1" required /></div><div><label id="salePriceLabel" for="salePrice">Precio unitario (USD)</label><input id="salePrice" name="unit_price" type="number" min="0" step="0.01" inputmode="decimal" required /></div></div>
               <p id="salePriceHint" class="field-hint" hidden></p>
               <div class="form-row"><div><label for="saleDate">Fecha</label><input id="saleDate" name="sale_date" type="date" required /></div><div><label for="saleStatus">Estado postventa</label><select id="saleStatus" name="status" required><option value="sold">Vendida</option><option value="delivered">Entregada</option><option value="follow_up">Seguimiento</option><option value="completed">Completada</option><option value="warranty">Garantía</option></select></div></div>
