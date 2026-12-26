@@ -730,7 +730,25 @@
                 <input id="saleBarcodeInput" type="text" maxlength="100" placeholder="Escanea o escribe código y pulsa Buscar" autocomplete="off" />
                 <button id="saleBarcodeBtn" class="button button-secondary" type="button">Buscar</button>
               </div>
-              <label for="saleProduct">Producto vendido</label><select id="saleProduct" name="product_id" required><option value="">Selecciona un producto</option></select>
+              <label for="saleProduct">Producto vendido</label>
+              <div class="barcode-scan-row">
+                <select id="saleProduct" name="product_id"><option value="">Selecciona un producto</option></select>
+                <button id="posAddCartBtn" class="button button-primary" type="button" style="white-space:nowrap;">+ Agregar</button>
+              </div>
+              <section id="posCartPanel" class="pos-cart-panel" aria-label="Lista de productos POS">
+                <div class="pos-cart-head">
+                  <span>🛒 Lista de compra (Supermercado)</span>
+                  <button id="posClearCartBtn" type="button" style="background:none;border:0;color:var(--accent);font-size:10.5px;font-weight:700;cursor:pointer;">Vaciar</button>
+                </div>
+                <div id="posCartEmpty" class="pos-cart-empty">Escanea un código de barras o pulsa «+ Agregar» para añadir múltiples productos.</div>
+                <div id="posCartList" class="pos-cart-list" hidden></div>
+                <div id="posCartTotals" class="pos-cart-totals" hidden>
+                  <span>Total ítems: <b id="posCartCount">0</b></span>
+                  <strong id="posCartTotalUsd">$0.00</strong>
+                  <span>Equivalente BCV / USDT</span>
+                  <small id="posCartTotalMeta">—</small>
+                </div>
+              </section>
               <label for="saleClientSelect">Cliente (Directorio)</label>
               <div class="barcode-scan-row">
                 <select id="saleClientSelect" name="client_picker" required><option value="">Selecciona un cliente</option></select>

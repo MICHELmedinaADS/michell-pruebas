@@ -3296,33 +3296,159 @@
 
   const saleBarcodeInput = document.getElementById("saleBarcodeInput");
   const saleBarcodeBtn = document.getElementById("saleBarcodeBtn");
-  function lookupProductByBarcode() {
-    const code = String(saleBarcodeInput?.value || "").trim().toLowerCase();
-    if (!code) return;
-    const match = products.find((item) =>
-      String(item.sku || "").trim().toLowerCase() === code
-      || String(item.serial_number || "").trim().toLowerCase() === code
-      || String(item.id || "").trim().toLowerCase() === code
-      || String(item.name || "").trim().toLowerCase().includes(code)
-    );
-    if (!match) {
-      setMessage(postSaleMessage, `No se encontró ningún producto con código/serial “${code}”.`, "error");
+  const posAddCartBtn = document.getElementById("posAddCartBtn");
+  const posClearCartBtn = document.getElementById("posClearCartBtn");
+  const posCartList = document.getElementById("posCartList");
+  const posCartEmpty = document.getElementById("posCartEmpty");
+  const posCartTotals = document.getElementById("posCartTotals");
+  const posCartCount = document.getElementById("posCartCount");
+  const posCartTotalUsd = document.getElementById("posCartTotalUsd");
+  const posCartTotalMeta = document.getElementById("posCartTotalMeta");
+  let posCart = []; // [{ id, name, sku, unit_price, quantity, stock }]
+
+  function renderPosCart() {
+    if (!posCartList) return;
+    posCartList.replaceChildren();
+    const hasItems = posCart.length > 0;
+    if (posCartEmpty) posCartEmpty.hidden = hasItems;
+    posCartList.hidden = !hasItems;
+    if (posCartTotals) posCartTotals.hidden = !hasItems;
+    if (!hasItems) return;
+
+    let totalQty = 0;
+    let totalUsd = 0;
+    for (const item of posCart) {
+      totalQty += item.quantity;
+      totalUsd += item.unit_price * item.quantity;
+      const row = document.createElement("div");
+      row.className = "pos-cart-item";
+
+      const meta = document.createElement("div");
+      meta.className = "pos-cart-meta";
+      const nm = document.createElement("strong");
+      nm.textContent = item.name;
+      const sub = document.createElement("small");
+      sub.textContent = `${item.sku ? `${item.sku} · ` : ""}${formatUsd(item.unit_price)} c/u = ${formatUsd(item.unit_price * item.quantity)}`;
+      meta.append(nm, sub);
+
+      const stepper = document.createElement("div");
+      stepper.className = "pos-cart-stepper";
+      const minus = document.createElement("button");
+      minus.type = "button";
+      minus.textContent = "−";
+      minus.addEventListener("click", () => {
+        if (item.quantity > 1) item.quantity -= 1;
+        else posCart = posCart.filter((x) => x.id !== item.id);
+        renderPosCart();
+      });
+      const qSpan = document.createElement("span");
+      qSpan.textContent = String(item.quantity);
+      const plus = document.createElement("button");
+      plus.type = "button";
+      plus.textContent = "+";
+      plus.addEventListener("click", () => {
+        if (item.quantity < item.stock) {
+          item.quantity += 1;
+          renderPosCart();
+        } else {
+          setMessage(postSaleMessage, `Stock máximo alcanzado para ${item.name} (${item.stock}).`, "error");
+        }
+      });
+      stepper.append(minus, qSpan, plus);
+
+      const del = document.createElement("button");
+      del.type = "button";
+      del.className = "pos-cart-del";
+      del.textContent = "×";
+      del.addEventListener("click", () => {
+        posCart = posCart.filter((x) => x.id !== item.id);
+        renderPosCart();
+      });
+
+      row.append(meta, stepper, del);
+      posCartList.append(row);
+    }
+
+    const usdR = getActiveUsdRate();
+    const usdtR = getActiveUsdtRate();
+    if (posCartCount) posCartCount.textContent = String(totalQty);
+    if (posCartTotalUsd) posCartTotalUsd.textContent = formatUsd(totalUsd);
+    if (posCartTotalMeta) {
+      const bsTxt = usdR ? formatBs(totalUsd * usdR) : "—";
+      const usdtTxt = usdR && usdtR ? formatUsdt(totalUsd * (usdR / usdtR)) : "—";
+      posCartTotalMeta.textContent = `${bsTxt} · ${usdtTxt}`;
+    }
+  }
+
+  function addProductToPosCart(product, qtyToAdd = 1) {
+    if (!product) return false;
+    if (Number(product.stock || 0) <= 0) {
+      setMessage(postSaleMessage, `“${product.name}” no tiene stock disponible.`, "error");
+      return false;
+    }
+    const existing = posCart.find((i) => i.id === product.id);
+    if (existing) {
+      if (existing.quantity + qtyToAdd > product.stock) {
+        setMessage(postSaleMessage, `Solo quedan ${product.stock} unidad(es) de “${product.name}”.`, "error");
+        return false;
+      }
+      existing.quantity += qtyToAdd;
+    } else {
+      posCart.push({
+        id: product.id,
+        name: product.name,
+        sku: product.sku || product.serial_number || "",
+        unit_price: Number(product.price || 0),
+        quantity: Math.min(qtyToAdd, product.stock),
+        stock: Number(product.stock || 0)
+      });
+    }
+    renderPosCart();
+    setMessage(postSaleMessage, `✓ Agregado: ${product.name}`, "success");
+    return true;
+  }
+
+  posAddCartBtn?.addEventListener("click", () => {
+    const pid = saleProduct.value;
+    if (!pid) {
+      setMessage(postSaleMessage, "Selecciona un producto primero.", "error");
       return;
     }
-    if (match.stock <= 0) {
-      setMessage(postSaleMessage, `“${match.name}” no tiene stock disponible.`, "error");
+    const prod = products.find((p) => p.id === pid);
+    const qty = Math.max(1, Number(saleQuantity.value || 1) || 1);
+    if (prod && addProductToPosCart(prod, qty)) {
+      saleQuantity.value = "1";
+    }
+  });
+  posClearCartBtn?.addEventListener("click", () => {
+    posCart = [];
+    renderPosCart();
+  });
+
+  function lookupProductByBarcode(exactOnly = false) {
+    const code = String(saleBarcodeInput?.value || "").trim().toLowerCase();
+    if (!code) return;
+    const exactMatch = products.find((item) =>
+      (item.sku && String(item.sku).trim().toLowerCase() === code)
+      || (item.serial_number && String(item.serial_number).trim().toLowerCase() === code)
+      || String(item.id || "").trim().toLowerCase() === code
+    );
+    const match = exactMatch || (!exactOnly ? products.find((item) => String(item.name || "").trim().toLowerCase().includes(code)) : null);
+    if (!match) {
+      if (!exactOnly) setMessage(postSaleMessage, `No se encontró ningún producto con código/serial “${code}”.`, "error");
       return;
     }
     saleProduct.value = match.id;
     applySaleProductPriceForCurrency();
-    setMessage(postSaleMessage, `Producto encontrado: ${match.name} (Stock: ${match.stock}).`, "success");
+    addProductToPosCart(match, 1);
     if (saleBarcodeInput) saleBarcodeInput.value = "";
   }
-  saleBarcodeBtn?.addEventListener("click", lookupProductByBarcode);
+  saleBarcodeBtn?.addEventListener("click", () => lookupProductByBarcode(false));
+  saleBarcodeInput?.addEventListener("input", () => lookupProductByBarcode(true));
   saleBarcodeInput?.addEventListener("keydown", (event) => {
     if (event.key === "Enter") {
       event.preventDefault();
-      lookupProductByBarcode();
+      lookupProductByBarcode(false);
     }
   });
 
@@ -3364,38 +3490,57 @@
     const saleDateVal = String(formData.get("sale_date"));
     const saleStatusVal = String(formData.get("status"));
     const saleContactVal = String(formData.get("customer_contact")).trim() || null;
-    const { error } = await supabaseClient.rpc("register_sale", {
-      sale_product_id: productId,
-      sale_customer_name: customerName,
-      sale_customer_contact: saleContactVal,
-      sale_quantity: quantity,
-      sale_unit_price: unitPrice,
-      sale_status: saleStatusVal,
-      sale_date: saleDateVal,
-      sale_channel: String(formData.get("channel")) || null,
-      sale_notes: builtNotes
-    });
-    saveSaleButton.disabled = false;
-    if (error) {
-      setMessage(postSaleMessage, `No se pudo registrar la venta: ${error.message}`, "error");
+
+    const itemsToSell = posCart.length > 0
+      ? posCart.map((c) => ({ product_id: c.id, name: c.name, quantity: c.quantity, unit_price: roundCurrency(c.unit_price) }))
+      : [{ product_id: productId, name: product?.name || "Producto", quantity, unit_price: unitPrice }];
+
+    if (!customerName || itemsToSell.some((i) => !i.product_id || i.quantity < 1)) {
+      saveSaleButton.disabled = false;
+      setMessage(postSaleMessage, "Selecciona un cliente y al menos un producto para registrar la venta.", "error");
       return;
     }
+
+    for (const item of itemsToSell) {
+      const { error } = await supabaseClient.rpc("register_sale", {
+        sale_product_id: item.product_id,
+        sale_customer_name: customerName,
+        sale_customer_contact: saleContactVal,
+        sale_quantity: item.quantity,
+        sale_unit_price: item.unit_price,
+        sale_status: saleStatusVal,
+        sale_date: saleDateVal,
+        sale_channel: String(formData.get("channel")) || null,
+        sale_notes: builtNotes
+      });
+      if (error) {
+        saveSaleButton.disabled = false;
+        setMessage(postSaleMessage, `No se pudo registrar “${item.name}”: ${error.message}`, "error");
+        return;
+      }
+    }
+    saveSaleButton.disabled = false;
+    const totalUsdCombined = itemsToSell.reduce((acc, i) => acc + i.unit_price * i.quantity, 0);
+    const totalQtyCombined = itemsToSell.reduce((acc, i) => acc + i.quantity, 0);
+    const combinedNames = itemsToSell.map((i) => `${i.name} (x${i.quantity})`).join(" + ");
     const justRegisteredSale = {
       id: `POS-${Date.now().toString(36).toUpperCase()}`,
-      product_name: product.name,
+      product_name: combinedNames,
       customer_name: customerName,
       customer_contact: saleContactVal,
-      quantity,
-      unit_price: unitPrice,
-      total_usd: roundCurrency(unitPrice * quantity),
+      quantity: totalQtyCombined,
+      unit_price: roundCurrency(totalUsdCombined / Math.max(1, totalQtyCombined)),
+      total_usd: roundCurrency(totalUsdCombined),
       sale_date: saleDateVal,
       status: saleStatusVal,
       notes: builtNotes
     };
+    posCart = [];
+    renderPosCart();
     resetSaleForm();
     await Promise.all([loadProducts(), loadSales()]);
     broadcastLiveSync("catalog");
-    setMessage(postSaleMessage, "Venta registrada y stock actualizado.", "success");
+    setMessage(postSaleMessage, `✓ ${itemsToSell.length} producto(s) registrados y stock actualizado.`, "success");
     openSalePostPrintModal(justRegisteredSale);
   });
 
