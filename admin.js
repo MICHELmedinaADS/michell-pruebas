@@ -171,8 +171,6 @@
   const postSaleMessage = document.getElementById("postSaleMessage");
   const saleForm = document.getElementById("saleForm");
   const saleProduct = document.getElementById("saleProduct");
-  const salePrice = document.getElementById("salePrice");
-  const saleDate = document.getElementById("saleDate");
   const saveSaleButton = document.getElementById("saveSaleButton");
   const salesList = document.getElementById("salesList");
   const salesEmpty = document.getElementById("salesEmpty");
@@ -1537,9 +1535,6 @@
     });
   }
 
-  const salePriceLabel = document.getElementById("salePriceLabel");
-  const salePriceHint = document.getElementById("salePriceHint");
-  const saleQuantity = document.getElementById("saleQuantity");
   const paymentCurrencyLabels = { USD: "USD", VES: "Bs", USDT: "USDT", EUR: "EUR" };
   const paymentTermsLabels = { contado: "Contado", credito: "Crédito" };
 
@@ -3402,61 +3397,21 @@
     exportCatalogToPdf();
   });
 
-  function updateSalePriceLabelAndHint() {
-    const mode = "USD";
-    const curName = paymentCurrencyLabels[mode] || mode;
-    if (salePriceLabel) salePriceLabel.textContent = `Precio unitario (${curName})`;
-    if (!salePriceHint) return;
-    const unitVal = Number(salePrice.value);
-    const qtyVal = Number(saleQuantity?.value || 1);
-    if (!Number.isFinite(unitVal) || unitVal <= 0) {
-      salePriceHint.hidden = true;
-      salePriceHint.textContent = "";
-      return;
-    }
-    const unitUsd = convertToUsd(unitVal, mode);
-    if (unitUsd === null || !Number.isFinite(unitUsd)) {
-      salePriceHint.textContent = `No hay tasa disponible para convertir desde ${curName}.`;
-      salePriceHint.hidden = false;
-      return;
-    }
-    const totalEntered = roundCurrency(unitVal * (Number.isInteger(qtyVal) && qtyVal > 0 ? qtyVal : 1));
-    const totalUsd = roundCurrency(unitUsd * (Number.isInteger(qtyVal) && qtyVal > 0 ? qtyVal : 1));
-    const formattedTotal = mode === "VES"
-      ? formatBs(totalEntered)
-      : mode === "EUR"
-        ? formatEur(totalEntered)
-        : mode === "USDT"
-          ? formatUsdt(totalEntered)
-          : formatUsd(totalEntered);
-    salePriceHint.textContent = `Total: ${formattedTotal}${mode !== "USD" ? ` · Equivale a ${formatUsd(totalUsd)} USD BCV en el registro` : ""}`;
-    salePriceHint.hidden = false;
-  }
+  function updateSalePriceLabelAndHint() {}
 
-  function applySaleProductPriceForCurrency() {
-    const product = products.find((item) => item.id === saleProduct.value);
-    const mode = "USD";
-    if (!product) {
-      updateSalePriceLabelAndHint();
-      return;
-    }
-    const converted = convertFromUsd(Number(product.price || 0), mode);
-    if (converted !== null && Number.isFinite(converted)) {
-      salePrice.value = String(roundCurrency(converted));
-    } else {
-      salePrice.value = String(roundCurrency(Number(product.price || 0)));
-    }
-    updateSalePriceLabelAndHint();
-  }
+  function applySaleProductPriceForCurrency() {}
 
   function resetSaleForm() {
     saleForm.reset();
-    saleDate.value = getCaracasDateKey();
-    if (saleQuantity) saleQuantity.value = "1";
-    updateSalePriceLabelAndHint();
+    const ds = document.getElementById("saleDeliveryStatus");
+    const dc = document.getElementById("saleDeliveryCost");
+    const ch = document.getElementById("saleChannel");
+    const nt = document.getElementById("saleNotes");
+    if (ds) ds.value = "pendiente";
+    if (dc) dc.value = "";
+    if (ch) ch.value = "";
+    if (nt) nt.value = "";
   }
-  if (saleQuantity) saleQuantity.addEventListener("input", updateSalePriceLabelAndHint);
-  salePrice.addEventListener("input", updateSalePriceLabelAndHint);
 
   postSaleToggle.addEventListener("click", openPostSaleDrawer);
   postSaleClose.addEventListener("click", closePostSaleDrawer);
@@ -3642,10 +3597,7 @@
       return;
     }
     const prod = products.find((p) => p.id === pid);
-    const qty = Math.max(1, Number(saleQuantity.value || 1) || 1);
-    if (prod && addProductToPosCart(prod, qty)) {
-      saleQuantity.value = "1";
-    }
+    if (prod) addProductToPosCart(prod, 1);
   });
   posClearCartBtn?.addEventListener("click", () => {
     posCart = [];
@@ -3694,12 +3646,16 @@
     closeSaleTermsModal();
     saveSaleButton.disabled = true;
     setMessage(postSaleMessage, terms === "credito" ? "Registrando venta a crédito (por cobrar)…" : "Registrando venta de contado…");
+    const ds = document.getElementById("saleDeliveryStatus")?.value || "pendiente";
+    const dc = document.getElementById("saleDeliveryCost")?.value || "";
+    const ch = document.getElementById("saleChannel")?.value || "";
+    const nt = document.getElementById("saleNotes")?.value || "";
     const builtNotes = formatPaymentNotesWithMeta(
       payload.paymentCurrency,
       terms,
-      payload.rawNotes,
-      payload.deliveryStatus,
-      payload.deliveryCost
+      nt,
+      ds,
+      dc
     );
     for (const item of payload.itemsToSell) {
       const { error } = await supabaseClient.rpc("register_sale", {
@@ -3710,7 +3666,7 @@
         sale_unit_price: item.unit_price,
         sale_status: payload.saleStatusVal,
         sale_date: payload.saleDateVal,
-        sale_channel: payload.channelVal,
+        sale_channel: ch || null,
         sale_notes: builtNotes
       });
       if (error) {
@@ -3764,22 +3720,23 @@
   saleForm.addEventListener("submit", async (event) => {
     event.preventDefault();
     const formData = new FormData(saleForm);
-    const quantity = Number(formData.get("quantity"));
-    const enteredUnitPrice = Number(formData.get("unit_price"));
-    const unitPrice = roundCurrency(enteredUnitPrice);
     const productId = String(formData.get("product_id"));
     const customerName = String(formData.get("customer_name")).trim();
     const product = products.find((item) => item.id === productId);
     const itemsToSell = posCart.length > 0
       ? posCart.map((c) => ({ product_id: c.id, name: c.name, quantity: c.quantity, unit_price: roundCurrency(c.unit_price) }))
-      : [{ product_id: productId, name: product?.name || "Producto", quantity, unit_price: unitPrice }];
+      : (product ? [{ product_id: product.id, name: product.name, quantity: 1, unit_price: roundCurrency(Number(product.price || 0)) }] : []);
 
-    if (!customerName || itemsToSell.some((i) => !i.product_id || i.quantity < 1 || !Number.isFinite(i.unit_price) || i.unit_price < 0)) {
-      setMessage(postSaleMessage, "Selecciona un cliente y al menos un producto válido para registrar la venta.", "error");
+    if (!customerName) {
+      setMessage(postSaleMessage, "Selecciona un cliente del directorio para registrar la venta.", "error");
       return;
     }
-    if (posCart.length === 0 && (!product || quantity > product.stock)) {
-      setMessage(postSaleMessage, "La cantidad supera el stock disponible.", "error");
+    if (!itemsToSell.length || itemsToSell.some((i) => !i.product_id || i.quantity < 1 || !Number.isFinite(i.unit_price) || i.unit_price < 0)) {
+      setMessage(postSaleMessage, "Agrega al menos un producto válido a la lista de compra.", "error");
+      return;
+    }
+    if (posCart.length === 0 && (!product || Number(product.stock || 0) < 1)) {
+      setMessage(postSaleMessage, "El producto seleccionado no tiene stock disponible.", "error");
       return;
     }
 
@@ -3795,13 +3752,9 @@
       itemsToSell,
       customerName,
       saleContactVal: String(formData.get("customer_contact")).trim() || null,
-      saleDateVal: String(formData.get("sale_date")),
-      saleStatusVal: String(formData.get("status")),
-      channelVal: String(formData.get("channel")) || null,
-      paymentCurrency: defaultCur,
-      rawNotes: String(formData.get("notes") || ""),
-      deliveryStatus: String(formData.get("delivery_status") || "pendiente"),
-      deliveryCost: String(formData.get("delivery_cost") || "")
+      saleDateVal: getCaracasDateKey(),
+      saleStatusVal: "sold",
+      paymentCurrency: defaultCur
     };
 
     if (saleTermsMeta) {

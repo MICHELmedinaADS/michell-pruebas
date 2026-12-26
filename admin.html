@@ -701,12 +701,6 @@
                   <small id="posCartTotalMeta">—</small>
                 </div>
               </section>
-              <div class="form-row"><div><label for="saleQuantity">Cantidad</label><input id="saleQuantity" name="quantity" type="number" min="1" step="1" value="1" required /></div><div><label id="salePriceLabel" for="salePrice">Precio unitario (USD)</label><input id="salePrice" name="unit_price" type="number" min="0" step="0.01" inputmode="decimal" required /></div></div>
-              <p id="salePriceHint" class="field-hint" hidden></p>
-              <div class="form-row"><div><label for="saleDate">Fecha</label><input id="saleDate" name="sale_date" type="date" required /></div><div><label for="saleStatus">Estado postventa</label><select id="saleStatus" name="status" required><option value="sold">Vendida</option><option value="delivered">Entregada</option><option value="follow_up">Seguimiento</option><option value="completed">Completada</option><option value="warranty">Garantía</option></select></div></div>
-              <div class="form-row"><div><label for="saleDeliveryStatus">Tracking del pedido</label><select id="saleDeliveryStatus" name="delivery_status"><option value="pendiente">Pendiente por despacho</option><option value="despachado">Despachado / En camino</option><option value="entregado">Entregado</option><option value="devuelto">Devuelto</option></select></div><div><label for="saleDeliveryCost">Gasto delivery (USD)</label><input id="saleDeliveryCost" name="delivery_cost" type="number" min="0" step="0.01" inputmode="decimal" placeholder="0.00" /></div></div>
-              <label for="saleChannel">Canal</label><select id="saleChannel" name="channel"><option value="">Sin especificar</option><option value="whatsapp">WhatsApp</option><option value="instagram">Instagram</option><option value="web">Web</option><option value="walk_in">Presencial</option><option value="other">Otro</option></select>
-              <label for="saleNotes">Notas</label><textarea id="saleNotes" name="notes" rows="3" maxlength="2000"></textarea>
               <button id="saveSaleButton" class="button button-primary" type="submit">Registrar venta</button>
             </form>
           </details>
@@ -777,9 +771,17 @@
         <div id="saleTermsBackdrop" class="product-detail-backdrop" hidden></div>
         <div id="saleTermsModal" class="rates-editor-modal" role="dialog" aria-modal="true" aria-labelledby="saleTermsTitle" hidden>
           <button id="saleTermsClose" class="drawer-close detail-close" type="button" aria-label="Cerrar">×</button>
-          <p class="eyebrow">MODALIDAD DE PAGO</p>
-          <h2 id="saleTermsTitle">¿Deseas registrar esta venta de Contado o a Crédito?</h2>
-          <p id="saleTermsMeta" class="field-hint" style="margin-bottom:14px;">Selecciona cómo pagará el cliente.</p>
+          <p class="eyebrow">FINALIZAR VENTA</p>
+          <h2 id="saleTermsTitle">¿Cómo deseas registrar el pago?</h2>
+          <p id="saleTermsMeta" class="field-hint" style="margin-bottom:10px;">Selecciona si el pago es de Contado o a Crédito.</p>
+          <div class="form-stack" style="margin-bottom:12px;">
+            <div class="form-row">
+              <div><label for="saleDeliveryStatus">Tracking del pedido</label><select id="saleDeliveryStatus" name="delivery_status"><option value="pendiente">Pendiente por despacho</option><option value="despachado">Despachado / En camino</option><option value="entregado">Entregado</option><option value="devuelto">Devuelto</option></select></div>
+              <div><label for="saleDeliveryCost">Gasto delivery (USD)</label><input id="saleDeliveryCost" name="delivery_cost" type="number" min="0" step="0.01" inputmode="decimal" placeholder="0.00" /></div>
+            </div>
+            <div><label for="saleChannel">Canal</label><select id="saleChannel" name="channel"><option value="">Sin especificar</option><option value="whatsapp">WhatsApp</option><option value="instagram">Instagram</option><option value="web">Web</option><option value="walk_in">Presencial</option><option value="other">Otro</option></select></div>
+            <div><label for="saleNotes">Notas</label><textarea id="saleNotes" name="notes" rows="2" maxlength="2000" placeholder="Observaciones, vencimiento o abono inicial…"></textarea></div>
+          </div>
           <div style="display:grid;gap:8px;">
             <button id="saleTermsContadoBtn" class="button button-primary" type="button">💵 Pago de Contado</button>
             <button id="saleTermsCreditoBtn" class="button button-secondary" type="button">📝 Pago a Crédito (Cuentas por cobrar)</button>
