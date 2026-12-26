@@ -607,6 +607,19 @@
                 <div class="form-row">
                   <div style="grid-column:1 / -1;"><label for="cfDesc">Descripción</label><input id="cfDesc" type="text" maxlength="200" placeholder="Ej. Factura pendiente proveedor, pago de delivery, alquiler, abono…" required /></div>
                 </div>
+                <div id="cfUploadWrap" class="cf-upload-wrap">
+                  <label class="cf-upload-btn" for="cfInvoiceFile">
+                    <svg viewBox="0 0 24 24" width="16" height="16" fill="none" stroke="currentColor" stroke-width="2.1" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M21 15v4a2 2 0 0 1-2 2H5a2 2 0 0 1-2-2v-4"/><polyline points="17 8 12 3 7 8"/><line x1="12" y1="3" x2="12" y2="15"/></svg>
+                    <span>Subir factura (PNG / JPG)</span>
+                  </label>
+                  <input id="cfInvoiceFile" class="cf-file-hidden" type="file" accept="image/png,image/jpeg,image/webp" />
+                  <img id="cfInvoicePreview" class="cf-upload-preview" alt="Vista previa de factura" hidden />
+                  <div class="cf-upload-meta">
+                    <strong id="cfInvoiceName">Sin comprobante adjunto</strong>
+                    <small>Aplica para ingresos y egresos (PNG, JPG o WebP · máx. 5 MB)</small>
+                  </div>
+                  <button id="cfInvoiceClearBtn" class="cf-upload-clear" type="button" hidden>Quitar</button>
+                </div>
                 <button id="cfSaveButton" class="button button-primary" type="submit" style="justify-self:start;">Registrar movimiento</button>
               </form>
               <div style="display:flex;flex-wrap:wrap;gap:8px;margin-bottom:12px;" role="tablist" aria-label="Filtrar movimientos de caja">

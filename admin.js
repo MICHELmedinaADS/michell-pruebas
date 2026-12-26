@@ -3615,8 +3615,40 @@
   // Admin Cashflow (Ingresos, Salidas pagadas y Cuentas pendientes)
   let cashMovements = [];
   let cashflowFilter = "all";
+  let cashflowInvoiceUrls = new Map();
   const cfDateInput = document.getElementById("cfDate");
+  const cfInvoiceFile = document.getElementById("cfInvoiceFile");
+  const cfInvoicePreview = document.getElementById("cfInvoicePreview");
+  const cfInvoiceName = document.getElementById("cfInvoiceName");
+  const cfInvoiceClearBtn = document.getElementById("cfInvoiceClearBtn");
+  const cfUploadWrap = document.getElementById("cfUploadWrap");
   if (cfDateInput && !cfDateInput.value) cfDateInput.value = getCaracasDateKey();
+
+  function clearCashflowInvoiceInput() {
+    if (cfInvoiceFile) cfInvoiceFile.value = "";
+    if (cfInvoicePreview) { cfInvoicePreview.removeAttribute("src"); cfInvoicePreview.hidden = true; }
+    if (cfInvoiceName) cfInvoiceName.textContent = "Sin comprobante adjunto";
+    if (cfInvoiceClearBtn) cfInvoiceClearBtn.hidden = true;
+    cfUploadWrap?.classList.remove("has-file");
+  }
+  cfInvoiceClearBtn?.addEventListener("click", clearCashflowInvoiceInput);
+  cfInvoiceFile?.addEventListener("change", () => {
+    const f = cfInvoiceFile.files?.[0];
+    if (!f) { clearCashflowInvoiceInput(); return; }
+    if (f.size > 5 * 1024 * 1024) {
+      setMessage(document.getElementById("cashflowMessage"), "La imagen de la factura supera el máximo de 5 MB.", "error");
+      clearCashflowInvoiceInput();
+      return;
+    }
+    if (cfInvoiceName) cfInvoiceName.textContent = f.name;
+    if (cfInvoiceClearBtn) cfInvoiceClearBtn.hidden = false;
+    cfUploadWrap?.classList.add("has-file");
+    const reader = new FileReader();
+    reader.onload = () => {
+      if (cfInvoicePreview) { cfInvoicePreview.src = String(reader.result || ""); cfInvoicePreview.hidden = false; }
+    };
+    reader.readAsDataURL(f);
+  });
 
   document.querySelectorAll("[data-cf-filter]").forEach((btn) => {
     btn.addEventListener("click", () => {
@@ -3636,7 +3668,7 @@
     const msgEl = document.getElementById("cashflowMessage");
     const { data, error } = await supabaseClient
       .from("cash_movements")
-      .select("id, type, status, category, beneficiary, description, amount_usd, payment_method, movement_date, due_date, created_at")
+      .select("id, type, status, category, beneficiary, description, amount_usd, payment_method, movement_date, due_date, invoice_path, created_at")
       .order("movement_date", { ascending: false })
       .order("created_at", { ascending: false });
     if (error) {
@@ -3644,6 +3676,18 @@
       return;
     }
     cashMovements = data || [];
+    cashflowInvoiceUrls = new Map();
+    const invPaths = [...new Set(cashMovements.map((m) => m.invoice_path).filter(Boolean))];
+    if (invPaths.length) {
+      try {
+        const { data: signed } = await supabaseClient.storage.from("payment-proofs").createSignedUrls(invPaths, 3600);
+        if (Array.isArray(signed)) {
+          signed.forEach((item) => {
+            if (item?.path && item?.signedUrl) cashflowInvoiceUrls.set(item.path, item.signedUrl);
+          });
+        }
+      } catch {}
+    }
     renderCashflow();
     setMessage(msgEl, "");
   }
@@ -3745,6 +3789,22 @@
       const cAct = document.createElement("td");
       const actWrap = document.createElement("div");
       actWrap.className = "row-actions";
+      const invUrl = mov.invoice_path ? cashflowInvoiceUrls.get(mov.invoice_path) : null;
+      if (invUrl) {
+        const aInv = document.createElement("a");
+        aInv.className = "kyc-admin-chip";
+        aInv.href = invUrl;
+        aInv.target = "_blank";
+        aInv.rel = "noopener noreferrer";
+        aInv.title = "Abrir factura en una nueva pestaña";
+        const th = document.createElement("img");
+        th.src = invUrl;
+        th.alt = "Factura";
+        const lb = document.createElement("span");
+        lb.textContent = "Factura ↗";
+        aInv.append(th, lb);
+        actWrap.append(aInv);
+      }
       if (isPending) {
         const payBtn = document.createElement("button");
         payBtn.type = "button";
@@ -3841,6 +3901,21 @@
     const mStatus = mType === "egreso" ? (document.getElementById("cfStatus")?.value || "pagado") : "pagado";
     const dueDateVal = document.getElementById("cfDueDate")?.value || "";
     const beneficiaryVal = document.getElementById("cfBeneficiary")?.value.trim() || "";
+    let uploadedInvoicePath = null;
+    const invFile = cfInvoiceFile?.files?.[0] || null;
+    if (invFile) {
+      const ext = (invFile.name.split(".").pop() || "png").toLowerCase().replace(/[^a-z0-9]/g, "") || "png";
+      const path = `${currentUserId}/cf-${Date.now()}.${ext}`;
+      const { error: upErr } = await supabaseClient.storage
+        .from("payment-proofs")
+        .upload(path, invFile, { upsert: true, contentType: invFile.type || "image/png" });
+      if (upErr) {
+        btn.disabled = false;
+        setMessage(msgEl, `No se pudo subir la factura: ${upErr.message}`, "error");
+        return;
+      }
+      uploadedInvoicePath = path;
+    }
     const payload = {
       type: mType,
       status: mStatus,
@@ -3850,6 +3925,7 @@
       payment_method: document.getElementById("cfMethod").value,
       movement_date: document.getElementById("cfDate").value,
       due_date: dueDateVal || null,
+      invoice_path: uploadedInvoicePath,
       description: document.getElementById("cfDesc").value.trim(),
       created_by: currentUserId
     };
@@ -3863,6 +3939,7 @@
     document.getElementById("cfDesc").value = "";
     if (cfProductSelect) cfProductSelect.value = "";
     if (cfProductQty) cfProductQty.value = "1";
+    clearCashflowInvoiceInput();
     const bEl = document.getElementById("cfBeneficiary"); if (bEl) bEl.value = "";
     const dEl = document.getElementById("cfDueDate"); if (dEl) dEl.value = "";
     await loadCashflow();
