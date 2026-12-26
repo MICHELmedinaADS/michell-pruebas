@@ -668,12 +668,6 @@
           </div>
           <p id="postSaleMessage" class="message" role="status" aria-live="polite"></p>
           <div class="post-sale-summary"><article><span>Ventas</span><strong id="saleCount">0</strong></article><article><span>Ingresos</span><strong id="saleRevenue">$0.00</strong></article><article><span>Ganancia</span><strong id="saleProfit">$0.00</strong></article></div>
-          <div id="employeeEarningsCard" class="employee-earnings-card" hidden aria-label="Ganancia diaria de empleado">
-            <article><span>Ventas hoy</span><strong id="empTodayCount">0</strong></article>
-            <article><span>Total vendido hoy</span><strong id="empTodayTotal">$0.00</strong></article>
-            <article><span>Tu % comisión</span><strong id="empCommissionPct">10%</strong></article>
-            <article class="earn-highlight"><span>Ganancia diaria</span><strong id="empTodayEarn">$0.00</strong></article>
-          </div>
           <details class="sale-form-disclosure" open><summary>Registrar una venta (POS)</summary>
             <form id="saleForm" class="form-stack sale-form">
               <label for="saleBarcodeInput">Escanear código / SKU / serial</label>
@@ -720,6 +714,12 @@
             </form>
           </details>
           <details class="sales-list-disclosure" open><summary>Ventas registradas</summary><div id="salesEmpty" class="empty-state" hidden>Aún no hay ventas registradas.</div><div id="salesList" class="sales-list"></div></details>
+          <div id="employeeEarningsCard" class="employee-earnings-card" hidden aria-label="Ganancia diaria de empleado">
+            <article><span>Ventas hoy</span><strong id="empTodayCount">0</strong></article>
+            <article><span>Total vendido hoy</span><strong id="empTodayTotal">$0.00</strong></article>
+            <article><span>Tu % comisión</span><strong id="empCommissionPct">10%</strong></article>
+            <article class="earn-highlight"><span>Ganancia diaria</span><strong id="empTodayEarn">$0.00</strong></article>
+          </div>
         </aside>
         <div id="userKycBackdrop" class="product-detail-backdrop" hidden></div>
         <div id="userKycModal" class="product-detail-modal user-kyc-modal" role="dialog" aria-modal="true" aria-labelledby="userKycTitle" hidden>
