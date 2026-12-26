@@ -1819,16 +1819,11 @@
           <strong>${escapeHtml(promoUsdtTxt)}</strong>
         </div>
         <div class="sig">Firma conforme / Recibido</div>
-        <button class="no-print" onclick="window.print()" style="margin-top:12px;width:100%;padding:9px;background:#8f0d16;color:#fff;border:0;border-radius:8px;cursor:pointer;font-weight:700;">Imprimir ${isPos ? "Ticket Térmico" : "Factura de Venta"}</button>
+        <div class="no-print" style="display:flex;gap:8px;margin-top:12px;">
+          <button onclick="window.print()" style="flex:1;padding:9px;background:#8f0d16;color:#fff;border:0;border-radius:8px;cursor:pointer;font-weight:700;">Imprimir ${isPos ? "Ticket Térmico" : "Factura de Venta"}</button>
+          <button onclick="window.close()" style="padding:9px 14px;background:#f3f4f6;color:#111827;border:1px solid #d1d5db;border-radius:8px;cursor:pointer;font-weight:700;">Cerrar</button>
+        </div>
       </div>
-      <script>
-        (function(){
-          var triggered=false;
-          function go(){if(triggered)return;triggered=true;setTimeout(function(){window.print();},250);}
-          var img=document.querySelector(".brand-row img");
-          if(img && !img.complete){img.addEventListener("load",go);img.addEventListener("error",go);setTimeout(go,1200);}else{window.addEventListener("load",go);}
-        })();
-      </script>
     </body></html>`);
     win.document.close();
   }
