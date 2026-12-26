@@ -176,9 +176,6 @@
   const saveSaleButton = document.getElementById("saveSaleButton");
   const salesList = document.getElementById("salesList");
   const salesEmpty = document.getElementById("salesEmpty");
-  const saleCount = document.getElementById("saleCount");
-  const saleRevenue = document.getElementById("saleRevenue");
-  const saleProfit = document.getElementById("saleProfit");
   const ordersPanel = document.getElementById("ordersPanel");
   const ordersMessage = document.getElementById("ordersMessage");
   const ordersList = document.getElementById("ordersList");
@@ -2024,11 +2021,6 @@
   function renderSales() {
     salesList.replaceChildren();
     salesEmpty.hidden = sales.length > 0;
-    saleCount.textContent = String(sales.length);
-    const revenue = sales.reduce((total, sale) => total + Number(sale.total_usd), 0);
-    const profit = sales.reduce((total, sale) => total + Number(sale.profit_usd), 0);
-    saleRevenue.textContent = formatUsd(revenue);
-    saleProfit.textContent = formatUsd(profit);
     renderClients();
     renderSalesHistory();
     renderDashboardMetrics();
