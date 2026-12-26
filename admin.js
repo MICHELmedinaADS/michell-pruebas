@@ -1817,27 +1817,6 @@
       const totalCell = document.createElement("td");
       setDualCell(totalCell, Number(sale.total_usd || 0));
       const actionsCell = document.createElement("td");
-      const trackMeta = parseSaleTrackingMeta(sale.notes);
-      if (trackMeta.label) {
-        const trBadge = document.createElement("span");
-        trBadge.className = "sale-tracking-badge";
-        trBadge.dataset.track = trackMeta.status;
-        trBadge.textContent = `🚚 ${trackMeta.label}${trackMeta.deliveryCost > 0 ? ` · Delivery ${formatUsd(trackMeta.deliveryCost)}` : ""}`;
-        card.append(trBadge);
-      }
-
-      const printRow = document.createElement("div");
-      printRow.className = "sale-print-row";
-      const btnLetter = document.createElement("button");
-      btnLetter.type = "button";
-      btnLetter.textContent = "🖨 Nota Carta";
-      btnLetter.addEventListener("click", () => printDeliveryNote(sale, "letter"));
-      const btnPos = document.createElement("button");
-      btnPos.type = "button";
-      btnPos.textContent = "🧾 Ticket POS";
-      btnPos.addEventListener("click", () => printDeliveryNote(sale, "pos"));
-      printRow.append(btnLetter, btnPos);
-      card.append(printRow);
 
       const actions = document.createElement("div");
       actions.className = "history-row-actions";
@@ -2032,27 +2011,6 @@
       productsList.textContent = (order.payment_order_items || [])
         .map((item) => `${item.product_name} × ${item.quantity} (${formatUsd(Number(item.line_total))})`)
         .join(" · ");
-      const trackMeta = parseSaleTrackingMeta(sale.notes);
-      if (trackMeta.label) {
-        const trBadge = document.createElement("span");
-        trBadge.className = "sale-tracking-badge";
-        trBadge.dataset.track = trackMeta.status;
-        trBadge.textContent = `🚚 ${trackMeta.label}${trackMeta.deliveryCost > 0 ? ` · Delivery ${formatUsd(trackMeta.deliveryCost)}` : ""}`;
-        card.append(trBadge);
-      }
-
-      const printRow = document.createElement("div");
-      printRow.className = "sale-print-row";
-      const btnLetter = document.createElement("button");
-      btnLetter.type = "button";
-      btnLetter.textContent = "🖨 Nota Carta";
-      btnLetter.addEventListener("click", () => printDeliveryNote(sale, "letter"));
-      const btnPos = document.createElement("button");
-      btnPos.type = "button";
-      btnPos.textContent = "🧾 Ticket POS";
-      btnPos.addEventListener("click", () => printDeliveryNote(sale, "pos"));
-      printRow.append(btnLetter, btnPos);
-      card.append(printRow);
 
       const actions = document.createElement("div");
       actions.className = "order-actions";
@@ -2459,28 +2417,6 @@
       promoBox.append(promoLbl, promoMain);
 
       priceRow.append(bcvBox, promoBox);
-
-      const trackMeta = parseSaleTrackingMeta(sale.notes);
-      if (trackMeta.label) {
-        const trBadge = document.createElement("span");
-        trBadge.className = "sale-tracking-badge";
-        trBadge.dataset.track = trackMeta.status;
-        trBadge.textContent = `🚚 ${trackMeta.label}${trackMeta.deliveryCost > 0 ? ` · Delivery ${formatUsd(trackMeta.deliveryCost)}` : ""}`;
-        card.append(trBadge);
-      }
-
-      const printRow = document.createElement("div");
-      printRow.className = "sale-print-row";
-      const btnLetter = document.createElement("button");
-      btnLetter.type = "button";
-      btnLetter.textContent = "🖨 Nota Carta";
-      btnLetter.addEventListener("click", () => printDeliveryNote(sale, "letter"));
-      const btnPos = document.createElement("button");
-      btnPos.type = "button";
-      btnPos.textContent = "🧾 Ticket POS";
-      btnPos.addEventListener("click", () => printDeliveryNote(sale, "pos"));
-      printRow.append(btnLetter, btnPos);
-      card.append(printRow);
 
       const actions = document.createElement("div");
       actions.className = "dropanas-card-actions";
