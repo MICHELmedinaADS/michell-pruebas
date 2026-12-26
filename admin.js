@@ -1736,7 +1736,40 @@
     }
   }
 
-  function printDeliveryNote(sale, format = "pos") {
+  let cachedLogoPngDataUrl = null;
+  async function loadLogoPngDataUrl() {
+    if (cachedLogoPngDataUrl) return cachedLogoPngDataUrl;
+    try {
+      const img = await new Promise((resolve, reject) => {
+        const el = new Image();
+        el.crossOrigin = "anonymous";
+        el.onload = () => resolve(el);
+        el.onerror = reject;
+        el.src = getLogoAbsoluteUrl();
+      });
+      const size = 192;
+      const canvas = document.createElement("canvas");
+      canvas.width = size;
+      canvas.height = size;
+      const ctx = canvas.getContext("2d");
+      ctx.fillStyle = "#ffffff";
+      ctx.beginPath();
+      ctx.arc(size / 2, size / 2, size / 2, 0, Math.PI * 2);
+      ctx.fill();
+      ctx.save();
+      ctx.beginPath();
+      ctx.arc(size / 2, size / 2, size / 2, 0, Math.PI * 2);
+      ctx.clip();
+      ctx.drawImage(img, 0, 0, size, size);
+      ctx.restore();
+      cachedLogoPngDataUrl = canvas.toDataURL("image/png");
+      return cachedLogoPngDataUrl;
+    } catch {
+      return null;
+    }
+  }
+
+  function buildReceiptMarkup(sale, format = "pos") {
     const isPos = format === "pos";
     const payMeta = parseSalePaymentMeta(sale.notes);
     const invMeta = parseSaleInvoiceMeta(sale.notes);
@@ -1752,89 +1785,169 @@
     const bsTotal = usdR ? formatBs(grandUsd * usdR) : "—";
     const promoUsdtTxt = formatPromoUsdt(grandUsd, usdR, usdtR);
     const logoUrl = escapeHtml(getLogoAbsoluteUrl());
-    const win = window.open("", "_blank", isPos ? "width=360,height=680" : "width=820,height=920");
-    if (!win) {
-      setMessage(postSaleMessage, "Permite ventanas emergentes para imprimir la Nota de Entrega.", "error");
-      return;
-    }
-    try { win.opener = null; } catch {}
-    const bodyWidth = isPos ? "76mm" : "180mm";
-    const fontSize = isPos ? "10.5px" : "12px";
     const rowsHtml = lineItems.map((it) => {
       const unitTxt = usdR ? formatBs(it.unit_price * usdR) : formatUsd(it.unit_price);
       const subTxt = usdR ? formatBs(it.total_usd * usdR) : formatUsd(it.total_usd);
       return `<tr>
-        <td>${escapeHtml(it.name)}</td>
-        <td style="text-align:center;">${escapeHtml(it.quantity)}</td>
-        <td style="text-align:right;white-space:nowrap;">${escapeHtml(unitTxt)}</td>
-        <td style="text-align:right;white-space:nowrap;"><strong>${escapeHtml(subTxt)}</strong></td>
+        <td style="border-bottom:1px solid #e5e7eb;padding:5px 3px;text-align:left;vertical-align:top;">${escapeHtml(it.name)}</td>
+        <td style="border-bottom:1px solid #e5e7eb;padding:5px 3px;text-align:center;vertical-align:top;">${escapeHtml(it.quantity)}</td>
+        <td style="border-bottom:1px solid #e5e7eb;padding:5px 3px;text-align:right;white-space:nowrap;vertical-align:top;">${escapeHtml(unitTxt)}</td>
+        <td style="border-bottom:1px solid #e5e7eb;padding:5px 3px;text-align:right;white-space:nowrap;vertical-align:top;"><strong>${escapeHtml(subTxt)}</strong></td>
       </tr>`;
     }).join("");
-    win.document.write(`<!doctype html><html lang="es"><head><meta charset="utf-8"><title>Factura de Venta #${ref}</title>
-      <style>
-        @page{margin:0;size:${isPos ? "80mm auto" : "auto"};}
-        body{font-family:Arial,sans-serif;color:#111;margin:0;padding:${isPos ? "6px 8px" : "22px"};font-size:${fontSize};background:#fff;}
-        .sheet{width:${bodyWidth};max-width:100%;margin:0 auto;border:${isPos ? "0" : "1px solid #d1d5db"};padding:${isPos ? "4px" : "18px 20px"};border-radius:8px;box-sizing:border-box;}
-        .hdr{display:flex;align-items:center;justify-content:space-between;gap:8px;border-bottom:2px solid #8f0d16;padding-bottom:8px;margin-bottom:10px;}
-        .brand-row{display:flex;align-items:center;gap:8px;}
-        .brand-row img{width:${isPos ? "34px" : "46px"};height:${isPos ? "34px" : "46px"};border-radius:50%;object-fit:cover;}
-        .hdr strong{font-size:${isPos ? "14px" : "18px"};color:#8f0d16;display:block;line-height:1.15;}
-        .biz-meta{margin:2px 0 0;font-size:${isPos ? "9.5px" : "11px"};color:#374151;line-height:1.35;}
-        .meta p{margin:2px 0;}
-        table{width:100%;border-collapse:collapse;margin:10px 0;}
-        th{border-bottom:1.5px solid #8f0d16;padding:4px 3px;text-align:left;font-size:${isPos ? "9.5px" : "11px"};color:#8f0d16;}
-        td{border-bottom:1px solid #e5e7eb;padding:5px 3px;text-align:left;vertical-align:top;}
-        .tot-bs{font-size:${isPos ? "13px" : "16px"};font-weight:800;text-align:right;margin:8px 0 4px;color:#111;}
-        .promo-box{margin:6px 0 0;padding:7px 9px;border:1px solid #bbf7d0;background:#f0fdf4;border-radius:7px;text-align:right;}
-        .promo-box span{display:block;font-size:9.5px;font-weight:700;color:#166534;letter-spacing:.03em;text-transform:uppercase;}
-        .promo-box strong{display:block;font-size:${isPos ? "12.5px" : "15px"};color:#15803d;margin-top:1px;}
-        .sig{margin-top:${isPos ? "16px" : "28px"};border-top:1px dashed #6b7280;padding-top:5px;text-align:center;font-size:9.5px;color:#4b5563;}
-        @media print{.no-print{display:none !important;}body{padding:${isPos ? "3mm" : "10mm"};}.sheet{border:0;}}
-      </style></head><body>
-      <div class="sheet">
-        <div class="hdr">
-          <div class="brand-row">
-            <img src="${logoUrl}" alt="CCTVComShop" />
+    return {
+      invoiceLabel,
+      innerHtml: `
+        <div style="display:flex;align-items:center;justify-content:space-between;gap:8px;border-bottom:2px solid #8f0d16;padding-bottom:8px;margin-bottom:10px;">
+          <div style="display:flex;align-items:center;gap:8px;">
+            <img src="${logoUrl}" alt="CCTVComShop" style="width:${isPos ? "36px" : "48px"};height:${isPos ? "36px" : "48px"};border-radius:50%;object-fit:cover;flex-shrink:0;" />
             <div>
-              <strong>CCTVComShop</strong>
-              <div class="biz-meta">Factura de Venta / Nota de Entrega · #${ref}<br>Tel: 0412-7069314<br>Almacén Los Teques, kilómetro 16</div>
+              <strong style="font-size:${isPos ? "14px" : "18px"};color:#8f0d16;display:block;line-height:1.15;">CCTVComShop</strong>
+              <div style="margin:2px 0 0;font-size:${isPos ? "9.5px" : "11px"};color:#374151;line-height:1.35;">Factura de Venta / Nota de Entrega · <b>#${ref}</b><br>Tel: 0412-7069314<br>Almacén Los Teques, kilómetro 16</div>
             </div>
           </div>
-          <small style="white-space:nowrap;color:#4b5563;">${escapeHtml(formatSaleDate(sale.sale_date))}</small>
+          <small style="white-space:nowrap;color:#4b5563;font-size:${isPos ? "9.5px" : "11px"};">${escapeHtml(formatSaleDate(sale.sale_date))}</small>
         </div>
-        <div class="meta">
-          <p><strong>Cliente:</strong> ${escapeHtml(sale.customer_name || "Consumidor final")}</p>
-          <p><strong>Contacto:</strong> ${escapeHtml(sale.customer_contact || "—")}</p>
-          <p><strong>Pago:</strong> ${escapeHtml(payMeta.currency || "USD")} · ${escapeHtml(payMeta.terms || "Contado")}</p>
-          ${trackMeta.label ? `<p><strong>Tracking:</strong> ${escapeHtml(trackMeta.label)}</p>` : ""}
+        <div style="margin-bottom:8px;line-height:1.4;">
+          <p style="margin:2px 0;"><strong>Cliente:</strong> ${escapeHtml(sale.customer_name || "Consumidor final")}</p>
+          <p style="margin:2px 0;"><strong>Contacto:</strong> ${escapeHtml(sale.customer_contact || "—")}</p>
+          <p style="margin:2px 0;"><strong>Pago:</strong> ${escapeHtml(payMeta.currency || "USD")} · ${escapeHtml(payMeta.terms || "Contado")}</p>
+          ${trackMeta.label ? `<p style="margin:2px 0;"><strong>Tracking:</strong> ${escapeHtml(trackMeta.label)}</p>` : ""}
         </div>
-        <table>
-          <thead><tr><th>Producto</th><th style="text-align:center;">Cant.</th><th style="text-align:right;">P. Unit</th><th style="text-align:right;">Subtotal</th></tr></thead>
+        <table style="width:100%;border-collapse:collapse;margin:10px 0;">
+          <thead>
+            <tr>
+              <th style="border-bottom:1.5px solid #8f0d16;padding:4px 3px;text-align:left;font-size:${isPos ? "9.5px" : "11px"};color:#8f0d16;">Producto</th>
+              <th style="border-bottom:1.5px solid #8f0d16;padding:4px 3px;text-align:center;font-size:${isPos ? "9.5px" : "11px"};color:#8f0d16;">Cant.</th>
+              <th style="border-bottom:1.5px solid #8f0d16;padding:4px 3px;text-align:right;font-size:${isPos ? "9.5px" : "11px"};color:#8f0d16;">P. Unit</th>
+              <th style="border-bottom:1.5px solid #8f0d16;padding:4px 3px;text-align:right;font-size:${isPos ? "9.5px" : "11px"};color:#8f0d16;">Subtotal</th>
+            </tr>
+          </thead>
           <tbody>${rowsHtml}</tbody>
         </table>
         ${delUsd > 0 ? `<p style="text-align:right;margin:2px 0;font-size:10.5px;">Delivery: ${escapeHtml(usdR ? formatBs(delUsd * usdR) : formatUsd(delUsd))}</p>` : ""}
-        <p class="tot-bs">TOTAL (BCV): ${escapeHtml(bsTotal)}</p>
-        <div class="promo-box">
-          <span>Oferta pago en divisa / USDT</span>
-          <strong>${escapeHtml(promoUsdtTxt)}</strong>
+        <p style="font-size:${isPos ? "13px" : "16px"};font-weight:800;text-align:right;margin:8px 0 4px;color:#111;">TOTAL (BCV): ${escapeHtml(bsTotal)}</p>
+        <div style="margin:6px 0 0;padding:7px 9px;border:1px solid #bbf7d0;background:#f0fdf4;border-radius:7px;text-align:right;">
+          <span style="display:block;font-size:9.5px;font-weight:700;color:#166534;letter-spacing:.03em;text-transform:uppercase;">Oferta pago en divisa / USDT</span>
+          <strong style="display:block;font-size:${isPos ? "12.5px" : "15px"};color:#15803d;margin-top:1px;">${escapeHtml(promoUsdtTxt)}</strong>
         </div>
-        <div class="sig">Firma conforme / Recibido</div>
-        <div class="no-print" style="display:flex;gap:8px;margin-top:12px;">
-          <button onclick="window.print()" style="flex:1;padding:9px;background:#8f0d16;color:#fff;border:0;border-radius:8px;cursor:pointer;font-weight:700;">Imprimir ${isPos ? "Ticket Térmico" : "Factura de Venta"}</button>
-          <button onclick="window.close()" style="padding:9px 14px;background:#f3f4f6;color:#111827;border:1px solid #d1d5db;border-radius:8px;cursor:pointer;font-weight:700;">Cerrar</button>
-        </div>
-      </div>
-    </body></html>`);
-    win.document.close();
+        <div style="margin-top:${isPos ? "16px" : "28px"};border-top:1px dashed #6b7280;padding-top:5px;text-align:center;font-size:9.5px;color:#4b5563;">Firma conforme / Recibido</div>
+      `
+    };
   }
 
-  async function downloadDeliveryNotePdf(sale) {
-    const jsPDFCtor = window.jspdf?.jsPDF;
-    if (!jsPDFCtor) {
-      setMessage(postSaleMessage, "No se pudo cargar el generador PDF; abriendo impresión normal.", "error");
-      printDeliveryNote(sale, "letter");
+  let printStudioSale = null;
+  let printStudioFormat = "pos";
+  const printStudioModal = document.getElementById("printStudioModal");
+  const printStudioBackdrop = document.getElementById("printStudioBackdrop");
+  const printStudioPaper = document.getElementById("printStudioPaper");
+  const printStudioBadge = document.getElementById("printStudioBadge");
+  const printStudioRef = document.getElementById("printStudioRef");
+  const printStudioFormatPos = document.getElementById("printStudioFormatPos");
+  const printStudioFormatLetter = document.getElementById("printStudioFormatLetter");
+  const cctvSilentPrintFrame = document.getElementById("cctvSilentPrintFrame");
+
+  function renderPrintStudioPreview() {
+    if (!printStudioSale || !printStudioPaper) return;
+    const isPos = printStudioFormat === "pos";
+    const { invoiceLabel, innerHtml } = buildReceiptMarkup(printStudioSale, printStudioFormat);
+    printStudioPaper.className = `print-studio-paper ${isPos ? "is-pos" : "is-letter"}`;
+    printStudioPaper.innerHTML = innerHtml;
+    if (printStudioRef) printStudioRef.textContent = `N° Factura: ${invoiceLabel}`;
+    if (printStudioBadge) {
+      printStudioBadge.textContent = isPos
+        ? "VISTA PREVIA EN VIVO · TICKET TÉRMICO 80MM"
+        : "VISTA PREVIA EN VIVO · HOJA CARTA / A4";
+    }
+    if (printStudioFormatPos) {
+      printStudioFormatPos.classList.toggle("is-active", isPos);
+      printStudioFormatPos.setAttribute("aria-pressed", String(isPos));
+    }
+    if (printStudioFormatLetter) {
+      printStudioFormatLetter.classList.toggle("is-active", !isPos);
+      printStudioFormatLetter.setAttribute("aria-pressed", String(!isPos));
+    }
+  }
+
+  function openPrintStudio(sale, format = "pos") {
+    if (!sale) return;
+    printStudioSale = sale;
+    printStudioFormat = format === "letter" ? "letter" : "pos";
+    renderPrintStudioPreview();
+    if (printStudioBackdrop) printStudioBackdrop.hidden = false;
+    if (printStudioModal) printStudioModal.hidden = false;
+  }
+
+  function closePrintStudio() {
+    if (printStudioModal) printStudioModal.hidden = true;
+    if (printStudioBackdrop) printStudioBackdrop.hidden = true;
+  }
+
+  function printReceiptViaIframe(sale, format = "pos") {
+    if (!sale) return;
+    const isPos = format === "pos";
+    const { invoiceLabel, innerHtml } = buildReceiptMarkup(sale, format);
+    const frame = cctvSilentPrintFrame;
+    if (!frame || !frame.contentWindow) {
+      downloadDeliveryNotePdf(sale, format);
       return;
     }
+    const doc = frame.contentWindow.document;
+    doc.open();
+    doc.write(`<!doctype html><html lang="es"><head><meta charset="utf-8"><title>CCTVComShop Factura ${escapeHtml(invoiceLabel)}</title>
+      <style>
+        @page{margin:0;size:${isPos ? "80mm auto" : "auto"};}
+        body{font-family:Arial,sans-serif;color:#111;margin:0;padding:${isPos ? "3mm" : "12mm"};font-size:${isPos ? "10.5px" : "12px"};background:#fff;}
+        .wrap{width:${isPos ? "74mm" : "180mm"};max-width:100%;margin:0 auto;}
+      </style></head><body><div class="wrap">${innerHtml}</div></body></html>`);
+    doc.close();
+    const img = doc.querySelector("img");
+    const fire = () => {
+      try {
+        frame.contentWindow.focus();
+        frame.contentWindow.print();
+      } catch {}
+    };
+    if (img && !img.complete) {
+      let done = false;
+      const once = () => { if (!done) { done = true; setTimeout(fire, 120); } };
+      img.addEventListener("load", once);
+      img.addEventListener("error", once);
+      setTimeout(once, 900);
+    } else {
+      setTimeout(fire, 150);
+    }
+  }
+
+  printStudioFormatPos?.addEventListener("click", () => {
+    printStudioFormat = "pos";
+    renderPrintStudioPreview();
+  });
+  printStudioFormatLetter?.addEventListener("click", () => {
+    printStudioFormat = "letter";
+    renderPrintStudioPreview();
+  });
+  document.getElementById("printStudioPdfBtn")?.addEventListener("click", async () => {
+    if (printStudioSale) await downloadDeliveryNotePdf(printStudioSale, printStudioFormat);
+  });
+  document.getElementById("printStudioDirectBtn")?.addEventListener("click", () => {
+    if (printStudioSale) printReceiptViaIframe(printStudioSale, printStudioFormat);
+  });
+  document.getElementById("printStudioClose")?.addEventListener("click", closePrintStudio);
+  document.getElementById("printStudioCancelBtn")?.addEventListener("click", closePrintStudio);
+  printStudioBackdrop?.addEventListener("click", closePrintStudio);
+
+  function printDeliveryNote(sale, format = "pos") {
+    openPrintStudio(sale, format);
+  }
+
+  async function downloadDeliveryNotePdf(sale, format = "pos") {
+    const jsPDFCtor = window.jspdf?.jsPDF;
+    if (!jsPDFCtor) {
+      setMessage(postSaleMessage, "No se pudo cargar el generador PDF.", "error");
+      return;
+    }
+    const isPos = format === "pos";
     const payMeta = parseSalePaymentMeta(sale.notes);
     const invMeta = parseSaleInvoiceMeta(sale.notes);
     const trackMeta = parseSaleTrackingMeta(sale.notes);
@@ -1849,94 +1962,108 @@
     const promoUsdtTxt = formatPromoUsdt(grandUsd, usdR, usdtR);
 
     try {
-      const doc = new jsPDFCtor({ orientation: "portrait", unit: "mm", format: "a5" });
+      const estHeight = Math.max(125, 88 + lineItems.length * 10);
+      const doc = isPos
+        ? new jsPDFCtor({ orientation: "portrait", unit: "mm", format: [80, estHeight] })
+        : new jsPDFCtor({ orientation: "portrait", unit: "mm", format: "letter" });
       const pageW = doc.internal.pageSize.getWidth();
-      let y = 14;
-      try {
-        const res = await fetch(getLogoAbsoluteUrl());
-        if (res.ok) {
-          const blob = await res.blob();
-          const dataUrl = await new Promise((resolve) => {
-            const reader = new FileReader();
-            reader.onload = () => resolve(reader.result);
-            reader.readAsDataURL(blob);
-          });
-          doc.addImage(dataUrl, "PNG", 12, 10, 14, 14);
-        }
-      } catch {}
+      const m = isPos ? 4.5 : 14;
+      let y = isPos ? 8 : 16;
+
+      const logoData = await loadLogoPngDataUrl();
+      if (logoData) {
+        const logoSz = isPos ? 10 : 15;
+        doc.addImage(logoData, "PNG", m, y - 3, logoSz, logoSz);
+      }
+      const tx = logoData ? m + (isPos ? 12 : 18) : m;
       doc.setTextColor(143, 13, 22);
       doc.setFont("helvetica", "bold");
-      doc.setFontSize(14);
-      doc.text("CCTVComShop", 29, 15);
+      doc.setFontSize(isPos ? 10.5 : 15);
+      doc.text("CCTVComShop", tx, y + 1);
       doc.setTextColor(55, 65, 81);
       doc.setFont("helvetica", "normal");
-      doc.setFontSize(8.5);
-      doc.text(`Factura de Venta / Nota de Entrega · #${ref}`, 29, 19.5);
-      doc.text("Tel: 0412-7069314 · Almacén Los Teques, kilómetro 16", 29, 23.5);
-      doc.text(formatSaleDate(sale.sale_date), pageW - 12, 15, { align: "right" });
+      doc.setFontSize(isPos ? 6.8 : 9);
+      doc.text(`Factura de Venta · #${ref}`, tx, y + (isPos ? 4.5 : 5.5));
+      doc.text("Tel: 0412-7069314 · Almacén Los Teques, km 16", tx, y + (isPos ? 7.8 : 9.8));
+      if (!isPos) {
+        doc.text(formatSaleDate(sale.sale_date), pageW - m, y + 1, { align: "right" });
+      }
+      y += isPos ? 11.5 : 14;
+      if (isPos) {
+        doc.setFontSize(6.8);
+        doc.text(`Fecha: ${formatSaleDate(sale.sale_date)}`, m, y);
+        y += 3;
+      }
 
       doc.setDrawColor(143, 13, 22);
-      doc.setLineWidth(0.6);
-      doc.line(12, 27, pageW - 12, 27);
-      y = 33;
+      doc.setLineWidth(0.5);
+      doc.line(m, y, pageW - m, y);
+      y += isPos ? 4.5 : 6;
 
       doc.setTextColor(17, 24, 39);
-      doc.setFontSize(9);
-      doc.text(`Cliente: ${sale.customer_name || "Consumidor final"}`, 12, y); y += 4.5;
-      doc.text(`Contacto: ${sale.customer_contact || "—"}`, 12, y); y += 4.5;
-      doc.text(`Pago: ${payMeta.currency || "USD"} · ${payMeta.terms || "Contado"}`, 12, y); y += 7;
+      doc.setFontSize(isPos ? 7.4 : 9.5);
+      doc.text(`Cliente: ${sale.customer_name || "Consumidor final"}`, m, y); y += isPos ? 3.8 : 4.8;
+      doc.text(`Contacto: ${sale.customer_contact || "—"}`, m, y); y += isPos ? 3.8 : 4.8;
+      doc.text(`Pago: ${payMeta.currency || "USD"} · ${payMeta.terms || "Contado"}`, m, y); y += isPos ? 5 : 7;
+
+      const colQty = isPos ? pageW - 35 : pageW - 76;
+      const colUnit = isPos ? pageW - 19 : pageW - 44;
+      const colSub = pageW - m;
+      const maxNameW = isPos ? (colQty - m - 5) : (colQty - m - 12);
 
       doc.setFillColor(248, 244, 244);
-      doc.rect(12, y - 4, pageW - 24, 6.5, "F");
+      doc.rect(m, y - 3.5, pageW - m * 2, isPos ? 5.2 : 6.8, "F");
       doc.setFont("helvetica", "bold");
       doc.setTextColor(143, 13, 22);
-      doc.setFontSize(8);
-      doc.text("Producto", 14, y);
-      doc.text("Cant.", pageW - 56, y, { align: "center" });
-      doc.text("P. Unit.", pageW - 36, y, { align: "right" });
-      doc.text("Subtotal", pageW - 14, y, { align: "right" });
-      y += 6;
+      doc.setFontSize(isPos ? 6.8 : 8.5);
+      doc.text("Producto", m + 1, y);
+      doc.text("Cant.", colQty, y, { align: "center" });
+      doc.text("P. Unit", colUnit, y, { align: "right" });
+      doc.text("Subtotal", colSub, y, { align: "right" });
+      y += isPos ? 4.8 : 6.5;
 
       doc.setFont("helvetica", "normal");
       doc.setTextColor(17, 24, 39);
+      doc.setFontSize(isPos ? 7 : 9);
       for (const it of lineItems) {
-        if (y > 180) { doc.addPage(); y = 16; }
-        const nameLines = doc.splitTextToSize(it.name, pageW - 76);
-        doc.text(nameLines, 14, y);
-        doc.text(String(it.quantity), pageW - 56, y, { align: "center" });
-        doc.text(usdR ? formatBs(it.unit_price * usdR) : formatUsd(it.unit_price), pageW - 36, y, { align: "right" });
-        doc.text(usdR ? formatBs(it.total_usd * usdR) : formatUsd(it.total_usd), pageW - 14, y, { align: "right" });
-        y += Math.max(5.5, nameLines.length * 4 + 1.5);
+        if (!isPos && y > 245) { doc.addPage(); y = 18; }
+        const nameLines = doc.splitTextToSize(it.name, maxNameW);
+        doc.text(nameLines, m + 1, y);
+        doc.text(String(it.quantity), colQty, y, { align: "center" });
+        doc.text(usdR ? formatBs(it.unit_price * usdR) : formatUsd(it.unit_price), colUnit, y, { align: "right" });
+        doc.text(usdR ? formatBs(it.total_usd * usdR) : formatUsd(it.total_usd), colSub, y, { align: "right" });
+        y += Math.max(isPos ? 4.5 : 5.8, nameLines.length * (isPos ? 3.3 : 4.2) + 1.4);
       }
 
-      y += 2;
+      y += 1.5;
       doc.setDrawColor(209, 213, 219);
-      doc.line(12, y, pageW - 12, y);
-      y += 6;
+      doc.line(m, y, pageW - m, y);
+      y += isPos ? 4.8 : 6.5;
       if (delUsd > 0) {
-        doc.setFontSize(8.5);
-        doc.text(`Delivery: ${usdR ? formatBs(delUsd * usdR) : formatUsd(delUsd)}`, pageW - 12, y, { align: "right" });
-        y += 5;
+        doc.setFontSize(isPos ? 7.2 : 9);
+        doc.text(`Delivery: ${usdR ? formatBs(delUsd * usdR) : formatUsd(delUsd)}`, pageW - m, y, { align: "right" });
+        y += isPos ? 4.2 : 5.5;
       }
       doc.setFont("helvetica", "bold");
-      doc.setFontSize(12);
-      doc.text(`TOTAL (BCV): ${bsTotal}`, pageW - 12, y, { align: "right" });
-      y += 8;
+      doc.setFontSize(isPos ? 9.5 : 13);
+      doc.text(`TOTAL (BCV): ${bsTotal}`, pageW - m, y, { align: "right" });
+      y += isPos ? 6.5 : 8.5;
 
+      const boxW = isPos ? (pageW - m * 2) : 78;
+      const boxX = pageW - m - boxW;
       doc.setFillColor(240, 253, 244);
       doc.setDrawColor(187, 247, 208);
-      doc.roundedRect(pageW - 78, y - 5, 66, 13, 2, 2, "FD");
-      doc.setFontSize(7.5);
+      doc.roundedRect(boxX, y - 4, boxW, isPos ? 11.5 : 13.5, 2, 2, "FD");
+      doc.setFontSize(isPos ? 6.5 : 7.5);
       doc.setTextColor(22, 101, 52);
-      doc.text("OFERTA PAGO EN DIVISA / USDT", pageW - 14, y - 0.5, { align: "right" });
-      doc.setFontSize(11);
+      doc.text("OFERTA PAGO EN DIVISA / USDT", pageW - m - 2, y - 0.2, { align: "right" });
+      doc.setFontSize(isPos ? 9 : 11.5);
       doc.setTextColor(21, 128, 61);
-      doc.text(promoUsdtTxt, pageW - 14, y + 5, { align: "right" });
+      doc.text(promoUsdtTxt, pageW - m - 2, y + (isPos ? 4.6 : 5.5), { align: "right" });
 
-      doc.save(`cctvcomshop-factura-${ref}.pdf`);
+      doc.save(`cctvcomshop-${isPos ? "ticket-80mm" : "factura"}-${ref}.pdf`);
     } catch (err) {
-      setMessage(postSaleMessage, `No se pudo generar el PDF (${err?.message || "error"}); abriendo impresión.`, "error");
-      printDeliveryNote(sale, "letter");
+      setMessage(postSaleMessage, `No se pudo generar el PDF (${err?.message || "error"}).`, "error");
     }
   }
 
@@ -2012,14 +2139,8 @@
   }
 
   function printSaleInvoice() {
-    document.body.classList.add("printing-invoice");
-    const cleanup = () => {
-      document.body.classList.remove("printing-invoice");
-      window.removeEventListener("afterprint", cleanup);
-    };
-    window.addEventListener("afterprint", cleanup);
-    window.print();
-    window.setTimeout(cleanup, 1000);
+    if (!activeInvoiceSale) return;
+    openPrintStudio(activeInvoiceSale, "pos");
   }
 
   function exportHistoryCsv() {
@@ -4567,16 +4688,44 @@
   if (saleInvoiceClose) saleInvoiceClose.addEventListener("click", closeSaleInvoice);
   if (saleInvoiceBackdrop) saleInvoiceBackdrop.addEventListener("click", closeSaleInvoice);
   if (invoicePrintButton) invoicePrintButton.addEventListener("click", printSaleInvoice);
+  document.getElementById("invoicePdfButton")?.addEventListener("click", async () => {
+    if (activeInvoiceSale) await downloadDeliveryNotePdf(activeInvoiceSale, "pos");
+  });
   if (invoiceReturnButton) {
     invoiceReturnButton.addEventListener("click", async () => {
       if (!activeInvoiceSale) return;
       const saleToReturn = activeInvoiceSale;
+      const list = Array.isArray(saleToReturn.sourceSales) && saleToReturn.sourceSales.length > 0
+        ? saleToReturn.sourceSales
+        : [saleToReturn];
       closeSaleInvoice();
-      await deleteSale(saleToReturn);
+      if (list.length === 1) {
+        await deleteSale(list[0]);
+        return;
+      }
+      const invCode = saleToReturn.invoiceNo || String(saleToReturn.id || "").slice(0, 8).toUpperCase() || "S/N";
+      if (!window.confirm(`¿Devolver la factura ${invCode} (${list.length} productos)? Se restaurará el inventario de todos.`)) return;
+      setMessage(postSaleMessage, "Devolviendo factura…");
+      for (const s of list) {
+        const { error } = await supabaseClient.rpc("delete_sale", { sale_id: s.id });
+        if (error) {
+          setMessage(postSaleMessage, `No se pudo devolver ${s.product_name}: ${error.message}`, "error");
+          return;
+        }
+      }
+      await Promise.all([loadProducts(), loadSales()]);
+      broadcastLiveSync("catalog");
+      setMessage(postSaleMessage, `Factura ${invCode} devuelta y stock restaurado.`, "success");
     });
   }
   document.addEventListener("keydown", (event) => {
-    if (event.key === "Escape" && saleInvoiceModal && !saleInvoiceModal.hidden) closeSaleInvoice();
+    if (event.key === "Escape") {
+      if (printStudioModal && !printStudioModal.hidden) {
+        closePrintStudio();
+        return;
+      }
+      if (saleInvoiceModal && !saleInvoiceModal.hidden) closeSaleInvoice();
+    }
   });
 
   if (productDetailClose) productDetailClose.addEventListener("click", closeProductDetail);

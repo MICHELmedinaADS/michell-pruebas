@@ -454,9 +454,9 @@
                     <div class="invoice-brand-row">
                       <img class="invoice-logo" src="assets/cctvcomshop-logo.png" width="56" height="56" alt="CCTVComShop" />
                       <div>
-                        <p class="eyebrow">CCTVCOMSHOP · cctvcom.work.gd</p>
-                        <h2 id="invoiceModalTitle">Comprobante de venta</h2>
-                        <p class="invoice-ref">Ref.: <strong id="invoiceRefCode">—</strong></p>
+                        <p class="eyebrow">CCTVCOMSHOP · FACTURA DE VENTA</p>
+                        <h2 id="invoiceModalTitle">Factura de Venta / Nota de Entrega</h2>
+                        <p class="invoice-ref">N° Factura: <strong id="invoiceRefCode">—</strong> · Tel: 0412-7069314 · Almacén Los Teques, km 16</p>
                       </div>
                     </div>
                     <div class="invoice-meta">
@@ -500,10 +500,11 @@
                     <span>Notas</span>
                     <p id="invoiceNotes"></p>
                   </div>
-                  <p class="invoice-disclaimer">CCTVComShop · cctvcom.work.gd · Comprobante interno / nota de venta. No constituye factura fiscal homologada.</p>
+                  <p class="invoice-disclaimer">CCTVComShop · Tel: 0412-7069314 · Almacén Los Teques, kilómetro 16 · Nota de entrega / comprobante de venta.</p>
                 </div>
                 <div class="invoice-actions">
-                  <button id="invoicePrintButton" class="button button-primary" type="button">Imprimir / PDF</button>
+                  <button id="invoicePrintButton" class="button button-primary" type="button">🧾 Vista previa e Imprimir</button>
+                  <button id="invoicePdfButton" class="button button-secondary" type="button">⬇ Descargar PDF</button>
                   <a id="invoiceWhatsappLink" class="button button-whatsapp" href="#" target="_blank" rel="noopener noreferrer" hidden>Enviar por WhatsApp</a>
                   <button id="invoiceReturnButton" class="button button-danger" type="button">Devolver al stock</button>
                 </div>
@@ -850,6 +851,46 @@
           </form>
         </section>
         <div id="productEditorBackdrop" class="product-editor-backdrop" hidden></div>
+        <div id="printStudioBackdrop" class="product-detail-backdrop print-studio-backdrop" hidden></div>
+        <div id="printStudioModal" class="print-studio-modal" role="dialog" aria-modal="true" aria-labelledby="printStudioTitle" hidden>
+          <aside class="print-studio-sidebar">
+            <div class="print-studio-brand">
+              <img src="assets/cctvcomshop-logo.png" width="44" height="44" alt="CCTVComShop" />
+              <div>
+                <p class="eyebrow" style="margin:0;">CCTVCOMSHOP</p>
+                <h2 id="printStudioTitle">Impresión de Factura de Venta</h2>
+                <small id="printStudioRef">Factura #—</small>
+              </div>
+            </div>
+            <div class="print-studio-group">
+              <span class="print-studio-label">Formato de impresión</span>
+              <button id="printStudioFormatPos" class="print-format-option is-active" type="button" aria-pressed="true">
+                <strong>🧾 Ticket Térmico (80mm)</strong>
+                <small>Predeterminado · Impresora POS térmica</small>
+              </button>
+              <button id="printStudioFormatLetter" class="print-format-option" type="button" aria-pressed="false">
+                <strong>🖨 Impresora Normal (Carta / A4)</strong>
+                <small>Hoja completa estándar de oficina</small>
+              </button>
+            </div>
+            <div class="print-studio-actions">
+              <button id="printStudioPdfBtn" class="button button-primary" type="button">⬇ Descargar PDF listo para imprimir</button>
+              <button id="printStudioDirectBtn" class="button button-secondary" type="button">🖨 Enviar directo a Impresora</button>
+              <button id="printStudioCancelBtn" class="button button-secondary" type="button">Cerrar vista previa</button>
+            </div>
+            <p class="print-studio-hint">La vista previa real aparece a la derecha. Si tu navegador integrado no muestra vista previa de Windows, revisa aquí el documento y envíalo directo a tu impresora o descárgalo en PDF.</p>
+          </aside>
+          <section class="print-studio-stage" aria-label="Vista previa del documento">
+            <div class="print-studio-stage-top">
+              <span id="printStudioBadge" class="print-studio-badge">VISTA PREVIA EN VIVO · TICKET TÉRMICO 80MM</span>
+              <button id="printStudioClose" class="print-studio-close" type="button" aria-label="Cerrar vista previa">×</button>
+            </div>
+            <div class="print-studio-scroll">
+              <div id="printStudioPaper" class="print-studio-paper is-pos"></div>
+            </div>
+          </section>
+        </div>
+        <iframe id="cctvSilentPrintFrame" title="Impresión CCTVComShop" style="position:fixed;right:0;bottom:0;width:0;height:0;border:0;visibility:hidden;" aria-hidden="true"></iframe>
       </section>
     </main>
   </body>
