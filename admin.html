@@ -395,7 +395,7 @@
                 </div>
                 <p id="historyPeriodLabel" class="history-period-label">Mostrando ventas de hoy.</p>
                 <div class="history-summary-grid" aria-label="Totales del historial de ventas">
-                  <article class="history-stat"><span>Ventas registradas</span><strong id="historySaleCount">0</strong></article>
+                  <article id="historySaleCountCard" class="history-stat history-stat-clickable" role="button" tabindex="0" title="Ver ventas registradas hoy"><span>Ventas registradas ↗</span><strong id="historySaleCount">0</strong></article>
                   <article class="history-stat"><span>Unidades vendidas</span><strong id="historyUnitsSold">0</strong></article>
                   <article class="history-stat"><span>Ingresos totales</span><strong id="historyRevenue">$0.00</strong></article>
                   <article class="history-stat admin-only-stat"><span>Ganancia estimada</span><strong id="historyProfit">$0.00</strong></article>
@@ -688,15 +688,20 @@
               </div>
               <section id="posCartPanel" class="pos-cart-panel" aria-label="Lista de productos POS">
                 <div class="pos-cart-head">
-                  <span>🛒 Lista de compra (Supermercado)</span>
+                  <span>🛒 Lista de compra</span>
+                  <div id="posRatePills" class="pos-rate-pills" role="group" aria-label="Tasa de visualización POS">
+                    <button type="button" class="pos-rate-pill" data-pos-rate="USDT" aria-pressed="false" title="Ver en USDT">USDT</button>
+                    <button type="button" class="pos-rate-pill" data-pos-rate="EUR" aria-pressed="false" title="Ver en EUR">EUR</button>
+                    <button type="button" class="pos-rate-pill is-active" data-pos-rate="BCV" aria-pressed="true" title="Ver en Bs (BCV)">BCV</button>
+                  </div>
                   <button id="posClearCartBtn" type="button" style="background:none;border:0;color:var(--accent);font-size:10.5px;font-weight:700;cursor:pointer;">Vaciar</button>
                 </div>
                 <div id="posCartEmpty" class="pos-cart-empty">Escanea un código de barras o pulsa «+ Agregar» para añadir múltiples productos.</div>
                 <div id="posCartList" class="pos-cart-list" hidden></div>
                 <div id="posCartTotals" class="pos-cart-totals" hidden>
                   <span>Total ítems: <b id="posCartCount">0</b></span>
-                  <strong id="posCartTotalUsd">$0.00</strong>
-                  <span>Equivalente BCV / USDT</span>
+                  <strong id="posCartTotalUsd">Bs —</strong>
+                  <span>Promoción (Divisa / USDT)</span>
                   <small id="posCartTotalMeta">—</small>
                 </div>
               </section>
@@ -781,11 +786,12 @@
         <div id="salePostPrintModal" class="rates-editor-modal" role="dialog" aria-modal="true" aria-labelledby="salePostPrintTitle" hidden>
           <button id="salePostPrintClose" class="drawer-close detail-close" type="button" aria-label="Cerrar">×</button>
           <p class="eyebrow">VENTA REGISTRADA</p>
-          <h2 id="salePostPrintTitle">¿Deseas imprimir la Nota de Entrega?</h2>
+          <h2 id="salePostPrintTitle">¿Cómo deseas emitir la Nota de Entrega?</h2>
           <p id="salePostPrintMeta" class="field-hint" style="margin-bottom:14px;">El stock y el historial del cliente ya fueron actualizados.</p>
           <div style="display:grid;gap:8px;">
-            <button id="salePostPrintLetterBtn" class="button button-primary" type="button">🖨 Imprimir Nota de Entrega (compacta)</button>
-            <button id="salePostPrintPosBtn" class="button button-secondary" type="button">🧾 Imprimir Ticket POS (80mm / Térmica)</button>
+            <button id="salePostPrintPosBtn" class="button button-primary" type="button">🧾 Imprimir Ticket Térmico (80mm — Predeterminado)</button>
+            <button id="salePostPrintLetterBtn" class="button button-secondary" type="button">🖨 Imprimir Impresora Normal (Carta / A4)</button>
+            <button id="salePostPrintPdfBtn" class="button button-secondary" type="button">⬇ Descargar PDF</button>
             <button id="salePostPrintSkipBtn" class="button button-secondary" type="button">Solo registrar (no imprimir)</button>
           </div>
         </div>

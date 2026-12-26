@@ -987,3 +987,10 @@ td { color: #444555; line-height: 1.45; }
 @media (prefers-reduced-motion: reduce) {
   *, *::before, *::after { scroll-behavior: auto !important; animation-duration: .01ms !important; animation-iteration-count: 1 !important; transition-duration: .01ms !important; }
 }
+.history-stat-clickable { cursor: pointer; transition: border-color .16s ease, box-shadow .16s ease, transform .16s ease; }
+.history-stat-clickable:hover, .history-stat-clickable:focus-visible { border-color: var(--accent); box-shadow: 0 6px 18px rgba(143, 13, 22, 0.12); transform: translateY(-1px); outline: none; }
+.pos-rate-pills { display: inline-flex; align-items: center; gap: 3px; margin-left: auto; margin-right: 6px; }
+.pos-rate-pill { border: 1px solid var(--line); background: #fff; color: #374151; font-size: 9.5px; font-weight: 800; letter-spacing: .02em; padding: 2px 6px; border-radius: 999px; cursor: pointer; line-height: 1.3; transition: all .15s ease; }
+.pos-rate-pill:hover { border-color: var(--accent); color: var(--accent); }
+.pos-rate-pill.is-active { background: var(--accent); border-color: var(--accent); color: #fff; }
+.pos-cart-head { display: flex; align-items: center; gap: 6px; flex-wrap: nowrap; }
